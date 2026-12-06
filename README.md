@@ -70,7 +70,7 @@ leaderboard ranks this month's cards by % complete, then by complete lines.
 ## Stack
 
 - **App:** SvelteKit 3 (Svelte 5 runes) and TypeScript, with Tailwind CSS v4 (design tokens in
-  `@theme`), Phosphor icons and Nunito.
+  `@theme`), Phosphor icons and Inter.
 - **Data:** Drizzle ORM on Postgres (Neon), with migrations in [`drizzle/`](drizzle/).
 - **Auth:** Better Auth (username and password, with optional Google), invite-only.
 - **Layers** ([ADR 0007](docs/adr/0007-layering-and-boundaries.md), enforced by lint):

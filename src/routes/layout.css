@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/inter';
 
 /* Playful design tokens (spec §4). Text on state colors is always ink for WCAG AA contrast. */
 :root {
@@ -8,7 +8,7 @@
 }
 
 @theme {
-	--font-sans: 'Nunito Variable', system-ui, sans-serif;
+	--font-sans: 'Inter Variable', system-ui, sans-serif;
 
 	--color-page: #f5f1e8;
 	--color-surface: #fffdf8;

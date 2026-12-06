@@ -73,7 +73,7 @@ test('building next month from the center square', async ({ page }) => {
 	await expect(page).toHaveURL(/\/card\?planned=1$/);
 	await expect(page.getByText('November card saved. It starts November 1.')).toBeVisible();
 	// Still October's card on Card; the center now says November is ready.
-	await expect(page.getByRole('heading', { level: 1, name: 'October card' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'October Bingo' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'November ready: complete' })).toBeVisible();
 });
 
@@ -106,12 +106,10 @@ test('next month’s card shows up on the 1st', async ({ page }) => {
 	// Review Focus 3: only the current month's card shows, until its month begins.
 	await setClock(page, '2026-10-31T12:00:00Z');
 	await page.goto('/card');
-	await expect(page.getByRole('heading', { level: 1, name: 'October card' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'October Bingo' })).toBeVisible();
 	await setClock(page, '2026-11-01T12:00:00Z');
 	await page.goto('/card');
-	await expect(page.getByRole('heading', { level: 1, name: 'November card' })).toBeVisible();
-	await page.goto('/today');
-	await expect(page.getByRole('link', { name: 'See your November card' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'November Bingo' })).toBeVisible();
 });
 
 test('next month is closed before the window', async ({ page }) => {

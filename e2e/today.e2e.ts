@@ -42,7 +42,8 @@ test('a new card fills the Today sections', async ({ page }) => {
 	await expect(section(page, 'This week').filter({ hasText: 'Meditate' })).toContainText(
 		'2 more · 5 days left'
 	);
-	await expect(page.getByRole('link', { name: 'See your October card' })).toBeVisible();
+	// The nav's Card tab leads to the card; the header has no card link.
+	await expect(page.locator('main header').getByRole('link')).toHaveCount(0);
 });
 
 test('a double tap on + logs once', async ({ page }) => {

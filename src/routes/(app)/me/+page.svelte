@@ -90,13 +90,13 @@
 {/snippet}
 
 <Hero title={data.profile.name}>
-	<div class="mt-3 flex items-center gap-3">
+	{#snippet avatar()}
 		<span
 			aria-hidden="true"
 			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
 			><Icon name={data.profile.avatarIcon} /></span
 		>
-	</div>
+	{/snippet}
 </Hero>
 
 <div

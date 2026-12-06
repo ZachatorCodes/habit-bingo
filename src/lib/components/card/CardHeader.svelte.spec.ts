@@ -34,7 +34,7 @@ describe('CardHeader', () => {
 	it('shows the month, days left and percent complete, with no points', async () => {
 		render(CardHeader, props());
 		await expect
-			.element(page.getByRole('heading', { level: 1, name: 'October card' }))
+			.element(page.getByRole('heading', { level: 1, name: 'October Bingo' }))
 			.toBeVisible();
 		await expect.element(page.getByText('14 days left')).toBeVisible();
 		expect(page.getByText(/pts|points/).elements()).toHaveLength(0);

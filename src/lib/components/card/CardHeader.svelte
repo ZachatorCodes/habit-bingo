@@ -52,7 +52,7 @@
 	);
 </script>
 
-<Hero title="{monthName} card" summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left" />
+<Hero title="{monthName} Bingo" summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left" />
 
 <section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
 	<div

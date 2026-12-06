@@ -76,7 +76,7 @@ test('a new member builds and starts a 3×3 card', async ({ page }) => {
 
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
-	await expect(page.getByRole('heading', { name: /\w+ card$/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /\w+ Bingo$/ })).toBeVisible();
 	await expect(page.getByText('Card started!')).toBeVisible();
 	expect(await squareNames(page)).toHaveLength(9);
 	const rewards = page.getByRole('list', { name: 'Rewards' });
@@ -136,7 +136,7 @@ test('Today and the nav lead to the card', async ({ page }) => {
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 
 	await page.goto('/today');
-	await page.getByRole('link', { name: /See your \w+ card/ }).click();
+	await nav.getByRole('link', { name: 'Card' }).click();
 	await expect(page).toHaveURL(/\/card$/);
 });
 

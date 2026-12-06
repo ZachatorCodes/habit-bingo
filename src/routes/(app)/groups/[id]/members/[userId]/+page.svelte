@@ -25,11 +25,13 @@
 		? `${data.monthName} · ${plural(data.card.score.lines.length, 'line')} · ${data.card.score.percent}% complete`
 		: data.monthName}
 >
-	<span
-		aria-hidden="true"
-		class="mt-3 grid size-12 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
-		><Icon name={data.member.avatarIcon} /></span
-	>
+	{#snippet avatar()}
+		<span
+			aria-hidden="true"
+			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
+			><Icon name={data.member.avatarIcon} /></span
+		>
+	{/snippet}
 </Hero>
 
 <section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">

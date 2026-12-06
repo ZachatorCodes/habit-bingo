@@ -27,7 +27,7 @@
 <!-- Links are resolve()d paths plus a query string, which the lint rule cannot follow. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <nav aria-label="Filter by category" class="lg:sticky lg:top-4">
-	<ul class="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap">
+	<ul class="flex flex-wrap gap-2 max-md:justify-center lg:flex-col lg:flex-nowrap">
 		<li>
 			<a
 				href={resolve('/(app)/me/habits') + query(null)}

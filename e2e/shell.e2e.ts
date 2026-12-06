@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newMember } from './fixtures';
+import { buildAndStartCard, newMemberWithHabits, newMember } from './fixtures';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -72,4 +72,35 @@ test('every signed-in page has its own title', async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveTitle(`${title} · Habit Bingo`);
 	}
+});
+
+test('on phones every page header is the same height, with the avatar beside the name', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'phone');
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	const heights: number[] = [];
+	for (const path of [
+		'/today',
+		'/card',
+		'/groups',
+		'/me',
+		'/me/habits',
+		'/me/history',
+		'/privacy'
+	]) {
+		await page.goto(path);
+		heights.push(Math.round((await page.locator('main header').first().boundingBox())!.height));
+	}
+	expect(new Set(heights).size).toBe(1);
+
+	await page.goto('/me');
+	const header = page.locator('main header').first();
+	const name = (await header.getByRole('heading', { level: 1 }).boundingBox())!;
+	const avatar = (await header.locator('span[aria-hidden="true"]').boundingBox())!;
+	expect(avatar.x + avatar.width).toBeLessThanOrEqual(name.x);
+	expect(Math.abs(avatar.y + avatar.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(
+		2
+	);
 });

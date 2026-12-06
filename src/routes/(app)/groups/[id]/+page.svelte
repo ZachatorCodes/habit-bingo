@@ -42,11 +42,13 @@
 	title={data.group.name}
 	summary={`${data.members.length} ${data.members.length === 1 ? 'member' : 'members'}`}
 >
-	<span
-		aria-hidden="true"
-		class="mt-3 grid size-12 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
-		><Icon name={data.group.icon} /></span
-	>
+	{#snippet avatar()}
+		<span
+			aria-hidden="true"
+			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
+			><Icon name={data.group.icon} /></span
+		>
+	{/snippet}
 </Hero>
 
 <section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">

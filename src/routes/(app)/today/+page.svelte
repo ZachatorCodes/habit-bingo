@@ -124,17 +124,7 @@
 	title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
 	summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
 	wideSummary={false}
->
-	{#if !data.buildCard}
-		<div class="mt-2 text-right lg:hidden">
-			<a
-				href={resolve('/(app)/card')}
-				class="inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-surface"
-				>See your {data.monthName} card</a
-			>
-		</div>
-	{/if}
-</Hero>
+/>
 
 <section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
 	<div class="mx-auto max-w-2xl px-4 py-6 lg:grid lg:max-w-6xl lg:grid-cols-[1fr_420px] lg:gap-6">

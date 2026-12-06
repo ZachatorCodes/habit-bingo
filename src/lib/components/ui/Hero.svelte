@@ -6,9 +6,11 @@
 		summary?: string;
 		/** False hides the summary from 1024px up (Today shows that context beside its list). */
 		wideSummary?: boolean;
+		/** An icon beside the title on phones, under it from 768px up. */
+		avatar?: Snippet;
 		children?: Snippet;
 	};
-	let { title, summary, wideSummary = true, children }: Props = $props();
+	let { title, summary, wideSummary = true, avatar, children }: Props = $props();
 </script>
 
 <!-- Bottom padding leaves room for the following sheet to overlap by 18px (-mt-[18px] on the sheet). -->
@@ -30,10 +32,26 @@
 		<path d="M70 70C70 36 46 14 14 14c0 34 18 56 56 56Z" fill="currentColor" />
 	</svg>
 	<div class="relative">
-		<h1 class="text-[28px] leading-tight font-extrabold break-words lg:text-[40px]">{title}</h1>
-		{#if summary}
-			<p class={['mt-1 text-[15px] font-semibold', !wideSummary && 'lg:hidden']}>{summary}</p>
-		{/if}
+		<div class="flex items-center gap-3 md:flex-col-reverse md:items-start">
+			{@render avatar?.()}
+			<!-- Phones: a fixed one-line title and summary, so every header is the same height. -->
+			<div
+				class="min-w-0 max-md:flex max-md:h-[62px] max-md:flex-1 max-md:flex-col max-md:justify-center"
+			>
+				<h1
+					class="text-[28px] leading-tight font-extrabold break-words max-md:truncate lg:text-[40px]"
+				>
+					{title}
+				</h1>
+				{#if summary}
+					<p
+						class={['mt-1 text-[15px] font-semibold max-md:truncate', !wideSummary && 'lg:hidden']}
+					>
+						{summary}
+					</p>
+				{/if}
+			</div>
+		</div>
 		{@render children?.()}
 	</div>
 </header>

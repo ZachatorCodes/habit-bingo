@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -26,12 +27,7 @@
 		: data.monthName}
 >
 	{#snippet leading()}
-		<span
-			aria-hidden="true"
-			class="type-home grid size-12 shrink-0 place-items-center rounded-full bg-tint text-3xl text-ink"
-		>
-			<Icon name={data.member.avatarIcon} />
-		</span>
+		<Avatar icon={data.member.avatarIcon} size={48} />
 	{/snippet}
 </PageHeader>
 
@@ -45,9 +41,7 @@
 		</a>
 
 		{#if data.card}
-			<div class="lg:max-w-[640px]">
-				<CardBoard size={data.card.size as CardSize} squares={data.card.squares} />
-			</div>
+			<CardBoard size={data.card.size as CardSize} squares={data.card.squares} />
 		{:else}
 			<p class="text-lg text-muted">No {data.monthName} card yet.</p>
 		{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -34,14 +35,9 @@
 					<li>
 						<a
 							href={resolve('/(app)/groups/[id]', { id: group.id })}
-							class="flex min-h-14 items-center gap-3 rounded-row border border-line bg-surface p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+							class="flex min-h-14 items-center gap-3 panel p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 						>
-							<span
-								aria-hidden="true"
-								class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
-							>
-								<Icon name={group.icon} />
-							</span>
+							<Avatar icon={group.icon} />
 							<span class="min-w-0 flex-1 truncate font-bold">{group.name}</span>
 							<span class="text-sm text-muted">
 								{group.memberCount}
@@ -53,6 +49,8 @@
 				{/each}
 			</ul>
 		{/if}
-		<Button href={resolve('/(app)/groups/new')} class="w-full">Create a group</Button>
+		<Button href={resolve('/(app)/groups/new')} class="w-full md:w-auto md:self-start">
+			Create a group
+		</Button>
 	</div>
 </section>

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import {
 	newMember,
 	newMemberWithHabits,
@@ -34,6 +34,15 @@ async function joinFrom(browser: Browser, link: string, js = true) {
 	return { page, member };
 }
 
+/** The post with this title, by this person. */
+const post = (page: Page, title: string, line: string) =>
+	page
+		.getByRole('region', { name: 'Feed' })
+		.getByRole('listitem')
+		.filter({ has: page.getByText(title, { exact: true }) })
+		.filter({ hasText: line });
+const openReactions = (item: Locator) => item.locator('summary').click();
+
 /** A starts a card, makes a group, and logs the monthly goal; B joins. */
 async function setup(page: Page, browser: Browser, js = true) {
 	const a = await newMemberWithHabits(page, 8);
@@ -50,20 +59,22 @@ async function setup(page: Page, browser: Browser, js = true) {
 
 test('a friend sees a highlight and reacts', async ({ page, browser }) => {
 	const { a, groupPath, b } = await setup(page, browser);
-	await expect(b.page.getByText(`@${a.username} completed ${GOAL}`)).toBeVisible();
-	await b.page.getByRole('button', { name: 'React with heart, 0' }).first().click();
-	await expect(
-		b.page.getByRole('button', { name: 'React with heart, 1, you reacted' }).first()
-	).toBeVisible();
+	const theirs = post(b.page, GOAL, `@${a.username} completed`);
+	await openReactions(theirs);
+	await theirs.getByRole('button', { name: 'React with heart, 0' }).click();
+	await expect(theirs.locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
+	await expect(theirs.locator('summary')).toBeFocused();
 	await page.goto(groupPath);
-	await expect(page.getByRole('button', { name: 'React with heart, 1' }).first()).toBeVisible();
+	const own = post(page, GOAL, `@${a.username} completed`);
+	await expect(own.locator('summary')).toHaveAccessibleName('1 reaction, add yours');
+	await openReactions(own);
+	await expect(own.getByRole('button', { name: 'React with heart, 1' })).toBeVisible();
 	await b.page.context().close();
 });
 
 test('making a habit private removes its name from the group feed', async ({ page, browser }) => {
 	const { a, groupPath, b } = await setup(page, browser);
-	const feed = b.page.getByRole('region', { name: 'Feed' });
-	await expect(feed.getByText(`@${a.username} completed ${GOAL}`)).toBeVisible();
+	await expect(post(b.page, GOAL, `@${a.username} completed`)).toBeVisible();
 
 	await page.goto('/me/habits');
 	await waitForHydration(page);
@@ -75,8 +86,8 @@ test('making a habit private removes its name from the group feed', async ({ pag
 	await page.waitForURL(/\/me\/habits\?/);
 
 	await b.page.goto(groupPath);
-	await expect(feed.getByText(`@${a.username} logged a private habit`)).toBeVisible();
-	await expect(feed.getByText(`@${a.username} completed a private habit`)).toBeVisible();
+	await expect(post(b.page, 'Private habit', `@${a.username} logged`)).toBeVisible();
+	await expect(post(b.page, 'Private habit', `@${a.username} completed`)).toBeVisible();
 	await expect(b.page.locator('body')).not.toContainText(GOAL);
 	await b.page.context().close();
 });
@@ -90,21 +101,17 @@ test('a friend sees a check-in, reacts, sees it grow, and it goes on undo', asyn
 	await water(page).click();
 	await expect(page.getByRole('button', { name: 'Undo one Drink water' })).toBeVisible();
 	await b.page.goto(groupPath);
-	const item = b.page.getByRole('listitem').filter({ hasText: 'logged Drink water' });
-	await expect(item).toContainText(`@${a.username} logged Drink water`);
+	const item = post(b.page, 'Drink water', `@${a.username} logged`);
+	await openReactions(item);
 	await item.getByRole('button', { name: 'React with heart, 0' }).click();
-	await expect(
-		item.getByRole('button', { name: 'React with heart, 1, you reacted' })
-	).toBeVisible();
+	await expect(item.locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
 
 	const saved = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
 	await water(page).click();
 	await saved;
 	await b.page.reload();
-	await expect(item).toContainText('logged Drink water ×2');
-	await expect(
-		item.getByRole('button', { name: 'React with heart, 1, you reacted' })
-	).toBeVisible();
+	await expect(item).toContainText('logged ×2');
+	await expect(item.locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
 
 	for (let i = 0; i < 2; i++) {
 		const undone = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
@@ -112,29 +119,29 @@ test('a friend sees a check-in, reacts, sees it grow, and it goes on undo', asyn
 		await undone;
 	}
 	await b.page.reload();
-	await expect(b.page.getByText('logged Drink water')).toHaveCount(0);
+	await expect(item).toHaveCount(0);
 	await b.page.context().close();
 });
 
 test('undo removes the highlight', async ({ page, browser }) => {
 	const { a, groupPath, b } = await setup(page, browser);
-	await expect(b.page.getByText(`@${a.username} completed ${GOAL}`)).toBeVisible();
+	await expect(post(b.page, GOAL, `@${a.username} completed`)).toBeVisible();
 	await page.goto('/today');
 	await waitForHydration(page);
 	await page.getByRole('button', { name: `Undo one ${GOAL}` }).click();
 	await expect(page.getByRole('button', { name: `Log ${GOAL}` })).toBeVisible();
 	await b.page.goto(groupPath);
-	await expect(b.page.getByText(`completed ${GOAL}`)).toHaveCount(0);
+	await expect(post(b.page, GOAL, 'completed')).toHaveCount(0);
 	await b.page.context().close();
 });
 
 test('reacting works without JavaScript', async ({ page, browser }) => {
 	const { a, b } = await setup(page, browser, false);
-	await expect(b.page.getByText(`@${a.username} completed ${GOAL}`)).toBeVisible();
-	await b.page.getByRole('button', { name: 'React with fire, 0' }).first().click();
-	await expect(
-		b.page.getByRole('button', { name: 'React with fire, 1, you reacted' }).first()
-	).toBeVisible();
+	await expect(post(b.page, GOAL, `@${a.username} completed`)).toBeVisible();
+	const item = post(b.page, GOAL, 'completed');
+	await openReactions(item);
+	await item.getByRole('button', { name: 'React with fire, 0' }).click();
+	await expect(item.locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
 	await b.page.context().close();
 });
 

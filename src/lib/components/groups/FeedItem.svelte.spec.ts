@@ -1,5 +1,5 @@
 import { page } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import FeedItem from './FeedItem.svelte';
 
@@ -21,42 +21,104 @@ const props = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('FeedItem', () => {
+	const post = () => page.getByRole('link').element();
+	const read = (el: Element) => el.textContent?.replace(/\s+/g, ' ').trim();
+
 	it.each([
-		['squareComplete', { name: 'Go biking' }, '@ana completed Go biking'],
-		['squareComplete', { private: true }, '@ana completed a private habit'],
-		['bingo', {}, '@ana got a bingo!'],
-		['sixtyPercent', { squares: 12 }, '@ana reached 12 squares'],
-		['sixtyPercent', {}, '@ana reached their middle reward'],
-		['blackout', {}, '@ana got a blackout!'],
-		['cardStarted', { month: '2026-10' }, '@ana started their October card'],
-		['checkIn', { name: 'Drink water', date: '2026-10-22', count: 1 }, '@ana logged Drink water'],
+		['squareComplete', { name: 'Go biking' }, 'Go biking @ana completed · 5m'],
+		['squareComplete', { private: true }, 'Private habit @ana completed · 5m'],
+		['bingo', {}, 'Bingo! @ana · 5m'],
+		['sixtyPercent', { squares: 12 }, '12 squares @ana · 5m'],
+		['sixtyPercent', {}, 'Middle reward @ana · 5m'],
+		['blackout', {}, 'Blackout! @ana · 5m'],
+		['cardStarted', { month: '2026-10' }, 'Started their October card @ana · 5m'],
+		[
+			'checkIn',
+			{ name: 'Drink water', date: '2026-10-22', count: 1 },
+			'Drink water @ana logged · 5m'
+		],
 		[
 			'checkIn',
 			{ name: 'Drink water', date: '2026-10-22', count: 8 },
-			'@ana logged Drink water ×8'
+			'Drink water @ana logged ×8 · 5m'
 		],
-		['checkIn', { private: true, date: '2026-10-22', count: 1 }, '@ana logged a private habit'],
+		['checkIn', { private: true, date: '2026-10-22', count: 1 }, 'Private habit @ana logged · 5m'],
 		[
 			'checkIn',
 			{ name: 'Drink water', date: '2026-10-22', count: 2, backfilled: true },
-			'@ana logged Drink water ×2 for Thu, Oct 22'
+			'Drink water @ana logged ×2 for Thu, Oct 22 · 5m'
 		]
-	])('reads %s', async (type, payload, text) => {
+	])('reads %s %o', (type, payload, text) => {
 		render(FeedItem, props({ type, payload }));
-		await expect.element(page.getByText(text)).toBeVisible();
+		expect(read(post())).toBe(text);
+	});
+
+	it("colors a habit's tile by its type, card news yellow and a private habit gray", () => {
+		const tile = (over: Record<string, unknown>) => {
+			const { container, unmount } = render(FeedItem, props(over));
+			const type = container
+				.querySelector('[data-fill]')!
+				.parentElement!.className.match(/type-\w+/)![0];
+			unmount();
+			return type;
+		};
+		expect(tile({})).toBe('type-fitness');
+		expect(tile({ type: 'bingo', payload: {}, category: null })).toBe('type-learning');
+		expect(tile({ payload: { private: true }, category: null })).toBe('type-other');
 	});
 
 	it('shows relative time', async () => {
 		render(FeedItem, props());
-		await expect.element(page.getByText('5m')).toBeVisible();
+		await expect.element(page.getByText('5m', { exact: true })).toBeVisible();
 	});
 
-	it('names reaction buttons and hides zero counts', async () => {
-		render(FeedItem, props());
-		await expect
-			.element(page.getByRole('button', { name: 'React with heart, 2, you reacted' }))
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'React with fire' })).toBeVisible();
-		await expect.element(page.getByText('0', { exact: true })).not.toBeInTheDocument();
+	it('shows the two most used reactions and the total on one button', async () => {
+		const { container } = render(
+			FeedItem,
+			props({
+				reactions: { heart: 1, fire: 3, 'hands-clapping': 0, trophy: 1, star: 0, smiley: 1 },
+				mine: null
+			})
+		);
+		const summary = container.querySelector('summary')!;
+		expect(summary.getAttribute('aria-label')).toBe('6 reactions, add yours');
+		expect(
+			[...summary.querySelectorAll('[data-reaction]')].map((el) => el.getAttribute('data-reaction'))
+		).toEqual(['fire', 'heart']);
+		expect(read(summary)).toBe('6');
+	});
+
+	it.each([
+		[{ heart: 0 }, null, 'Add a reaction'],
+		[{ heart: 1 }, null, '1 reaction, add yours'],
+		[{ heart: 2 }, 'heart', '2 reactions, you reacted']
+	])('names the reaction button %o', (some, mine, name) => {
+		const { container } = render(
+			FeedItem,
+			props({ reactions: { ...base.reactions, ...some }, mine })
+		);
+		expect(container.querySelector('summary')!.getAttribute('aria-label')).toBe(name);
+	});
+
+	it('holds all six reactions with their counts', () => {
+		const { container } = render(FeedItem, props());
+		const names = [...container.querySelectorAll('form button')].map((b) =>
+			b.getAttribute('aria-label')
+		);
+		expect(names).toHaveLength(6);
+		expect(names[0]).toBe('React with heart, 2, you reacted');
+		expect(names[1]).toBe('React with fire, 0');
+	});
+
+	it('closes and hands focus back after reacting', async () => {
+		vi.spyOn(window, 'fetch').mockReturnValue(new Promise(() => {}));
+		const { container } = render(FeedItem, props());
+		const details = container.querySelector('details')!;
+		details.open = true;
+		container.querySelectorAll<HTMLButtonElement>('form button')[1].click();
+		await expect.poll(() => details.open).toBe(false);
+		const summary = container.querySelector('summary')!;
+		expect(document.activeElement).toBe(summary);
+		expect(summary.getAttribute('aria-label')).toBe('2 reactions, you reacted');
 	});
 });

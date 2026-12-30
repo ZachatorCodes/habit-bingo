@@ -61,8 +61,11 @@ test('a friend sees a highlight and reacts', async ({ page, browser }) => {
 	const { a, groupPath, b } = await setup(page, browser);
 	const theirs = post(b.page, GOAL, `@${a.username} completed`);
 	await openReactions(theirs);
+	const saved = b.page.waitForResponse((r) => r.url().includes('__data.json'));
 	await theirs.getByRole('button', { name: 'React with heart, 0' }).click();
 	await expect(theirs.locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
+	await saved;
+	await b.page.waitForTimeout(300); // SvelteKit resets focus just after a save settles
 	await expect(theirs.locator('summary')).toBeFocused();
 	await page.goto(groupPath);
 	const own = post(page, GOAL, `@${a.username} completed`);

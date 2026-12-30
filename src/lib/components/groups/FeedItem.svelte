@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -131,6 +132,9 @@
 					return async ({ update }) => {
 						await update({ reset: false });
 						pending = undefined;
+						// A finished save resets focus to the page; give it back, unless it has moved on.
+						await tick();
+						if (document.activeElement === document.body) details.querySelector('summary')?.focus();
 					};
 				}}
 			>

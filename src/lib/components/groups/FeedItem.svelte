@@ -87,12 +87,14 @@
 		>
 			<span class="relative">
 				<HabitTile icon={post.icon} category={post.category} />
-				<Avatar
-					icon={item.author.avatarIcon}
-					photo={item.author.photo}
-					size={26}
-					class="absolute -right-2 -bottom-1 ring-2 ring-surface"
-				/>
+				<span class="absolute -right-2 -bottom-1">
+					<Avatar
+						icon={item.author.avatarIcon}
+						photo={item.author.photo}
+						size={26}
+						class="ring-2 ring-surface"
+					/>
+				</span>
 			</span>
 			<span class="min-w-0 flex-1">
 				<span class="block text-base leading-tight font-bold wrap-anywhere">{post.title}</span>

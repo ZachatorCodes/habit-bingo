@@ -34,7 +34,7 @@
 
 	function down(event: PointerEvent) {
 		// One finger at a time, so a second one can't make the photo jump.
-		if (press) return;
+		if (press || event.button !== 0) return;
 		stage.setPointerCapture(event.pointerId);
 		press = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
 	}

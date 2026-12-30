@@ -55,6 +55,21 @@ describe('PhotoFramer', () => {
 		expect(frame.x).toBeGreaterThan(400);
 	});
 
+	it('ignores a right click', () => {
+		const box = stage.getBoundingClientRect();
+		for (const type of ['pointerdown', 'pointerup'])
+			stage.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					pointerId: 1,
+					button: 2,
+					clientX: box.right - 40,
+					clientY: box.y + 40
+				})
+			);
+		expect(frame.x).toBe(400);
+	});
+
 	it('ignores a second finger', () => {
 		pointer('pointerdown', 0, 0);
 		pointer('pointerdown', 60, 0, 2);

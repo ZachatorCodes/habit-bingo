@@ -89,6 +89,14 @@ test('a photo shows wherever a groupmate sees the person, and the icon if it can
 		// The page header has one too.
 		expect(await photos.count()).toBeGreaterThan(await inTab.count());
 		await expect.poll(async () => new Set(await loaded())).toEqual(new Set([256]));
+		if (tab === 'feed') {
+			// The picture sits on the corner of the post's tile, not under it.
+			const badge = (await inTab.first().boundingBox())!;
+			const tile = (await inTab.first().locator('xpath=../../../*[1]').boundingBox())!;
+			expect(badge.y).toBeLessThan(tile.y + tile.height);
+			expect(badge.x).toBeLessThan(tile.x + tile.width);
+			expect(badge.x + badge.width).toBeGreaterThan(tile.x + tile.width);
+		}
 	}
 	await mate.goto(`${groupPath}?tab=leaderboard`);
 	await mate
@@ -101,6 +109,7 @@ test('a photo shows wherever a groupmate sees the person, and the icon if it can
 	await mate.route('**/photos/**', (route) => route.abort());
 	await mate.reload();
 	const avatar = mate.locator('main span', { has: mate.locator('img[src^="/photos/"]') }).last();
+	await expect.poll(loaded).toEqual([0]);
 	await expect(avatar.locator('svg')).toBeVisible();
 	await mate.context().close();
 });
@@ -289,6 +298,124 @@ test('without JavaScript there are icons and Remove photo, but no Choose a photo
 	await expect(chooser(page)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Remove photo' }).click();
 	await expect(page.getByText('Photo removed.')).toBeVisible();
-	await expect(page.getByRole('radio')).toHaveCount(24);
+	await uploadPhoto(page);
+	await page.goto('/me?section=avatar');
+	await page
+		.locator('label')
+		.filter({ has: page.getByRole('radio', { name: 'Cactus', exact: true }) })
+		.click();
+	await page.getByRole('button', { name: 'Save avatar' }).click();
+	await expect(page.getByText('Avatar saved.')).toBeVisible();
+	expect(await photoOnMeCount(page)).toBe(0);
 	await context.close();
+});
+
+/** Holds photo saves until released. */
+async function holdSaves(page: Page) {
+	let release = () => {};
+	const held = new Promise<void>((done) => (release = done));
+	await page.route(/\?\/photo/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	return () => release();
+}
+
+test('a save in progress says so, and cannot be cancelled halfway', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await testPhoto());
+	const release = await holdSaves(page);
+	await save(page).click();
+	await expect(page.getByRole('button', { name: 'Saving…' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+	release();
+	await expect(page.getByText('Photo saved.')).toBeFocused();
+});
+
+test('leaving while a photo saves stays on the page left for', async ({ page }) => {
+	const errors: Error[] = [];
+	page.on('pageerror', (error) => errors.push(error));
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await testPhoto());
+	const release = await holdSaves(page);
+	await save(page).click();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Me' }).click();
+	await expect(page).toHaveURL(/\/me$/);
+	release();
+	await expect(page.locator('main img[src^="/photos/"]').first()).toBeVisible();
+	await expect(page).toHaveURL(/\/me$/);
+	expect(errors).toEqual([]);
+});
+
+test('only the latest message shows', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await testPhoto());
+	await save(page).click();
+	await expect(page.getByText('Photo saved.')).toBeVisible();
+	await choose(page, await testPhoto());
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await expect(chooser(page)).toBeFocused();
+	await expect(page.getByText('Photo saved.')).toHaveCount(0);
+
+	await page.locator('input[type="file"]').setInputFiles(file(Buffer.from('hello')));
+	await expect(page.getByRole('alert')).toBeVisible();
+	await page.getByRole('button', { name: 'Remove photo' }).click();
+	await expect(page.getByText('Photo removed.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+
+	await page.locator('input[type="file"]').setInputFiles(file(Buffer.from('hello')));
+	await expect(page.getByRole('alert')).toBeVisible();
+	await page.getByRole('button', { name: 'Save avatar' }).click();
+	await expect(page.getByText('Avatar saved.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('saving with no icon picked moves focus to the problem', async ({ page }) => {
+	await newMember(page);
+	await uploadPhoto(page);
+	await openAvatar(page);
+	await page.getByRole('button', { name: 'Save avatar' }).click();
+	await expect(page.getByText('Pick one of the avatars.')).toBeVisible();
+	await expect(page.getByRole('radiogroup')).toBeFocused();
+});
+
+test('the photo chosen last is the one framed, however slowly the first opens', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const open = window.createImageBitmap.bind(window) as (file: Blob) => Promise<ImageBitmap>;
+		let first = true;
+		window.createImageBitmap = (async (file: Blob) => {
+			const slow = first;
+			first = false;
+			if (slow) await new Promise((done) => setTimeout(done, 1500));
+			return open(file);
+		}) as typeof window.createImageBitmap;
+	});
+	await newMember(page);
+	await openAvatar(page);
+	const input = page.locator('input[type="file"]');
+	await input.setInputFiles(file(await testPhoto({ color: 'blue' })));
+	await expect(page.getByRole('button', { name: 'Opening…' })).toBeVisible();
+	await input.setInputFiles(file(await testPhoto({ color: 'red' })));
+	await expect(stage(page)).toBeFocused();
+	await page.waitForTimeout(1800);
+	await save(page).click();
+	await expect(page.getByText('Photo saved.')).toBeVisible();
+	expect(await savedColor(page, 128, 128)).toBe('red');
+});
+
+test('a lost connection keeps the page when removing a photo', async ({ page }) => {
+	await newMember(page);
+	await uploadPhoto(page);
+	await openAvatar(page);
+	await page.context().setOffline(true);
+	await page.getByRole('button', { name: 'Remove photo' }).click();
+	await expect(page.getByRole('alert')).toHaveText(
+		'Not saved. Check your connection and try again.'
+	);
+	await page.context().setOffline(false);
 });

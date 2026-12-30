@@ -204,7 +204,7 @@
 		</a>
 		<section aria-labelledby="section-heading" class="panel">
 			{#if shown === 'avatar'}
-				<PhotoForm icon={data.profile.avatarIcon} photo={data.profile.photo}>
+				<PhotoForm icon={data.profile.avatarIcon} photo={data.profile.photo} result={form}>
 					{#snippet notice()}
 						{#if savedIn('avatar')}{@render saved(String(form?.saved))}{/if}
 						{@render problem(avatarErrors.photo)}

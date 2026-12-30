@@ -6,7 +6,7 @@ import { NOTHING_POSTED, syncCheckIn, syncHighlights } from '#lib/server/feed.ts
 import { localDate } from '#lib/server/clock.ts';
 import type { CardSize } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { card, cardSquare, checkIn, habit } from '#lib/server/db/schema.ts';
+import { card, cardSquare, checkIn } from '#lib/server/db/schema.ts';
 
 /** A square's count on one date stops here (spec §3.2). */
 export const MAX_COUNT = 20;
@@ -83,26 +83,21 @@ async function withHighlights(
 	write: (tx: Db) => Promise<CheckInResult>
 ): Promise<CheckInResult> {
 	return db.transaction(async (tx) => {
-		const [{ cardId, size, nowPrivate }] = await tx
-			.select({ cardId: cardSquare.cardId, size: card.size, nowPrivate: habit.isPrivate })
+		const [{ cardId, size }] = await tx
+			.select({ cardId: cardSquare.cardId, size: card.size })
 			.from(cardSquare)
 			.innerJoin(card, eq(card.id, cardSquare.cardId))
-			.leftJoin(habit, eq(habit.id, cardSquare.habitId))
 			.where(eq(cardSquare.id, squareId));
 		await tx.execute(sql`select id from card where id = ${cardId} for update`);
 		const result = await write(tx);
 		const after = await highlightState(tx, cardId, today);
-		// A habit made private since the card started is private in the feed too.
-		const squares = after.squares.map((s) =>
-			s.id === squareId ? { ...s, isPrivate: s.isPrivate || nowPrivate === true } : s
-		);
 		await syncHighlights(
 			tx,
 			{ id: cardId, userId, size: size as CardSize },
-			squares,
+			after.squares,
 			highlightChanges(NOTHING_POSTED, after.state)
 		);
-		const square = squares.find((s) => s.id === squareId);
+		const square = after.squares.find((s) => s.id === squareId);
 		if (result?.ok && square) {
 			await syncCheckIn(tx, { id: cardId, userId }, square, date, result.count, today, now);
 		}

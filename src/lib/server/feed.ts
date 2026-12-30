@@ -130,6 +130,17 @@ export async function syncCheckIn(
 		});
 }
 
+/** Takes the habit's name and icon out of every post about these squares; the rest stays as it was. */
+export async function hideSquares(tx: Db, squareIds: string[]): Promise<void> {
+	if (!squareIds.length) return;
+	await tx
+		.update(feedEvent)
+		.set({
+			payload: sql`(${feedEvent.payload} - 'name' - 'icon') || '{"private": true}'::jsonb`
+		})
+		.where(inArray(sql`split_part(${feedEvent.key}, ':', 2)`, squareIds));
+}
+
 /** Up to 30 events from the group's current members, newest first; null when not a member. */
 export async function groupFeed(
 	db: Db,

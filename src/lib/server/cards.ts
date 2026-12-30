@@ -253,9 +253,6 @@ export async function startCard(
 	}
 	// Next month's card starts on the 1st (so nothing is prorated) and stays editable through the 2nd.
 	const startDate = early ? `${month}-01` : today;
-	const resolved = await resolvePlan(db, user.id, plan.size, plan, startDate);
-	if (!resolved.ok) return resolved;
-
 	const editableUntil = early
 		? startOfLocalDay(`${month}-03`, user.timezone)
 		: new Date(
@@ -271,15 +268,18 @@ export async function startCard(
 		message: `You already have a card for ${monthName(month)}.`
 	};
 	try {
-		const created = await db.transaction(async (tx) => {
+		const problem = await db.transaction(async (tx): Promise<CardError | null> => {
 			// Starts by the same person queue up here, so the later one finds the card instead of
-			// failing on the unique index (which stays as the backstop).
+			// failing on the unique index (which stays as the backstop). Habits are read under the lock
+			// too: one being made private right now must not be copied as public.
 			await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'card:' + user.id}))`);
+			const resolved = await resolvePlan(tx, user.id, plan.size, plan, startDate);
+			if (!resolved.ok) return resolved;
 			const [already] = await tx
 				.select({ id: card.id })
 				.from(card)
 				.where(and(eq(card.userId, user.id), eq(card.month, month)));
-			if (already) return false;
+			if (already) return exists;
 			await tx.insert(card).values({
 				id: cardId,
 				userId: user.id,
@@ -302,9 +302,9 @@ export async function startCard(
 				}))
 			);
 			await postCardStarted(tx, { id: cardId, userId: user.id, month });
-			return true;
+			return null;
 		});
-		if (!created) return exists;
+		if (problem) return problem;
 	} catch (error) {
 		if (isUniqueViolation(error)) return exists;
 		throw error;

@@ -1,13 +1,14 @@
 // The habit library: every query is scoped to the signed-in user, so another person's habit is
 // indistinguishable from one that doesn't exist.
-import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { CATEGORIES, isCategoryId, type CategoryId } from '#lib/game/categories.ts';
 import { normalizeRule } from '#lib/game/habit-rules.ts';
 import { isPickableIcon, type IconName } from '#lib/game/icons.ts';
 import { STARTERS } from '#lib/game/starters.ts';
 import type { Habit, HabitInput } from '#lib/game/types.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { habit } from '#lib/server/db/schema.ts';
+import { card, cardSquare, habit } from '#lib/server/db/schema.ts';
+import { hideSquares } from '#lib/server/feed.ts';
 
 export const MAX_ACTIVE_HABITS = 100;
 const CAP_MESSAGE = 'You can have up to 100 habits. Archive some to add more.';
@@ -106,7 +107,10 @@ export async function createHabit(db: Db, userId: string, input: HabitInput): Pr
 	return { ok: true, habit: toHabit(row) };
 }
 
-/** Null when the habit doesn't exist or isn't the user's. */
+/**
+ * Null when the habit doesn't exist or isn't the user's. A habit saved as private is also hidden on
+ * the person's cards and in its older posts, for good: going public again only affects new cards.
+ */
 export async function updateHabit(
 	db: Db,
 	userId: string,
@@ -116,12 +120,36 @@ export async function updateHabit(
 	if (!(await getHabit(db, userId, habitId))) return null;
 	const valid = validateHabitInput(input);
 	if (!valid.ok) return valid;
-	const [row] = await db
-		.update(habit)
-		.set({ ...valid.value, updatedAt: sql`now()` })
-		.where(and(eq(habit.id, habitId), eq(habit.userId, userId)))
-		.returning();
-	return { ok: true, habit: toHabit(row) };
+	return db.transaction(async (tx) => {
+		// The lock card starts and edits take, so none copies the habit as it was before this save.
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'card:' + userId}))`);
+		const [row] = await tx
+			.update(habit)
+			.set({ ...valid.value, updatedAt: sql`now()` })
+			.where(and(eq(habit.id, habitId), eq(habit.userId, userId)))
+			.returning();
+		if (row.isPrivate) await hideHabit(tx, habitId);
+		return { ok: true, habit: toHabit(row) };
+	});
+}
+
+async function hideHabit(tx: Db, habitId: string): Promise<void> {
+	const squares = await tx
+		.select({ id: cardSquare.id, cardId: cardSquare.cardId })
+		.from(cardSquare)
+		.where(eq(cardSquare.habitId, habitId));
+	if (!squares.length) return;
+	const cardIds = squares.map((s) => s.cardId);
+	// Check-ins hold their card's row lock, so none can post the name after this.
+	await tx
+		.select({ id: card.id })
+		.from(card)
+		.where(inArray(card.id, cardIds))
+		.orderBy(asc(card.id))
+		.for('update');
+	const squareIds = squares.map((s) => s.id);
+	await tx.update(cardSquare).set({ isPrivate: true }).where(inArray(cardSquare.id, squareIds));
+	await hideSquares(tx, squareIds);
 }
 
 /** Idempotent: an already archived habit keeps its original archive date. */

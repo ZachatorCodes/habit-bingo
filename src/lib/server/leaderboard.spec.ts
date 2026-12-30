@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { startCard, type CardPlan } from './cards.ts';
 import { logCheckIn } from './check-ins.ts';
 import { createGroup, getMembership, joinGroup } from './groups.ts';
-import { createHabit, updateHabit } from './habits.ts';
+import { archiveHabit, createHabit, deleteHabit, updateHabit } from './habits.ts';
 import type { Habit } from '#lib/game/types.ts';
 import { groupBoard, memberCard } from './leaderboard.ts';
 
@@ -127,6 +127,16 @@ describe('groupBoard', () => {
 });
 
 describe('memberCard', () => {
+	/** Saves the habit unchanged except that it is now private. */
+	async function makePrivate(userId: string, habitId: string) {
+		const [h] = await db.select().from(habit).where(eq(habit.id, habitId));
+		const { icon, name, category, direction, period, countMode, target } = h;
+		const input = { icon, name, category, direction, period, countMode, target };
+		const saved = await updateHabit(db, userId, habitId, { ...input, isPrivate: true });
+		expect(saved?.ok).toBe(true);
+		return h;
+	}
+
 	it('shows the current card with private habits as a lock and no rewards', async () => {
 		const mate = await makeUser();
 		const { owner, groupId } = await setup(mate);
@@ -156,17 +166,7 @@ describe('memberCard', () => {
 		const { owner, groupId } = await setup(mate);
 		const card = await cardFor(mate, OCT_1);
 		const square = card.squares.find((s) => !s.isCenter)!;
-		const [h] = await db.select().from(habit).where(eq(habit.id, square.habitId!));
-		await updateHabit(db, mate.id, h.id, {
-			icon: h.icon,
-			name: h.name,
-			category: h.category,
-			direction: h.direction,
-			period: h.period,
-			countMode: h.countMode,
-			target: h.target,
-			isPrivate: true
-		});
+		const h = await makePrivate(mate.id, square.habitId!);
 		const view = (await memberCard(
 			db,
 			owner.id,
@@ -178,6 +178,61 @@ describe('memberCard', () => {
 			view.card!.squares.filter((s) => s.name === 'Private' && s.icon === 'lock')
 		).toHaveLength(1);
 		expect(view.card!.squares.some((s) => s.name === h.name)).toBe(false);
+	});
+
+	it('keeps hiding a private habit after it is deleted', async () => {
+		const mate = await makeUser();
+		const { owner, groupId } = await setup(mate);
+		const card = await cardFor(mate, OCT_1);
+		const now = new Date('2026-10-20T09:00:00Z');
+		const h = await makePrivate(mate.id, card.squares.find((s) => !s.isCenter)!.habitId!);
+		await archiveHabit(db, mate.id, h.id, now);
+		expect(await deleteHabit(db, mate.id, h.id)).toBe(true);
+		const view = (await memberCard(db, owner.id, groupId, mate.id, now))!;
+		expect(
+			view.card!.squares.filter((s) => s.name === 'Private' && s.icon === 'lock')
+		).toHaveLength(1);
+		expect(view.card!.squares.some((s) => s.name === h.name)).toBe(false);
+	});
+
+	/** A 3×3 plan for November from October's habits. */
+	const november = (card: Awaited<ReturnType<typeof cardFor>>): CardPlan => {
+		const layout = card.squares.map((s) => (s.isCenter ? null : s.habitId!));
+		return {
+			size: 3,
+			month: '2026-11',
+			habitIds: layout.filter((id) => id !== null),
+			targets: {},
+			rewards: { bingo: 'Pizza', sixty: 'Movie night', blackout: 'Weekend away' },
+			layout
+		};
+	};
+	const OCT_28 = new Date('2026-10-28T09:00:00Z');
+	const privacyOf = async (habitId: string) =>
+		(await db.select().from(cardSquare).where(eq(cardSquare.habitId, habitId))).map(
+			(s) => s.isPrivate
+		);
+
+	it("hides it on next month's card too", async () => {
+		const mate = await makeUser();
+		const card = await cardFor(mate, OCT_1);
+		expect((await startCard(db, mate, november(card), OCT_28)).ok).toBe(true);
+		const h = await makePrivate(mate.id, card.squares.find((s) => !s.isCenter)!.habitId!);
+		expect(await privacyOf(h.id)).toEqual([true, true]);
+	});
+
+	it('hides it on a card started at the same moment', async () => {
+		const mate = await makeUser();
+		const card = await cardFor(mate, OCT_1);
+		const { habitId } = card.squares.find((s) => !s.isCenter)!;
+		const [h] = await db.select().from(habit).where(eq(habit.id, habitId!));
+		// Loaded first, so the save commits after the card start has read the habit as public.
+		const [, started] = await Promise.all([
+			updateHabit(db, mate.id, h.id, { ...h, isPrivate: true }),
+			startCard(db, mate, november(card), OCT_28)
+		]);
+		expect(started.ok).toBe(true);
+		expect(await privacyOf(habitId!)).toEqual([true, true]);
 	});
 
 	it('is null outside this group, and card is null without a card', async () => {

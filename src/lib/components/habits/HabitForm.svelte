@@ -65,11 +65,11 @@
 	const ids = $props.id();
 	const field = 'flex flex-col gap-1.5';
 	const select =
-		'w-full min-h-11 rounded-input border border-line bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest';
+		'w-full min-h-11 rounded-input border border-control bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 	const choice =
-		'group flex min-h-11 cursor-pointer items-center gap-2 rounded-row border border-line bg-surface px-3 py-2 font-bold has-[:checked]:border-forest has-[:checked]:bg-forest has-[:checked]:text-white has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest';
+		'group flex min-h-11 cursor-pointer items-center gap-2 rounded-row border border-control bg-surface px-3 py-2 font-bold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink';
 	const tile =
-		'group flex min-h-11 cursor-pointer items-center gap-2 rounded-row border border-line bg-surface px-3 py-3 font-bold has-[:checked]:border-forest has-[:checked]:bg-earned-tile has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest';
+		'group flex min-h-11 cursor-pointer items-center gap-2 rounded-row border border-control bg-surface px-3 py-3 font-bold has-[:checked]:border-ink type-home has-[:checked]:bg-tint has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink';
 </script>
 
 {#snippet fieldError(key: string)}
@@ -128,7 +128,7 @@
 					onchange={() => setDirection('atLeast')}
 					class="sr-only"
 				/>
-				<Icon name="check-circle" class="text-xl text-forest" />
+				<Icon name="check-circle" class="text-xl text-ink" />
 				Do it
 			</label>
 			<label class={tile}>
@@ -141,7 +141,7 @@
 					aria-describedby={`${ids}-limit-hint`}
 					class="sr-only"
 				/>
-				<Icon name="prohibit" class="text-xl text-terracotta" />
+				<Icon name="prohibit" class="type-fitness text-xl text-edge" />
 				Limit it
 			</label>
 		</div>
@@ -203,7 +203,7 @@
 			name="isPrivate"
 			bind:checked={isPrivate}
 			aria-describedby={`${ids}-private-hint`}
-			class="mt-0.5 size-6 accent-forest"
+			class="mt-0.5 size-6 accent-ink"
 		/>
 		<span class="min-w-0 flex-1">
 			Private: friends see <span class="inline-flex align-[-0.125em]">
@@ -216,9 +216,17 @@
 		only affects new cards.
 	</p>
 
-	<section aria-label="Preview" class="flex items-center gap-4 rounded-row bg-page p-4">
+	<section
+		aria-label="Preview"
+		class="flex items-center gap-4 rounded-row border border-line bg-surface p-4"
+	>
 		<div class="w-24 shrink-0">
-			<BingoSquare {icon} label={name.trim() || 'Your habit'} state="empty" showLabel />
+			<BingoSquare
+				{icon}
+				label={name.trim() || 'Your habit'}
+				category={category as CategoryId}
+				state="empty"
+			/>
 		</div>
 		<p class="font-bold">
 			{preview.ok ? describeRule(preview.rule) : 'Finish the details to see how it reads.'}
@@ -229,7 +237,7 @@
 		<Button type="submit">{submitLabel}</Button>
 		<a
 			href={resolve('/(app)/me/habits')}
-			class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
+			class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 		>
 			Cancel
 		</a>

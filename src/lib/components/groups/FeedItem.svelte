@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import type { CategoryId } from '#lib/game/categories.ts';
 	import { monthName } from '#lib/game/calendar.ts';
 	import { REACTIONS, type ReactionIcon } from '#lib/game/feed.ts';
 	import type { FeedItem } from '#lib/game/types.ts';
@@ -21,22 +25,42 @@
 		day: 'numeric',
 		timeZone: 'UTC'
 	});
-	const text = $derived.by(() => {
+	/** What happened, after the person's name in the small line. */
+	const action = $derived.by(() => {
 		const p = item.payload;
-		if (item.type === 'squareComplete')
-			return p.private ? 'completed a private habit' : `completed ${p.name}`;
-		if (item.type === 'checkIn') {
-			const what = p.private ? 'a private habit' : String(p.name);
-			const times = Number(p.count) > 1 ? ` ×${p.count}` : '';
-			const day = p.backfilled ? ` for ${shortDay.format(new Date(`${p.date}T00:00:00Z`))}` : '';
-			return `logged ${what}${times}${day}`;
-		}
-		if (item.type === 'bingo') return 'got a bingo!';
-		if (item.type === 'blackout') return 'got a blackout!';
-		if (item.type === 'sixtyPercent')
-			return p.squares ? `reached ${p.squares} squares` : 'reached their middle reward';
-		return `started their ${monthName(String(p.month))} card`;
+		if (item.type === 'squareComplete') return ' completed';
+		if (item.type !== 'checkIn') return '';
+		const times = Number(p.count) > 1 ? ` ×${p.count}` : '';
+		const day = p.backfilled ? ` for ${shortDay.format(new Date(`${p.date}T00:00:00Z`))}` : '';
+		return ` logged${times}${day}`;
 	});
+	const post = $derived.by((): { title: string; icon: string; category: CategoryId | null } => {
+		const p = item.payload;
+		const news = (title: string, icon: string) => ({ title, icon, category: 'learning' as const });
+		if (item.type === 'bingo') return news('Bingo!', 'confetti');
+		if (item.type === 'sixtyPercent')
+			return news(p.squares ? `${p.squares} squares` : 'Middle reward', 'trophy');
+		if (item.type === 'blackout') return news('Blackout!', 'crown');
+		if (item.type === 'cardStarted')
+			return news(`Started their ${monthName(String(p.month))} card`, 'grid-nine');
+		return p.private
+			? { title: 'Private habit', icon: 'lock', category: null }
+			: { title: String(p.name), icon: String(p.icon), category: item.category };
+	});
+
+	const total = $derived(REACTIONS.reduce((sum, icon) => sum + count(icon), 0));
+	/** The one or two most used; ties keep the order of the six. */
+	const top = $derived(
+		REACTIONS.filter((icon) => count(icon) > 0)
+			.toSorted((a, b) => count(b) - count(a))
+			.slice(0, 2)
+	);
+	const reactLabel = $derived(
+		total === 0
+			? 'Add a reaction'
+			: `${total} ${total === 1 ? 'reaction' : 'reactions'}, ${mine ? 'you reacted' : 'add yours'}`
+	);
+	let details: HTMLDetailsElement;
 
 	const ago = $derived.by(() => {
 		const s = (now.getTime() - new Date(item.createdAt).getTime()) / 1000;
@@ -52,31 +76,50 @@
 	});
 </script>
 
-<li class="flex flex-col gap-2 rounded-row bg-page p-3">
+<li class="group/post panel p-3">
 	<div class="flex items-center gap-3">
 		<a
 			href={resolve('/(app)/groups/[id]/members/[userId]', {
 				id: groupId,
 				userId: item.author.userId
 			})}
-			class="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+			class="flex min-w-0 flex-1 items-center gap-4 rounded-row focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 		>
-			<span
-				aria-hidden="true"
-				class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
-			>
-				<Icon name={item.author.avatarIcon} />
+			<span class="relative">
+				<HabitTile icon={post.icon} category={post.category} />
+				<Avatar
+					icon={item.author.avatarIcon}
+					size={26}
+					class="absolute -right-2 -bottom-1 ring-2 ring-surface"
+				/>
 			</span>
 			<span class="min-w-0 flex-1">
-				<span class="font-bold">@{name}</span>
-				{text}
+				<span class="block text-base leading-tight font-bold wrap-anywhere">{post.title}</span>
+				<span class="mt-0.5 block text-[13px] leading-snug wrap-anywhere text-muted">
+					@{name}{action} ·
+					<time datetime={new Date(item.createdAt).toISOString()}>{ago}</time>
+				</span>
 			</span>
 		</a>
-		<time datetime={new Date(item.createdAt).toISOString()} class="shrink-0 text-sm text-muted">
-			{ago}
-		</time>
+		<!-- The six reactions sit below the row, so the row itself never moves; :has() shows them. -->
+		<details bind:this={details} class="shrink-0">
+			<summary
+				aria-label={reactLabel}
+				class={[
+					'flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-full border bg-surface px-3 text-sm font-bold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden',
+					mine ? 'border-ink ring-1 ring-ink' : 'border-control'
+				]}
+			>
+				{#each top as icon (icon)}
+					<span data-reaction={icon}><Icon name={icon} size={20} /></span>
+				{:else}
+					<Icon name="smiley" size={20} />
+				{/each}
+				{#if total > 0}{total}{/if}
+			</summary>
+		</details>
 	</div>
-	<div class="flex flex-wrap gap-1">
+	<div class="mt-3 hidden flex-wrap gap-1 group-has-[details[open]]/post:flex">
 		{#each REACTIONS as icon (icon)}
 			{@const n = count(icon)}
 			<form
@@ -84,9 +127,14 @@
 				action="?/react"
 				use:enhance={() => {
 					pending = mine === icon ? null : icon;
+					details.open = false;
+					details.querySelector('summary')?.focus();
 					return async ({ update }) => {
 						await update({ reset: false });
 						pending = undefined;
+						// A finished save resets focus to the page; give it back, unless it has moved on.
+						await tick();
+						if (document.activeElement === document.body) details.querySelector('summary')?.focus();
 					};
 				}}
 			>
@@ -95,12 +143,12 @@
 				<button
 					type="submit"
 					aria-label={`React with ${icon.replace('-', ' ')}, ${n}${mine === icon ? ', you reacted' : ''}`}
-					class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink {mine ===
-					icon
-						? 'border-forest bg-earned-tile text-forest ring-2 ring-forest'
-						: 'border-line bg-surface text-muted'}"
+					class={[
+						'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border bg-surface px-2.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
+						mine === icon ? 'border-ink ring-1 ring-ink' : 'border-control'
+					]}
 				>
-					<Icon name={icon} />{#if n > 0}<span class="text-sm font-bold tabular-nums">
+					<Icon name={icon} size={20} />{#if n > 0}<span class="text-sm font-bold tabular-nums">
 							{n}
 						</span>{/if}
 				</button>

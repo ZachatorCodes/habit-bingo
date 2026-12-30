@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
@@ -23,14 +23,14 @@
 	noindex
 />
 
-<Hero title="Edit group" summary="Change the group's name and icon." />
+<PageHeader title="Edit group" summary="Change the group's name and icon." />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-5">
+<section>
+	<div class="flex max-w-2xl flex-col gap-5">
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() cannot carry the query string -->
 		<a
 			href={`${back}?tab=members`}
-			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
+			class="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline-offset-4 hover:underline"
 		>
 			<Icon name="arrow-left" />
 			{data.group.name}

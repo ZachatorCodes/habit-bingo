@@ -8,7 +8,9 @@
 	import { burst, tap } from '#lib/components/card/celebrate.ts';
 	import Check from 'phosphor-svelte/lib/Check';
 	import Plus from 'phosphor-svelte/lib/Plus';
-	import BingoSquare from '#lib/components/card/BingoSquare.svelte';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import StateBadge from '#lib/components/ui/StateBadge.svelte';
+	import { squareLabel } from '#lib/game/square-state.ts';
 
 	type Props = {
 		row: TodayRowData;
@@ -30,6 +32,7 @@
 	/** True from submit until the server answers; stops a double tap logging twice. */
 	let busy = $state(false);
 	const view = $derived(pending ?? row);
+	const percent = $derived(Math.round(Math.min(Math.max(view.progress, 0), 1) * 100));
 	const scale = new Spring(1, { stiffness: 0.3, damping: 0.4 });
 	// The row's main button: + normally, the check once the day's target is met.
 	// Found by attribute: two branches binding one ref would race when one swaps for the other.
@@ -98,35 +101,53 @@
 		'grid size-11 shrink-0 place-items-center rounded-full text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 </script>
 
-<li bind:this={li} class="flex items-center gap-3 py-3">
+<!-- The row is the habit's tint, filling left to right with its color. -->
+<li
+	bind:this={li}
+	class="type-{row.category} relative flex min-h-16 items-center gap-3 overflow-hidden rounded-[18px] bg-tint py-2.5 pr-2.5 pl-3.5"
+>
+	<span
+		aria-hidden="true"
+		data-fill={percent}
+		class={[
+			'absolute inset-y-0 left-0 bg-fill duration-400 motion-safe:transition-[width]',
+			percent > 0 && percent < 100 && 'border-r-2 border-edge'
+		]}
+		style:width="{percent}%"
+	></span>
 	<div
-		class={['w-14 shrink-0', prefersReducedMotion.current && 'transition-opacity duration-200']}
+		role="img"
+		aria-label={squareLabel(row.name, view.state, view.progress)}
+		data-state={view.state}
+		class={[
+			'relative grid size-9 shrink-0 place-items-center',
+			prefersReducedMotion.current && 'transition-opacity duration-200'
+		]}
 		style:transform="scale({scale.current})"
 		style:opacity={prefersReducedMotion.current && pending ? 0.6 : 1}
 	>
-		<BingoSquare
-			icon={row.icon}
-			label={row.name}
+		<Icon name={row.icon} size={30} />
+		<StateBadge
 			state={view.state}
-			progress={view.progress}
-			showLabel={false}
+			class="absolute -top-1.5 -right-1.5 size-[18px] ring-2 ring-tint"
 		/>
 	</div>
-	<div class="min-w-0 flex-1">
-		<p class="truncate text-[14.5px] font-bold">
+	<div class="relative min-w-0 flex-1">
+		<p class="truncate text-base leading-tight font-bold">
 			<a
 				{href}
 				onclick={(event) => onopen?.(event, href)}
-				class="focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+				class="focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-ink"
 			>
 				{row.name}
 			</a>
 		</p>
-		<p class="text-xs font-semibold text-muted">{view.text}</p>
+		<p class="mt-0.5 text-[13px] leading-tight">{view.text}</p>
 	</div>
 	{#snippet undo(cls: string, ref: boolean, icon: Snippet)}
 		<form
 			method="POST"
+			class="relative"
 			action={`?/unlog${keep}`}
 			use:enhance={optimistic(() => row.ifUndone, false)}
 		>
@@ -146,12 +167,17 @@
 	{#snippet checkIcon()}<Check weight="bold" aria-hidden="true" />{/snippet}
 	{#snippet minusIcon()}−{/snippet}
 	{#if met}
-		{@render undo('bg-earned-tile text-forest', true, checkIcon)}
+		{@render undo('bg-ink text-white', true, checkIcon)}
 	{:else}
 		{#if view.count > 0}
-			{@render undo('bg-page text-muted', false, minusIcon)}
+			{@render undo('bg-surface text-ink', false, minusIcon)}
 		{/if}
-		<form method="POST" action={`?/log${keep}`} use:enhance={optimistic(() => row.ifLogged, true)}>
+		<form
+			method="POST"
+			class="relative"
+			action={`?/log${keep}`}
+			use:enhance={optimistic(() => row.ifLogged, true)}
+		>
 			<input type="hidden" name="squareId" value={row.squareId} />
 			<input type="hidden" name="date" value={day} />
 			<button
@@ -160,7 +186,7 @@
 				aria-label="Log {row.name}"
 				aria-busy={busy}
 				aria-disabled={busy}
-				class={[button, 'bg-terracotta text-white', busy && 'opacity-70 motion-safe:scale-95']}
+				class={[button, 'bg-ink text-white', busy && 'opacity-70 motion-safe:scale-95']}
 			>
 				<Plus weight="bold" aria-hidden="true" />
 			</button>

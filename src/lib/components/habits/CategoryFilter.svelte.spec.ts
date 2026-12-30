@@ -44,4 +44,10 @@ describe('CategoryFilter', () => {
 			.element(page.getByRole('link', { name: /All/ }))
 			.toHaveAttribute('aria-current', 'page');
 	});
+
+	it('outlines the other categories with a visible edge', async () => {
+		render(CategoryFilter, { selected: 'fitness', counts, archived: false });
+		for (const name of [/All/, /Mind/])
+			await expect.element(page.getByRole('link', { name })).toHaveClass('border-control');
+	});
 });

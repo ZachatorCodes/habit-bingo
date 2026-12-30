@@ -22,6 +22,7 @@ export type TodayRowData = TodayRowView & {
 	squareId: string;
 	icon: string;
 	name: string;
+	category: CategoryId;
 	ifLogged: TodayRowView;
 	ifUndone: TodayRowView | null;
 };
@@ -57,6 +58,8 @@ export type FeedItem = {
 	id: string;
 	type: FeedEventType;
 	payload: Record<string, unknown>;
+	/** The habit's type, which colors the post; null for private habits and posts about the card. */
+	category: CategoryId | null;
 	createdAt: Date;
 	author: { userId: string; displayUsername: string | null; avatarIcon: string };
 	reactions: Record<ReactionIcon, number>;
@@ -70,6 +73,7 @@ export type SheetData = {
 	name: string;
 	/** "Health" */
 	category: string;
+	categoryId: CategoryId;
 	/** "8 times a day" */
 	rule: string;
 	/** `times` gets a stepper, `days` a "Done that day" toggle. */

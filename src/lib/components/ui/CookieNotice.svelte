@@ -37,7 +37,7 @@
 		<button
 			type="button"
 			onclick={dismiss}
-			class="min-h-11 rounded-full bg-forest px-4 py-1.5 font-extrabold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
+			class="min-h-11 rounded-full bg-ink px-4 py-1.5 font-extrabold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 		>
 			Got it
 		</button>

@@ -286,7 +286,7 @@ test('the cookie notice is centred on pages without the sidebar', async ({ page 
 	expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(4);
 });
 
-test('landing band pads for the notch', async ({ page }, info) => {
+test('the landing page pads for the notch', async ({ page }, info) => {
 	test.skip(info.project.name === 'phone');
 	await page.goto('/');
 	await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '40px'));
@@ -301,7 +301,7 @@ async function headerAndPanel(page: Page) {
 	return { header, panel };
 }
 
-test('today header at desktop: a 40px title, no summary or card link, as wide as the content', async ({
+test('today header at desktop: a 34px title and its summary, level with the content', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
@@ -311,15 +311,15 @@ test('today header at desktop: a 40px title, no summary or card link, as wide as
 	await page.goto('/today');
 	await waitForHydration(page);
 	const header = page.locator('main header').first();
-	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '40px');
-	await expect(header.getByText(/things to do today|All done for today/)).toBeHidden();
+	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '34px');
+	await expect(header.getByText(/things? to do today|All done for today/)).toBeVisible();
 	await expect(header.getByRole('link', { name: /See your \w+ card/ })).toBeHidden();
-	const { header: h, panel } = await headerAndPanel(page);
-	expect(Math.abs(h.x - panel.x)).toBeLessThanOrEqual(1);
-	expect(Math.abs(h.width - panel.width)).toBeLessThanOrEqual(1);
+	const h = (await header.boundingBox())!;
+	const list = (await page.getByRole('heading', { name: 'Do today' }).boundingBox())!;
+	expect(Math.abs(h.x - list.x)).toBeLessThanOrEqual(1);
 });
 
-test('today board column at desktop: level with the list, card link under it', async ({
+test('today board column at desktop: level with the title, card link under it', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
@@ -329,10 +329,14 @@ test('today board column at desktop: level with the list, card link under it', a
 	await page.goto('/today');
 	await waitForHydration(page);
 	const column = page.getByRole('region', { name: 'Your card' });
-	const first = column.locator('xpath=preceding-sibling::*[1]/*[1]');
+	const title = page.locator('main header').first();
 	const squares = column.getByRole('img');
-	const top = (await squares.first().boundingBox())!.y;
-	expect(Math.abs(top - (await first.boundingBox())!.y)).toBeLessThanOrEqual(1);
+	const { y, height } = (await title.boundingBox())!;
+	// Heads up may sit above the squares; without it they start beside the title.
+	const headsUp = column.getByRole('region', { name: 'Heads up' });
+	const top = (await ((await headsUp.count()) ? headsUp : squares.first()).boundingBox())!.y;
+	expect(top).toBeGreaterThanOrEqual(y);
+	expect(top).toBeLessThan(y + height);
 	const bottom = await squares.evaluateAll((els) =>
 		Math.max(...els.map((el) => el.getBoundingClientRect().bottom))
 	);
@@ -340,18 +344,16 @@ test('today board column at desktop: level with the list, card link under it', a
 	expect((await link.boundingBox())!.y).toBeGreaterThan(bottom);
 });
 
-test('the shared header is 40px and as wide as a full-width panel at desktop', async ({
+test('the shared header is 34px and lines up with the content at desktop', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
 	await newMember(page);
-	// Pages whose content is a narrower grid (Me) line up in their own page PR.
-	for (const path of ['/groups']) {
+	for (const path of ['/groups', '/groups/new', '/me/habits', '/me/history']) {
 		await page.goto(path);
-		await expect(page.locator('main header h1')).toHaveCSS('font-size', '40px');
+		await expect(page.locator('main header h1')).toHaveCSS('font-size', '34px');
 		const { header, panel } = await headerAndPanel(page);
 		expect(Math.abs(header.x - panel.x)).toBeLessThanOrEqual(1);
-		expect(Math.abs(header.width - panel.width)).toBeLessThanOrEqual(1);
 	}
 });
 
@@ -362,17 +364,21 @@ test('public pages keep the inset header at desktop', async ({ page }, info) => 
 	expect(header.x).toBeGreaterThanOrEqual(16);
 });
 
-test("today's board has bigger icons than the card page at desktop", async ({ page }, info) => {
+test("today's side board fits its column with every name visible", async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop');
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-15T12:00:00Z');
 	await buildAndStartCard(page);
-	const ringWidth = async (scope: string) =>
-		(await page.locator(`${scope} [role="img"][data-state] svg`).first().boundingBox())!.width;
-	await page.goto('/card');
-	const onCard = await ringWidth('main');
 	await page.goto('/today');
-	const onToday = await ringWidth('section[aria-label="Your card"]');
-	expect(onToday).toBeGreaterThan(onCard);
+	const column = page.getByRole('region', { name: 'Your card' });
+	const { x, width } = (await column.boundingBox())!;
+	for (const square of await column.getByRole('img').all()) {
+		const box = (await square.boundingBox())!;
+		expect(box.x).toBeGreaterThanOrEqual(x - 1);
+		expect(box.x + box.width).toBeLessThanOrEqual(x + width + 1);
+	}
+	const names = column.locator('[data-label]');
+	await expect(names).toHaveCount(8);
+	for (const name of await names.all()) await expect(name).toBeVisible();
 	await expectNoHorizontalScroll(page);
 });

@@ -6,6 +6,7 @@ import {
 	DEFAULT_AVATAR_ICON,
 	FALLBACK_ICON,
 	ICONS,
+	avatarType,
 	isIconName,
 	isPickableIcon
 } from '#lib/game/icons.ts';
@@ -49,5 +50,21 @@ describe('icon registry', () => {
 			DEFAULT_AVATAR_ICON
 		])
 			expect(isIconName(n)).toBe(true);
+	});
+	it('every avatar has a color of its own type: eight colors, three avatars each, never gray', () => {
+		const uses: Record<string, number> = {};
+		for (const icon of AVATAR_ICONS) uses[avatarType(icon)] = (uses[avatarType(icon)] ?? 0) + 1;
+		expect(uses).toEqual({
+			learning: 3,
+			mind: 3,
+			fitness: 3,
+			social: 3,
+			home: 3,
+			health: 3,
+			creative: 3,
+			money: 3
+		});
+		expect(avatarType('cat')).toBe('mind');
+		expect(avatarType('not-an-avatar')).toBe('learning');
 	});
 });

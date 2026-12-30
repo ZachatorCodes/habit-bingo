@@ -34,11 +34,11 @@
 		return [
 			'relative flex min-h-11 w-full min-w-11 flex-col items-center justify-center rounded-xl text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
 			date === selected
-				? 'bg-forest text-white'
+				? 'bg-ink text-white'
 				: loggable
-					? 'text-ink'
+					? ['text-ink', count > 0 && 'bg-tint']
 					: 'text-muted disabled:opacity-60',
-			date === today && 'ring-2 ring-forest ring-inset',
+			date === today && 'ring-2 ring-ink ring-inset',
 			count > 0 && 'logged'
 		];
 	};
@@ -86,7 +86,7 @@
 								onkeydown={(e) => onkeydown(e, date)}
 								class={cellClass(date)}
 							>
-								{@render face(date, count, slip)}
+								{@render face(date, count)}
 							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						{:else}
@@ -101,7 +101,7 @@
 								onkeydown={(e) => onkeydown(e, date)}
 								class={cellClass(date)}
 							>
-								{@render face(date, count, slip)}
+								{@render face(date, count)}
 							</button>
 						{/if}
 					{/if}
@@ -111,17 +111,13 @@
 	{/each}
 </div>
 
-{#snippet face(date: string, count: number, slip: boolean)}
+{#snippet face(date: string, count: number)}
 	<span>{Number(date.slice(8))}</span>
 	{#if count > 0}
 		<span class="flex items-center gap-0.5 text-xs leading-none">
 			<span
 				aria-hidden="true"
-				class={[
-					'size-1.5 rounded-full',
-					slip ? 'bg-terracotta' : 'bg-forest',
-					date === selected && 'bg-white'
-				]}
+				class={['size-1.5 rounded-full', date === selected ? 'bg-white' : 'bg-edge']}
 			></span>
 			{#if count > 1}{count}{/if}
 		</span>

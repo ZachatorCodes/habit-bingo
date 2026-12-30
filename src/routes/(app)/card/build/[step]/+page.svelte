@@ -4,7 +4,7 @@
 	import BuilderSteps from '#lib/components/builder/BuilderSteps.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import HabitForm from '#lib/components/habits/HabitForm.svelte';
 	import HabitPicker from '#lib/components/builder/HabitPicker.svelte';
 	import TargetList from '#lib/components/builder/TargetList.svelte';
@@ -12,6 +12,7 @@
 	import SizePicker from '#lib/components/builder/SizePicker.svelte';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
+	import type { CategoryId } from '#lib/game/categories.ts';
 	import type { SquareState } from '#lib/game/square-state.ts';
 	import type { PageProps } from './$types';
 
@@ -27,20 +28,23 @@
 	);
 	let creating = $state(false);
 
+	type PreviewSquare = { icon: string; name: string; category?: CategoryId; state: SquareState };
 	/** The wide preview: picks in pick order, then placeholders, with the free centre in place. */
 	const preview = $derived.by(() => {
 		const size = data.draft.size;
 		if (!size || data.need === null) return null;
 		const chosen = picked.flatMap((id) => data.habits.find((h) => h.id === id) ?? []);
-		const squares = Array.from<unknown, { icon: string; name: string; state: SquareState }>(
-			{ length: data.need },
-			(_, i) => {
-				const habit = chosen[i];
-				return habit
-					? { icon: habit.icon, name: habit.name, state: 'empty' as const }
-					: { icon: 'star', name: 'Empty', state: 'empty' as const };
-			}
-		);
+		const squares = Array.from<unknown, PreviewSquare>({ length: data.need }, (_, i) => {
+			const habit = chosen[i];
+			return habit
+				? {
+						icon: habit.icon,
+						name: habit.name,
+						category: habit.category,
+						state: 'empty' as const
+					}
+				: { icon: 'star', name: 'Empty', state: 'empty' as const };
+		});
 		const centre = Math.floor((size * size) / 2);
 		squares.splice(centre, 0, { icon: 'star', name: 'Free', state: 'free' });
 		return { size, squares };
@@ -94,31 +98,34 @@
 	noindex
 />
 
-<Hero
+<PageHeader
 	title={data.forNext
 		? `Your ${data.monthName} card · starts ${data.monthName} 1`
 		: `${data.draft.cardId ? 'Edit' : 'Build'} your ${data.monthName} card`}
 	summary={data.forNext
 		? `It starts on ${data.monthName} 1, and you can change it until the end of ${data.monthName} 2.`
 		: 'Your progress is saved as you go.'}
->
-	<BuilderSteps
-		steps={data.steps}
-		current={data.step}
-		completed={data.draft.completed}
-		forNext={data.forNext}
-	/>
-</Hero>
+/>
 
-<section class="relative -mt-[18px] flex flex-col rounded-[24px] bg-surface shadow-sheet">
+<section class="flex flex-col">
 	<div
 		class={[
-			'mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6',
+			'flex w-full max-w-2xl flex-col gap-6',
 			data.step === 'habits' ? 'lg:max-w-5xl' : 'md:max-w-[640px]'
 		]}
 	>
+		<BuilderSteps
+			steps={data.steps}
+			current={data.step}
+			completed={data.draft.completed}
+			forNext={data.forNext}
+		/>
 		{#if message}
-			<p id="step-error" role="alert" class="rounded-xl bg-risk-tile px-4 py-3 font-bold text-ink">
+			<p
+				id="step-error"
+				role="alert"
+				class="type-fitness rounded-xl bg-tint px-4 py-3 font-bold text-ink"
+			>
 				<Icon name="warning" />
 				{message}
 			</p>

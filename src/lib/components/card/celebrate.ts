@@ -1,8 +1,17 @@
 // Pop & burst (spec §4.7): a small confetti burst and a haptic tap when a habit is logged.
 import type { Options } from 'canvas-confetti';
 
-/** The Garden palette: forest, leaf, sage tint, terracotta, sky. */
-export const CONFETTI_COLORS = ['#2F5D46', '#4E7E62', '#E3ECDD', '#D9693F', '#5B8AA6'];
+/** The habit types' fill colors (layout.css), without gray. */
+export const CONFETTI_COLORS = [
+	'#F5977A',
+	'#7FBFEA',
+	'#B9A2EE',
+	'#77C99A',
+	'#F09DBE',
+	'#F5C04E',
+	'#5FC7C4',
+	'#B5CC5A'
+];
 
 type Fire = (options: Options) => unknown;
 

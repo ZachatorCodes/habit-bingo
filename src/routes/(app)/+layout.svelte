@@ -19,20 +19,38 @@
 		</span>
 	</div>
 	<a href={resolve('/(app)/today')} aria-current={current('/today')} class="tab">
-		<Icon name="sun-horizon" size={26} /><span class="label md:sr-only lg:not-sr-only">Today</span>
+		<span class="pill"><Icon name="sun-horizon" size={26} /></span><span
+			class="label md:sr-only lg:not-sr-only"
+		>
+			Today
+		</span>
 	</a>
 	<a href={resolve('/(app)/card')} aria-current={current('/card', true)} class="tab">
-		<Icon name="grid-nine" size={26} /><span class="label md:sr-only lg:not-sr-only">Card</span>
+		<span class="pill"><Icon name="grid-nine" size={26} /></span><span
+			class="label md:sr-only lg:not-sr-only"
+		>
+			Card
+		</span>
 	</a>
 	<a href={resolve('/(app)/groups')} aria-current={current('/groups', true)} class="tab">
-		<Icon name="users-three" size={26} /><span class="label md:sr-only lg:not-sr-only">Groups</span>
+		<span class="pill"><Icon name="users-three" size={26} /></span><span
+			class="label md:sr-only lg:not-sr-only"
+		>
+			Groups
+		</span>
 	</a>
 	<a href={resolve('/(app)/me')} aria-current={current('/me', true)} class="tab">
-		<Icon name="user-circle" size={26} /><span class="label md:sr-only lg:not-sr-only">Me</span>
+		<span class="pill"><Icon name="user-circle" size={26} /></span><span
+			class="label md:sr-only lg:not-sr-only"
+		>
+			Me
+		</span>
 	</a>
 	{#if data.user.isAdmin}
 		<a href={resolve('/(app)/admin')} aria-current={current('/admin')} class="tab">
-			<Icon name="shield-check" size={26} /><span class="label md:sr-only lg:not-sr-only">
+			<span class="pill"><Icon name="shield-check" size={26} /></span><span
+				class="label md:sr-only lg:not-sr-only"
+			>
 				Admin
 			</span>
 		</a>
@@ -40,41 +58,44 @@
 </nav>
 
 <main class="flex-1 md:ml-[var(--sidebar)]">
-	<!-- `app-shell` lets the page header line up with full-width panels here, not on public pages. -->
-	<div class="app-shell lg:mx-auto lg:max-w-[1200px]">
+	<div class="mx-auto max-w-[1200px] px-4 pb-8 md:px-8 lg:px-10">
 		{@render children()}
 	</div>
 </main>
 
 <style>
 	.tab:focus-visible {
-		outline: 3px solid var(--color-forest);
+		outline: 3px solid var(--color-ink);
 		outline-offset: 2px;
 	}
 	.label {
 		font-size: 0.75rem; /* 12px */
-		font-weight: 800;
+		font-weight: 700;
 		line-height: 1;
 	}
 	.tab {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
-		-webkit-tap-highlight-color: transparent;
-		transition:
-			transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			background-color 120ms ease-out,
-			border-color 120ms ease-out;
-		flex: 1;
+		gap: 6px;
 		max-width: 104px;
-		height: 64px;
-		border: 1px solid var(--color-line);
-		border-bottom: 0;
-		border-radius: 16px 16px 0 0;
-		background: var(--color-surface);
+		height: 75px;
+		border-radius: 12px;
 		color: var(--color-ink);
+		-webkit-tap-highlight-color: transparent;
+	}
+	.pill {
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 34px;
+		border-radius: 17px;
+		transition: background-color 120ms ease-out;
+	}
+	.tab[aria-current='page'] .label {
+		font-weight: 800;
 	}
 	/* --tab-bar also lifts the cookie notice above the tabs, and keeps scrolled-to controls clear of them.
 	   Scoped with :has() so the values never outlive this layout after client-side navigation. */
@@ -89,7 +110,7 @@
 	@media (min-width: 768px) {
 		:global(html:has(nav[aria-label='Main'])) {
 			--tab-bar: 0px;
-			--sidebar: 72px;
+			--sidebar: 76px;
 		}
 	}
 	@media (min-width: 1024px) {
@@ -102,25 +123,20 @@
 		inset: auto 0 0 0;
 		z-index: 40;
 		display: flex;
-		align-items: flex-end;
 		justify-content: center;
-		gap: 6px;
 		padding: 0 12px var(--safe-bottom);
 		border-top: 1px solid var(--color-line);
 		background: var(--color-surface);
 	}
-	@media (hover: hover) and (max-width: 767px) {
-		.tab:hover {
-			transform: translateY(-4px);
-			border-color: var(--color-leaf);
+	@media (max-width: 767px) {
+		.tab[aria-current='page'] .pill {
+			background: var(--color-ink);
+			color: #fff;
 		}
 	}
-	@media (max-width: 767px) {
-		.tab[aria-current='page'] {
-			transform: translateY(-8px);
-			border-color: var(--color-forest);
+	@media (hover: hover) and (max-width: 767px) {
+		.tab:not([aria-current='page']):hover .pill {
 			background: var(--color-page);
-			color: var(--color-forest);
 		}
 	}
 	@media (min-width: 768px) {
@@ -135,7 +151,6 @@
 				calc(12px + env(safe-area-inset-left));
 			border-top: 0;
 			border-right: 1px solid var(--color-line);
-			color: var(--color-forest);
 		}
 		.mark {
 			min-height: 44px;
@@ -148,18 +163,20 @@
 			flex-direction: row;
 			justify-content: center;
 			gap: 12px;
-			min-height: 44px;
 			max-width: none;
+			height: 48px;
+			padding: 0 12px;
+			border-radius: 16px;
+		}
+		.pill {
+			width: auto;
 			height: auto;
-			padding: 0 10px;
-			border: 0;
-			border-radius: 12px;
 		}
 		.label {
 			font-size: 0.9375rem;
 		}
 		.tab[aria-current='page'] {
-			background: var(--color-forest);
+			background: var(--color-ink);
 			color: #fff;
 		}
 		@media (hover: hover) {
@@ -175,7 +192,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.tab {
+		.pill {
 			transition: none;
 		}
 	}

@@ -118,8 +118,8 @@ test('days you cannot log look disabled', async ({ page }) => {
 	const sheet = page.getByRole('dialog', { name: 'Drink water' });
 	const future = sheet.getByRole('button', { name: "Wednesday October 21, can't log" });
 	const open = sheet.getByRole('button', { name: 'Monday October 19, not logged' });
-	await expect(future).toHaveCSS('color', 'rgb(92, 106, 96)');
-	await expect(open).not.toHaveCSS('color', 'rgb(92, 106, 96)');
+	await expect(future).toHaveCSS('color', 'rgb(86, 99, 90)');
+	await expect(open).not.toHaveCSS('color', 'rgb(86, 99, 90)');
 });
 
 // Holds the first sheet refresh back until the test releases it, so it lands after later ones.

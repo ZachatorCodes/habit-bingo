@@ -236,7 +236,7 @@ describe('startGoogleLink', () => {
 		return new Headers({ cookie });
 	}
 
-	it('links to the signed-in user and comes back to /me, with default scopes only', async () => {
+	it('links to the signed-in user and comes back to its section on Me, with default scopes only', async () => {
 		const url = new URL(await startGoogleLink(auth, await signedInHeaders()));
 		expect(url.host).toBe('accounts.google.com');
 		expect(url.searchParams.get('scope')?.split(' ').sort()).toEqual([
@@ -248,12 +248,33 @@ describe('startGoogleLink', () => {
 		const stored = await context.internalAdapter.findVerificationValue(
 			`auth-state:${url.searchParams.get('state')}`
 		);
+		expect(GOOGLE_LINK_PATH).toBe('/me?section=password');
 		const [linker] = await db.select().from(user).where(eq(user.username, 'linker'));
 		expect(JSON.parse(stored?.value ?? '{}')).toMatchObject({
 			callbackURL: GOOGLE_LINK_PATH,
 			errorURL: GOOGLE_LINK_PATH,
 			link: { userId: linker.id }
 		});
+	});
+
+	it('a failed link comes back to the section with an error to read', async () => {
+		const jar: Record<string, string> = {};
+		const event = {
+			cookies: { set: (name: string, value: string) => (jar[name] = value) }
+		} as unknown as RequestEvent;
+		const headers = await signedInHeaders();
+		const withEvent = createTestAuth(db, { google: GOOGLE, getRequestEvent: () => event });
+		const url = new URL(await startGoogleLink(withEvent, headers));
+		const response = await withEvent.handler(
+			new Request(
+				`http://localhost/api/auth/callback/google?error=access_denied&state=${url.searchParams.get('state')}`,
+				{ headers: { cookie: `hb.state=${encodeURIComponent(jar['hb.state'])}` } }
+			)
+		);
+		const back = new URL(response.headers.get('location')!, 'http://localhost');
+		expect(back.pathname).toBe('/me');
+		expect(back.searchParams.get('section')).toBe('password');
+		expect(back.searchParams.get('error')).toBe('access_denied');
 	});
 
 	it('needs a session', async () => {

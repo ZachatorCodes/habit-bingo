@@ -3,7 +3,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import ConfirmAction from '#lib/components/ui/ConfirmAction.svelte';
 	import CopyField from '#lib/components/ui/CopyField.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
@@ -40,10 +40,10 @@
 				?.focus();
 		};
 
-	const sheet = 'relative rounded-[24px] bg-surface shadow-sheet';
+	const sheet = 'relative panel';
 	const inner = 'mx-auto flex max-w-2xl flex-col gap-4 px-4 py-5';
 	const heading = 'text-xs font-extrabold tracking-wide text-muted uppercase';
-	const result = 'flex flex-col gap-2 rounded-row bg-earned-tile p-4';
+	const result = 'flex flex-col gap-2 rounded-row type-home bg-tint p-4';
 </script>
 
 <Seo
@@ -55,11 +55,11 @@
 
 <!-- The (app) layout supplies the noindex Seo tags. -->
 
-<Hero title="Admin" summary="Invite people and help them back into their accounts." />
+<PageHeader title="Admin" summary="Invite people and help them back into their accounts." />
 
-<div class="lg:mx-auto lg:-mt-[18px] lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-4">
+<div class="flex flex-col gap-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-4">
 	<div class="contents lg:flex lg:flex-col lg:gap-4">
-		<section aria-labelledby="invites-heading" class="{sheet} -mt-[18px] lg:mt-0">
+		<section aria-labelledby="invites-heading" class={sheet}>
 			<form
 				method="POST"
 				action="?/createInvite"

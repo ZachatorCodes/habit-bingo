@@ -93,7 +93,7 @@ test('the 4th day back is not offered and a post before the card started is refu
 }) => {
 	await onToday(page);
 	const days = page.getByRole('navigation', { name: 'Day' }).getByRole('link');
-	await expect(days).toHaveText(['Today', 'Yesterday', 'Sunday', 'Saturday']);
+	await expect(days).toHaveText(['Today', 'Yesterday', 'Sun', 'Sat']);
 	await page.goto('/today?day=2026-10-16');
 	await expect(
 		page.getByRole('navigation', { name: 'Day' }).getByRole('link', { name: 'Today' })
@@ -145,7 +145,7 @@ test("on the 1st–3rd, last month's last days can still be logged", async ({ pa
 	// No November card yet: build one, or finish October.
 	await expect(page.getByRole('link', { name: 'Build one' })).toBeVisible();
 	const days = page.getByRole('navigation', { name: 'Day' }).getByRole('link');
-	await expect(days).toHaveText(['Yesterday', 'Friday', 'Thursday']);
+	await expect(days).toHaveText(['Yesterday', 'Fri', 'Thu']);
 	await page.getByRole('button', { name: 'Log Drink water' }).click();
 	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
 		'1/8 on Saturday'
@@ -165,7 +165,11 @@ test('heads up points at what needs doing today', async ({ page }) => {
 	await setClock(page, '2026-10-16T12:00:00Z');
 	await page.goto('/today');
 	await waitForHydration(page);
-	const headsUp = page.getByRole('region', { name: 'Heads up' }).getByRole('link');
+	const region = page.getByRole('region', { name: 'Heads up' });
+	const headsUp = region.getByRole('link');
+	// One line until the rest is asked for.
+	await expect(headsUp).toHaveCount(1);
+	await region.getByText(/^\d more$/).click();
 	// The board is shuffled, so the two can come in either order, and a "keep it up" bingo nudge
 	// may join them when on-track squares line up with the center.
 	for (const name of ['Scoop the litter box', 'Drink water']) {
@@ -179,13 +183,22 @@ test('heads up points at what needs doing today', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'Heads up' })).toHaveCount(0);
 });
 
-test('no card yet', async ({ page }, info) => {
+test('heads up opens without JavaScript', async ({ page, browser }) => {
+	await newMemberWithHabits(page, 8);
+	await setClock(page, OCT_15);
+	await startCard(page);
+	await setClock(page, '2026-10-16T12:00:00Z');
+	const noJs = await withoutJs(browser, page);
+	await noJs.goto('/today');
+	const region = noJs.getByRole('region', { name: 'Heads up' });
+	await region.getByText(/^\d more$/).click();
+	expect(await region.getByRole('link').count()).toBeGreaterThanOrEqual(2);
+});
+
+test('no card yet', async ({ page }) => {
 	await newMember(page);
 	await page.goto('/today');
-	// From 1024px the header has no summary; the side column says it instead.
-	if (info.project.name !== 'desktop') {
-		await expect(page.getByText('No card yet', { exact: true })).toBeVisible();
-	}
+	await expect(page.getByText('No card yet', { exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Build one' })).toBeVisible();
 });
 

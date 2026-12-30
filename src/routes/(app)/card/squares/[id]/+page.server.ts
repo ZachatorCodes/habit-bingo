@@ -51,6 +51,7 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 		icon: square.icon,
 		name: square.name,
 		category: category.label,
+		categoryId: category.id,
 		rule: describeRule(square),
 		countMode: square.period === 'day' ? 'times' : square.countMode,
 		period: square.period,

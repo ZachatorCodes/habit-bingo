@@ -28,6 +28,13 @@ describe('HabitRow', () => {
 		await expect.element(page.getByRole('button', { name: 'Archive Bike' })).toBeInTheDocument();
 	});
 
+	it("shows each habit on a tile of its type's color", () => {
+		const { container } = render(HabitRow, { habit: bike });
+		const tiles = [...container.querySelectorAll('[data-fill]')].map((el) => el.parentElement!);
+		expect(tiles).toHaveLength(1);
+		expect(tiles[0].classList).toContain('type-fitness');
+	});
+
 	it('marks private habits with a lock and text, not color alone', async () => {
 		const { container } = render(HabitRow, { habit: { ...bike, isPrivate: true } });
 		await expect.element(page.getByText('Private')).toHaveClass('sr-only');

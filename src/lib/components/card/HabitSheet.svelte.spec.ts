@@ -9,6 +9,7 @@ const data: SheetData = {
 	icon: 'drop',
 	name: 'Drink water',
 	category: 'Health',
+	categoryId: 'health' as const,
 	rule: '8 times a day',
 	countMode: 'times',
 	period: 'day',
@@ -64,6 +65,13 @@ describe('HabitSheet', () => {
 		// Not on a habit that hasn't started yet.
 		render(HabitSheet, { data: { ...daily, state: 'empty' as const, counting: false } });
 		expect(page.getByText(note).elements()).toHaveLength(0);
+	});
+
+	it("fills its tile like the square, in the habit's color", () => {
+		const { container } = render(HabitSheet, { data: { ...data, progress: 0.375 } });
+		const fill = container.querySelector<HTMLElement>('[data-fill]')!;
+		expect(fill.dataset.fill).toBe('38');
+		expect(fill.closest('.type-health')).not.toBeNull();
 	});
 
 	it('shows a stepper for times habits', async () => {

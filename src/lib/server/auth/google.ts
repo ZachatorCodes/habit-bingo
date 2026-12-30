@@ -40,8 +40,8 @@ function checkedGoogleURL(url: string | undefined): string {
 	return url;
 }
 
-/** Where linking Google lands, on success and (with `?error=`) on failure. */
-export const GOOGLE_LINK_PATH = '/me';
+/** Where linking Google lands, on success and (with `&error=`) on failure. */
+export const GOOGLE_LINK_PATH = '/me?section=password';
 
 /**
  * Starts linking Google to the signed-in user (the session in `headers`) and returns Google's

@@ -53,7 +53,8 @@ export async function groupBoard(
 	return { rows: rankRows(rows) };
 }
 
-/** A member's current card for the viewer: private habits show as a lock icon, no ids, links or rewards. */
+/** A member's current card for the viewer: private habits show as a lock icon without
+ * their type, and there are no ids, links or rewards. */
 export async function memberCard(
 	db: Db,
 	viewerId: string,
@@ -78,9 +79,10 @@ export async function memberCard(
 			card.squares.filter((s) => !s.isCenter && s.isPrivate).map((s) => s.id)
 		);
 		const squares = view.squares.map((square) => {
-			const { id, link, ...rest } = square;
+			const { id, link, category, ...rest } = square;
 			void link;
-			return id && privateIds.has(id) ? { ...rest, icon: 'lock' as const, name: 'Private' } : rest;
+			if (id && privateIds.has(id)) return { ...rest, icon: 'lock' as const, name: 'Private' };
+			return category ? { ...rest, category } : rest;
 		});
 		shown = { size: card.size, squares, score: view.score };
 	}

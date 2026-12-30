@@ -39,4 +39,11 @@ describe('SizePicker', () => {
 		await expect.element(group).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(group).toHaveAttribute('aria-describedby', 'problem');
 	});
+
+	it('turns the count to ink on the chosen size, whose background is colored', async () => {
+		render(SizePicker, { selected: 5, habitCount: 30 });
+		await expect
+			.element(page.getByText('You have 30 habits / need 24'))
+			.toHaveClass('group-has-[:checked]:text-ink');
+	});
 });

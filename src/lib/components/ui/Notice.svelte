@@ -9,13 +9,13 @@
 </script>
 
 {#if tone === 'error'}
-	<p role="alert" tabindex="-1" class="{base} bg-risk-tile">
+	<p role="alert" tabindex="-1" class="{base} type-fitness bg-tint">
 		<Icon name="warning" />
 		{@render children()}
 	</p>
 {:else}
-	<p role="status" class="{base} bg-earned-tile">
-		<Icon name="check-circle" class="text-forest" />
+	<p role="status" class="{base} type-home bg-tint">
+		<Icon name="check-circle" class="text-ink" />
 		{@render children()}
 	</p>
 {/if}

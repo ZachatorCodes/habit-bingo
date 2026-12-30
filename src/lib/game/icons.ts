@@ -207,5 +207,36 @@ export const AVATAR_ICONS: readonly IconName[] = [
 	'bicycle'
 ];
 
+/** Each avatar's color, three to a color (M14 design). */
+const AVATAR_TYPE: Partial<Record<string, CategoryId>> = {
+	smiley: 'learning',
+	sun: 'learning',
+	star: 'learning',
+	cat: 'mind',
+	moon: 'mind',
+	'book-open': 'mind',
+	dog: 'fitness',
+	coffee: 'fitness',
+	pizza: 'fitness',
+	'flower-lotus': 'social',
+	flower: 'social',
+	heart: 'social',
+	leaf: 'home',
+	plant: 'home',
+	cactus: 'home',
+	mountains: 'health',
+	rocket: 'health',
+	bicycle: 'health',
+	'music-notes': 'creative',
+	'soccer-ball': 'creative',
+	palette: 'creative',
+	basketball: 'money',
+	guitar: 'money',
+	trophy: 'money'
+};
+
+/** The habit type whose color a person's (or group's) icon wears. */
+export const avatarType = (icon: string): CategoryId => AVATAR_TYPE[icon] ?? 'learning';
+
 export const DEFAULT_AVATAR_ICON = 'smiley' satisfies IconName;
 export const FALLBACK_ICON = 'sparkle' satisfies IconName;

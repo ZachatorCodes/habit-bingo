@@ -117,6 +117,7 @@ describe('todayRows', () => {
 		isCenter: false as const,
 		icon: 'person-simple-walk' as const,
 		name: 'Walk',
+		category: 'fitness' as const,
 		...rule('atLeast', 'day', 'times', 2)
 	};
 	const read = {
@@ -124,6 +125,7 @@ describe('todayRows', () => {
 		isCenter: false as const,
 		icon: 'book-open' as const,
 		name: 'Read',
+		category: 'learning' as const,
 		...rule('atLeast', 'month', 'days', 4)
 	};
 	const card = { ...span, squares: [walk, { id: 'sq-free', isCenter: true as const }, read] };
@@ -138,6 +140,7 @@ describe('todayRows', () => {
 			squareId: 'sq-walk',
 			icon: 'person-simple-walk',
 			name: 'Walk',
+			category: 'fitness',
 			count: 1
 		});
 		expect(row.text).toBe(progressText(walk, span, counts({ [TODAY]: 1 }), TODAY, TODAY));
@@ -150,6 +153,47 @@ describe('todayRows', () => {
 	it('caps the logged count', () => {
 		const checkIns = new Map([['sq-walk', counts({ [TODAY]: 20 })]]);
 		expect(todayRows(card, checkIns, TODAY, TODAY, 20).done[0].ifLogged.count).toBe(20);
+	});
+
+	describe('how full a row is', () => {
+		const water = { ...walk, id: 'sq-water', ...rule('atLeast', 'day', 'times', 8) };
+		const rows = (
+			square: typeof walk,
+			entries: Record<string, number>,
+			day: string,
+			today: string
+		) =>
+			Object.values(
+				todayRows(
+					{ ...span, squares: [square] },
+					new Map([[square.id, counts(entries)]]),
+					day,
+					today,
+					20
+				)
+			).flat()[0];
+
+		it('fills for the day being viewed, not for today', () => {
+			const row = rows(water, { '2026-10-19': 3, [TODAY]: 8 }, '2026-10-19', TODAY);
+			expect(row.progress).toBe(3 / 8);
+		});
+
+		it('fills for the week holding that day', () => {
+			const gym = { ...walk, ...rule('atLeast', 'week', 'days', 3) };
+			const row = rows(gym, { '2026-10-16': 1, '2026-10-18': 1 }, '2026-10-17', TODAY);
+			expect(row.progress).toBe(2 / 3);
+		});
+
+		it('still fills when the habit is lost, so a log shows', () => {
+			const row = rows(water, { '2026-10-01': 8, [TODAY]: 4 }, TODAY, TODAY);
+			expect(row).toMatchObject({ state: 'lost', progress: 0.5 });
+			expect(row.ifLogged.progress).toBe(5 / 8);
+		});
+
+		it('never fills a limit, even once its month is over', () => {
+			const limit = { ...walk, ...rule('atMost', 'month', 'days', 3) };
+			expect(rows(limit, { '2026-10-31': 1 }, '2026-10-31', '2026-11-01').progress).toBe(0);
+		});
 	});
 });
 

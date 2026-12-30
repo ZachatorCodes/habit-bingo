@@ -1,20 +1,39 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import BingoSquare from './BingoSquare.svelte';
+	import type { CategoryId } from '#lib/game/categories.ts';
 	import type { SquareState } from '#lib/game/square-state.ts';
 
-	type Square = { icon: string; label: string; state: SquareState; progress?: number };
+	type Square = {
+		icon: string;
+		label: string;
+		category: CategoryId;
+		state: SquareState;
+		progress?: number;
+	};
 
 	const start: Square[] = [
-		{ icon: 'book-open', label: 'Finish a book', state: 'inProgress', progress: 0.4 },
-		{ icon: 'bicycle', label: 'Bike 3×', state: 'inProgress', progress: 0.66 },
-		{ icon: 'phone', label: 'Call an old friend', state: 'empty' },
-		{ icon: 'cat', label: 'Litter box daily', state: 'held' },
-		{ icon: 'hamburger', label: 'Eat out ≤ 10', state: 'atRisk' },
-		{ icon: 'flower-lotus', label: 'Meditate 2×/week', state: 'held' },
-		{ icon: 'broom', label: 'Power clean 2×/week', state: 'held' },
-		{ icon: 'bed', label: 'Naps ≤ 3', state: 'lost' },
-		{ icon: 'leaf', label: 'No weed', state: 'held' }
+		{
+			icon: 'book-open',
+			label: 'Finish a book',
+			category: 'learning',
+			state: 'inProgress',
+			progress: 0.4
+		},
+		{ icon: 'bicycle', label: 'Bike 3×', category: 'fitness', state: 'inProgress', progress: 0.66 },
+		{ icon: 'phone', label: 'Call an old friend', category: 'social', state: 'empty' },
+		{ icon: 'cat', label: 'Litter box daily', category: 'home', progress: 1, state: 'held' },
+		{ icon: 'hamburger', label: 'Eat out ≤ 10', category: 'money', state: 'atRisk' },
+		{
+			icon: 'flower-lotus',
+			label: 'Meditate 2×/week',
+			category: 'mind',
+			progress: 0.5,
+			state: 'held'
+		},
+		{ icon: 'broom', label: 'Power clean 2×/week', category: 'home', progress: 0.5, state: 'held' },
+		{ icon: 'bed', label: 'Naps ≤ 3', category: 'health', state: 'lost' },
+		{ icon: 'leaf', label: 'No weed', category: 'health', state: 'held' }
 	];
 
 	// Each step completes one square; the last one finishes the top row for a bingo.
@@ -47,7 +66,7 @@
 <div
 	data-testid="sample-card"
 	data-animating={String(animating)}
-	class="grid w-full max-w-xs grid-cols-3 gap-2.5 rounded-sheet bg-surface p-3 shadow-sheet"
+	class="grid w-full max-w-xs grid-cols-3 gap-2.5 panel p-3"
 >
 	{#each squares as square (square.label)}
 		<BingoSquare {...square} />

@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
@@ -17,13 +17,13 @@
 
 <Seo title="Create a group" description="Start a Habit Bingo group." path="/groups/new" noindex />
 
-<Hero title="Create a group" summary="Pick a name and an icon, then share the invite link." />
+<PageHeader title="Create a group" summary="Pick a name and an icon, then share the invite link." />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-5">
+<section>
+	<div class="flex max-w-2xl flex-col gap-5">
 		<a
 			href={resolve('/(app)/groups')}
-			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
+			class="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline-offset-4 hover:underline"
 		>
 			<Icon name="arrow-left" /> Groups
 		</a>

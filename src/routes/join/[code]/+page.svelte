@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import type { Snippet } from 'svelte';
@@ -29,8 +30,8 @@
 />
 
 {#snippet sheet(content: Snippet)}
-	<div class="relative -mt-[18px] pb-4">
-		<section class="rounded-[24px] bg-surface shadow-sheet md:mx-auto md:max-w-[480px]">
+	<div class="mx-auto max-w-[480px] px-4">
+		<section class="panel">
 			<div class="mx-auto flex max-w-md flex-col gap-4 px-4 py-5">
 				{@render content()}
 			</div>
@@ -40,16 +41,20 @@
 
 {#if data.status === 'group'}
 	{#if data.member}
-		<Hero title={`You're already in ${data.group.name}.`} />
+		<PageHeader
+			class="mx-auto max-w-[480px] px-4"
+			title={`You're already in ${data.group.name}.`}
+		/>
 	{:else}
-		<Hero
+		<PageHeader
+			class="mx-auto max-w-[480px] px-4"
 			title={`Join ${data.group.name}`}
 			summary={`${data.memberCount} ${data.memberCount === 1 ? 'member' : 'members'}`}
 		/>
 	{/if}
 	{#snippet groupSheet()}
 		<div class="flex justify-center">
-			<ProgressRing icon={data.group.icon} variant="open" size="lg" />
+			<Avatar icon={data.group.icon} size={64} />
 		</div>
 		{#if data.member}
 			<Button
@@ -69,7 +74,8 @@
 	{/snippet}
 	{@render sheet(groupSheet)}
 {:else if data.status === 'valid'}
-	<Hero
+	<PageHeader
+		class="mx-auto max-w-[480px] px-4"
 		title="You're invited to Habit Bingo"
 		summary="Pick a username your friends will recognize."
 	/>
@@ -135,10 +141,13 @@
 	{/snippet}
 	{@render sheet(validSheet)}
 {:else}
-	<Hero title={data.status === 'groupDead' ? data.message : deadInviteMessages[data.status]} />
+	<PageHeader
+		class="mx-auto max-w-[480px] px-4"
+		title={data.status === 'groupDead' ? data.message : deadInviteMessages[data.status]}
+	/>
 	{#snippet deadSheet()}
 		<div class="flex justify-center">
-			<ProgressRing icon="envelope" variant="open" size="lg" />
+			<HabitTile icon="envelope" category="learning" size={64} />
 		</div>
 		<p class="text-center text-muted">Ask the friend who invited you for a fresh link.</p>
 		<Button href={resolve('/')} variant="secondary" class="w-full">Go to the home page</Button>

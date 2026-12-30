@@ -9,8 +9,8 @@ test('serves a valid web app manifest with reachable icons', async ({ request })
 		short_name: 'Bingo',
 		display: 'standalone',
 		start_url: '/today',
-		background_color: '#F5F1E8',
-		theme_color: '#2F5D46'
+		background_color: '#F6F8F5',
+		theme_color: '#F6F8F5'
 	});
 	expect(
 		manifest.icons.map(
@@ -31,7 +31,12 @@ test('pages link the manifest, theme color, icon and apple-touch-icon', async ({
 		'href',
 		'/manifest.webmanifest'
 	);
-	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#2F5D46');
+	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F6F8F5');
+	// Dark status-bar text on the light page once installed.
+	await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
+		'content',
+		'default'
+	);
 	await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/icon\.svg$/);
 	const touch = page.locator('link[rel="apple-touch-icon"]');
 	await expect(touch).toHaveAttribute('href', /\/apple-touch-icon\.png$/);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
@@ -21,10 +21,14 @@
 	noindex
 />
 
-<Hero title="Welcome back" summary="Sign in to check in on today's habits." />
+<PageHeader
+	class="mx-auto max-w-[480px] px-4"
+	title="Welcome back"
+	summary="Sign in to check in on today's habits."
+/>
 
-<div class="relative -mt-[18px] pb-4">
-	<section class="rounded-[24px] bg-surface shadow-sheet md:mx-auto md:max-w-[480px]">
+<div class="mx-auto max-w-[480px] px-4">
+	<section class="panel">
 		<div class="mx-auto flex max-w-md flex-col gap-4 px-4 py-5">
 			{#if data.googleEnabled}
 				<form method="POST" action="?/google">

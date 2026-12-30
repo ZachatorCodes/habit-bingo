@@ -21,7 +21,7 @@
 	}
 
 	const chip =
-		'inline-flex min-h-11 items-center gap-1.5 rounded-full lg:flex lg:w-full border px-3.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest';
+		'inline-flex min-h-11 items-center gap-1.5 rounded-full lg:flex lg:w-full border px-3.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 </script>
 
 <!-- Links are resolve()d paths plus a query string, which the lint rule cannot follow. -->
@@ -34,7 +34,7 @@
 				aria-current={selected === null ? 'page' : undefined}
 				class={[
 					chip,
-					selected === null ? 'border-forest bg-forest text-white' : 'border-line bg-surface'
+					selected === null ? 'border-ink bg-ink text-white' : 'border-control bg-surface'
 				]}
 			>
 				All <span class="font-semibold">{total}</span>
@@ -47,9 +47,7 @@
 					aria-current={selected === category.id ? 'page' : undefined}
 					class={[
 						chip,
-						selected === category.id
-							? 'border-forest bg-forest text-white'
-							: 'border-line bg-surface'
+						selected === category.id ? 'border-ink bg-ink text-white' : 'border-control bg-surface'
 					]}
 				>
 					<Icon name={category.icon} />

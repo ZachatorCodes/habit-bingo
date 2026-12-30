@@ -3,7 +3,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import CategoryFilter from '#lib/components/habits/CategoryFilter.svelte';
 	import HabitRow from '#lib/components/habits/HabitRow.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import StarterHabits from '#lib/components/builder/StarterHabits.svelte';
@@ -50,15 +50,15 @@
 	noindex
 />
 
-<Hero
+<PageHeader
 	title="Habit library"
 	summary={data.archived
 		? 'Archived habits. Restore one to use it again.'
 		: 'Everything you can put on a card.'}
 />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-5 lg:max-w-5xl">
+<section>
+	<div class="flex max-w-5xl flex-col gap-5">
 		{#if data.created}
 			<Notice tone="success">Habit added.</Notice>
 		{:else if data.saved}
@@ -71,7 +71,7 @@
 		{/if}
 
 		{#if data.welcome}
-			<div class="rounded-row bg-page p-4">
+			<div class="rounded-row border border-line bg-surface p-4">
 				<p class="text-lg font-extrabold">Welcome! Start your habit library.</p>
 				<p class="text-muted">Add a few habits now; you'll pick from them when you build a card.</p>
 			</div>
@@ -105,7 +105,7 @@
 								id={`cat-${group.category.id}`}
 								class="flex items-center gap-2 text-lg font-extrabold"
 							>
-								<Icon name={group.category.icon} class="text-forest" />
+								<Icon name={group.category.icon} class="text-ink" />
 								{group.category.label}
 							</h2>
 							<ul class="flex flex-col gap-2">
@@ -127,7 +127,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				href={resolve('/(app)/me/habits') + toggleQuery}
-				class="inline-flex min-h-11 items-center text-sm font-bold text-muted underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
+				class="inline-flex min-h-11 items-center text-sm font-bold text-muted underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 			>
 				{data.archived ? 'Show active habits' : `Show archived (${data.archivedCount})`}
 			</a>
@@ -137,7 +137,7 @@
 		{#if data.welcome}
 			<a
 				href={resolve('/(app)/card/build')}
-				class="inline-flex min-h-11 items-center font-bold text-forest underline underline-offset-4"
+				class="inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4"
 			>
 				Build your first card <span aria-hidden="true">→</span>
 			</a>

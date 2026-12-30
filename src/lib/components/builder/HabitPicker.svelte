@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Check from 'phosphor-svelte/lib/Check';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { CATEGORIES } from '#lib/game/categories.ts';
 	import { describeRule } from '#lib/game/habit-rules.ts';
@@ -27,7 +27,7 @@
 			</legend>
 			{#each group.habits as habit (habit.id)}
 				<label
-					class="group flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-surface p-3 has-[:checked]:border-forest has-[:checked]:bg-earned-tile has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest"
+					class="group type-{habit.category} flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-control bg-surface p-3 has-[:checked]:border-ink has-[:checked]:bg-tint has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
 				>
 					<input
 						type="checkbox"
@@ -36,16 +36,18 @@
 						bind:group={selected}
 						class="sr-only"
 					/>
-					<ProgressRing icon={habit.icon} variant="open" size="sm" />
+					<HabitTile icon={habit.icon} category={habit.category} size={40} />
 					<span class="min-w-0 flex-1">
 						<span class="block font-extrabold wrap-anywhere">{habit.name}</span>
-						<span class="block text-sm text-muted">{describeRule(habit)}</span>
+						<span class="block text-sm text-muted group-has-[:checked]:text-ink">
+							{describeRule(habit)}
+						</span>
 					</span>
 					<Check
 						weight="bold"
 						size={20}
 						aria-hidden="true"
-						class="hidden shrink-0 text-forest group-has-[:checked]:block"
+						class="hidden shrink-0 text-ink group-has-[:checked]:block"
 					/>
 				</label>
 			{/each}

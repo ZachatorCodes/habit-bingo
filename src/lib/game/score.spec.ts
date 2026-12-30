@@ -5,8 +5,8 @@ import {
 	completeLines,
 	counts,
 	lineIndexes,
-	nextTier,
 	reachedTiers,
+	rewardStatus,
 	scoreCard,
 	squareCompletion,
 	squaresToLine
@@ -248,10 +248,51 @@ describe('squaresToLine', () => {
 	});
 });
 
-describe('nextTier', () => {
-	it('returns the first unreached tier', () => {
-		expect(nextTier([])).toBe('bingo');
-		expect(nextTier(['bingo'])).toBe('sixtyPercent');
-		expect(nextTier(['bingo', 'sixtyPercent', 'blackout'])).toBeNull();
+describe('rewardStatus', () => {
+	const status = (
+		tier: Parameters<typeof rewardStatus>[0],
+		states: SquareState[],
+		reached: Parameters<typeof rewardStatus>[4] = []
+	) => rewardStatus(tier, 3, states, states.map(counts), reached);
+	const board = (overrides: Record<number, SquareState> = {}): SquareState[] =>
+		Array.from({ length: 9 }, (_, i) => overrides[i] ?? (i === 4 ? 'free' : 'empty'));
+
+	it('counts what is left, with on-track squares and the free center already in', () => {
+		const states = board({ 3: 'held' });
+		expect(status('bingo', states)).toEqual({ kind: 'toGo', count: 1 });
+		expect(status('sixtyPercent', states)).toEqual({ kind: 'toGo', count: 3 });
+		expect(status('blackout', states)).toEqual({ kind: 'toGo', count: 7 });
+	});
+
+	it('is on track once enough squares will count', () => {
+		const states = board({ 0: 'held', 1: 'atRisk', 2: 'held', 3: 'held' });
+		expect(status('bingo', states)).toEqual({ kind: 'onTrack' });
+		expect(status('sixtyPercent', states)).toEqual({ kind: 'onTrack' });
+		expect(
+			status(
+				'blackout',
+				board().map((s) => (s === 'free' ? s : 'held'))
+			)
+		).toEqual({
+			kind: 'onTrack'
+		});
+	});
+
+	it('is missed when lost squares put it out of reach', () => {
+		// One lost square ends Blackout only.
+		const one = board({ 0: 'lost' });
+		expect(status('blackout', one)).toEqual({ kind: 'missed' });
+		expect(status('bingo', one)).toEqual({ kind: 'toGo', count: 2 });
+		expect(status('sixtyPercent', one)).toEqual({ kind: 'toGo', count: 4 });
+		const five = board({ 0: 'lost', 1: 'lost', 2: 'lost', 3: 'lost', 8: 'lost' });
+		expect(status('bingo', five)).toEqual({ kind: 'missed' });
+		expect(status('sixtyPercent', five)).toEqual({ kind: 'missed' });
+	});
+
+	it('stays reached whatever the squares do', () => {
+		const lost = board().map((s): SquareState => (s === 'free' ? s : 'lost'));
+		for (const tier of ['bingo', 'sixtyPercent', 'blackout'] as const) {
+			expect(status(tier, lost, [tier])).toEqual({ kind: 'reached' });
+		}
 	});
 });

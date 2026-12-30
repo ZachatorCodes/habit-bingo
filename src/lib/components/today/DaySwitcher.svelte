@@ -14,9 +14,14 @@
 	const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 	const label = (day: string) =>
 		day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : WEEKDAYS[weekday(day)];
+	/** Short on screen, so four days fit a phone's width; the full day is the link's name. */
+	const short = (day: string) =>
+		label(day).endsWith('day') && label(day).length > 5 && label(day) !== 'Yesterday'
+			? label(day).slice(0, 3)
+			: label(day);
 	const linkClass = (day: string) => [
-		'inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
-		day === selected ? 'border-forest bg-forest text-white' : 'border-line bg-surface text-ink'
+		'inline-flex min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
+		day === selected ? 'border-ink bg-ink text-white' : 'border-control bg-surface text-ink'
 	];
 </script>
 
@@ -27,18 +32,20 @@
 				<a
 					href={resolve('/(app)/today')}
 					aria-current={day === selected ? 'date' : undefined}
+					aria-label={label(day)}
 					class={linkClass(day)}
 				>
-					{label(day)}
+					{short(day)}
 				</a>
 			{:else}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
 				<a
 					href={`${resolve('/(app)/today')}?day=${day}`}
 					aria-current={day === selected ? 'date' : undefined}
+					aria-label={label(day)}
 					class={linkClass(day)}
 				>
-					{label(day)}
+					{short(day)}
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}

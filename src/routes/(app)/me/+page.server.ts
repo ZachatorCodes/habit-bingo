@@ -8,6 +8,7 @@ import {
 	getSignInMethods,
 	setUserPassword,
 	unlinkGoogle,
+	updateAvatar,
 	updateProfile,
 	updateSettings
 } from '#lib/server/auth/accounts.ts';
@@ -19,12 +20,15 @@ import {
 import { requireUser } from '#lib/server/auth/guards.ts';
 import { retireResetLinks } from '#lib/server/auth/password-reset.ts';
 import { getAuth } from '#lib/server/auth/index.ts';
+import { activeCount } from '#lib/server/habits.ts';
 import { personOf, readForm, requireDb } from '#lib/server/request.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const UNAVAILABLE = 'Your account is not available right now.';
 
 const DELETE_MISMATCH_MESSAGE = "That doesn't match your username.";
+
+const SECTIONS = ['avatar', 'profile', 'settings', 'password', 'sessions', 'delete'] as const;
 
 const googleEnabled = () => Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
 
@@ -41,9 +45,18 @@ function failed(
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals);
 	const db = requireDb(UNAVAILABLE);
-	const methods = await getSignInMethods(db, user.id);
+	const [methods, habitCount] = await Promise.all([
+		getSignInMethods(db, user.id),
+		activeCount(db, user.id)
+	]);
+	// Better Auth sends failed Google links back here with an error code.
+	const googleError = url.searchParams.get('error');
+	const asked = googleError ? 'password' : url.searchParams.get('section');
 	const timezone = personOf(user).timezone;
 	return {
+		/** The open section; null shows the list. */
+		section: SECTIONS.find((section) => section === asked) ?? null,
+		habitCount,
 		profile: {
 			name: user.name,
 			avatarIcon: user.avatarIcon ?? AVATAR_ICONS[0],
@@ -54,8 +67,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		avatars: AVATAR_ICONS,
 		methods,
 		googleEnabled: googleEnabled(),
-		// Better Auth sends failed Google links back here with ?error=<code>.
-		googleLinkError: googleLinkErrorMessage(url.searchParams.get('error'))
+		googleLinkError: googleLinkErrorMessage(googleError)
 	};
 };
 
@@ -64,10 +76,19 @@ export const actions: Actions = {
 		const user = requireUser(locals);
 		const db = requireDb(UNAVAILABLE);
 		const text = await readForm(request);
-		const values = { name: text('name'), avatarIcon: text('avatarIcon') };
+		const values = { name: text('name') };
 		const result = await updateProfile(db, user.id, values);
 		if (!result.ok) return failed('profile', result.field, result.message, values);
 		return { section: 'profile', saved: true };
+	},
+
+	avatar: async ({ request, locals }) => {
+		const user = requireUser(locals);
+		const db = requireDb(UNAVAILABLE);
+		const text = await readForm(request);
+		const result = await updateAvatar(db, user.id, text('avatarIcon'));
+		if (!result.ok) return failed('avatar', result.field, result.message);
+		return { section: 'avatar', saved: true };
 	},
 
 	settings: async ({ request, locals }) => {

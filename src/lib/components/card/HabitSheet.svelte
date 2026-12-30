@@ -9,7 +9,7 @@
 	import { monthName, weekday } from '#lib/game/calendar.ts';
 	import Plus from 'phosphor-svelte/lib/Plus';
 	import MonthCalendar from './MonthCalendar.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 
 	type Props = {
@@ -22,16 +22,6 @@
 
 	let { data, titled = false, onnavigate }: Props = $props();
 
-	const RING = {
-		empty: 'open',
-		inProgress: 'progress',
-		complete: 'earned',
-		held: 'protected',
-		atRisk: 'risk',
-		lost: 'lost',
-		free: 'open',
-		buildNext: 'open'
-	} as const;
 	const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 	const base = $derived(resolve('/(app)/card/squares/[id]', { id: data.id }));
 	const dayQuery = (day: string) => (day === data.today ? '' : `?day=${day}`);
@@ -101,16 +91,13 @@
 		'grid size-12 place-items-center rounded-full text-2xl font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40';
 </script>
 
-<div class="mt-4 flex flex-col gap-5" bind:this={root}>
+<div class="type-{data.categoryId} mt-4 flex flex-col gap-5" bind:this={root}>
 	<div class="flex items-center gap-4">
-		<ProgressRing
-			icon={data.icon}
-			variant={RING[data.state]}
-			percent={Math.round(data.progress * 100)}
-			size="lg"
-		/>
+		<HabitTile icon={data.icon} category={data.categoryId} size={64} progress={data.progress} />
 		<div class="flex min-w-0 flex-col gap-0.5">
-			{#if titled}<h1 class="text-xl leading-tight font-extrabold">{data.name}</h1>{/if}
+			{#if titled}<h1 class="text-xl leading-tight font-extrabold wrap-anywhere">
+					{data.name}
+				</h1>{/if}
 			<p class="text-[13px] font-semibold text-muted">{data.category} · {data.rule}</p>
 			<p class="font-bold">{data.stateText}</p>
 			<p class="text-[13px] font-semibold text-muted">{data.progressText}</p>
@@ -151,7 +138,7 @@
 					type="submit"
 					aria-label="Remove one"
 					disabled={count === 0}
-					class={[round, 'bg-page text-muted']}
+					class={[round, 'border border-control bg-surface text-ink']}
 				>
 					−
 				</button>
@@ -169,7 +156,7 @@
 					type="submit"
 					data-primary
 					aria-label="Add one"
-					class={[round, 'bg-terracotta text-white']}
+					class={[round, 'bg-ink text-white']}
 				>
 					<Plus weight="bold" aria-hidden="true" />
 				</button>
@@ -184,7 +171,7 @@
 				aria-pressed={count > 0}
 				class={[
 					'rounded-2xl px-4 py-2.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
-					count > 0 ? 'bg-earned-tile text-forest' : 'bg-terracotta text-white'
+					count > 0 ? 'bg-fill text-ink' : 'bg-ink text-white'
 				]}
 			>
 				<span aria-hidden="true">{count > 0 ? '✓' : '○'}</span> Done that day

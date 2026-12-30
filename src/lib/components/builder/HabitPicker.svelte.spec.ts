@@ -62,4 +62,11 @@ describe('HabitPicker', () => {
 		const group = page.getByRole('group', { name: 'Your habits' });
 		await expect.element(group).toHaveAttribute('aria-describedby', 'problem');
 	});
+
+	it('turns the rule to ink on a picked habit, whose background is colored', async () => {
+		render(HabitPicker, { habits: [habits[0]], selected: ['a'], need: 9 });
+		await expect
+			.element(page.getByText('3 times a month'))
+			.toHaveClass('group-has-[:checked]:text-ink');
+	});
 });

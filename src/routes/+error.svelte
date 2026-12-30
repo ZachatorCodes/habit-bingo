@@ -26,7 +26,7 @@
 		<div class="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-6 text-center">
 			<HabitTile icon={notFound ? 'map-trifold' : 'warning'} category="learning" size={64} />
 			{#if page.error?.errorId}
-				<p class="text-[11px] text-muted">Reference: {page.error.errorId}</p>
+				<p class="text-xs text-muted">Reference: {page.error.errorId}</p>
 			{/if}
 			<Button href={resolve('/')}>Go home</Button>
 		</div>

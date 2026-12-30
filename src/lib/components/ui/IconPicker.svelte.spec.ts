@@ -45,4 +45,13 @@ describe('IconPicker', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.element(page.getByRole('radio', { name: 'Drop' })).toBeChecked();
 	});
+
+	it('outlines every icon with a visible edge', () => {
+		const { container } = render(IconPicker, {
+			name: 'icon',
+			value: '',
+			options: ['leaf', 'drop']
+		});
+		expect(container.querySelectorAll('.ring-control')).toHaveLength(2);
+	});
 });

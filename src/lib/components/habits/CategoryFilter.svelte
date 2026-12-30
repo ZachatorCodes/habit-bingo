@@ -34,7 +34,7 @@
 				aria-current={selected === null ? 'page' : undefined}
 				class={[
 					chip,
-					selected === null ? 'border-ink bg-ink text-white' : 'border-line bg-surface'
+					selected === null ? 'border-ink bg-ink text-white' : 'border-control bg-surface'
 				]}
 			>
 				All <span class="font-semibold">{total}</span>
@@ -47,7 +47,7 @@
 					aria-current={selected === category.id ? 'page' : undefined}
 					class={[
 						chip,
-						selected === category.id ? 'border-ink bg-ink text-white' : 'border-line bg-surface'
+						selected === category.id ? 'border-ink bg-ink text-white' : 'border-control bg-surface'
 					]}
 				>
 					<Icon name={category.icon} />

@@ -68,3 +68,10 @@ describe('old colors', () => {
 	it('are used nowhere', () =>
 		expect(files.filter((f) => old.test(readFileSync(f, 'utf8')))).toEqual([]));
 });
+
+it('no text is under 12px', () => {
+	const small = (readdirSync('src', { recursive: true, encoding: 'utf8' }) as string[])
+		.filter((f) => f.endsWith('.svelte'))
+		.filter((f) => /text-\[(?:\d|1[01])(?:\.\d+)?px\]/.test(readFileSync(join('src', f), 'utf8')));
+	expect(small).toEqual([]);
+});

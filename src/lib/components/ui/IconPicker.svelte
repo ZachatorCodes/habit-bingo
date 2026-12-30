@@ -50,7 +50,7 @@
 		/>
 		<span
 			aria-hidden="true"
-			class="type-home flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-row bg-surface py-2.5 text-2xl text-ink ring-1 ring-line peer-checked:bg-tint peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+			class="type-home flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-row bg-surface py-2.5 text-2xl text-ink ring-1 ring-control peer-checked:bg-tint peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
 		>
 			<Icon name={icon.name} />
 		</span>

@@ -432,6 +432,20 @@ test('5×5 names show on a phone', async ({ page, baseURL }) => {
 	expect(spaced).toEqual({ wrap: 'anywhere', brk: 'normal' });
 	await expectNoHorizontalScroll(page);
 
+	// The habit panel: the long name wraps and Close stays on screen; then the habit's own page.
+	const square = page.getByRole('link', { name: /Unbroken/ });
+	const href = (await square.getAttribute('href'))!;
+	await waitForHydration(page);
+	await square.click();
+	const close = (await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Close' })
+		.boundingBox())!;
+	expect(close.x + close.width).toBeLessThanOrEqual(360);
+	await page.goto(href);
+	await expect(page.getByRole('heading', { name: /Unbroken/ })).toBeVisible();
+	await expectNoHorizontalScroll(page);
+
 	// The same long name on Today's rows.
 	await page.goto('/today');
 	await expectNoHorizontalScroll(page);

@@ -126,10 +126,19 @@
 	{/if}
 {/snippet}
 
-<PageHeader title={data.profile.name} summary="@{data.profile.displayUsername}">
+<!-- On phones the button takes its own row, so the name has room to stay whole. -->
+<PageHeader
+	title={data.profile.name}
+	summary="@{data.profile.displayUsername}"
+	class="max-md:flex-wrap"
+>
 	{#snippet leading()}<Avatar icon={data.profile.avatarIcon} size={72} />{/snippet}
 	{#snippet aside()}
-		<Button href="{me}?section=avatar" variant="secondary" class="shrink-0 px-4! text-sm">
+		<Button
+			href="{me}?section=avatar"
+			variant="secondary"
+			class="px-4! text-sm max-md:w-full md:shrink-0"
+		>
 			Change avatar
 		</Button>
 	{/snippet}

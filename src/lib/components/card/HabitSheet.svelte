@@ -95,7 +95,9 @@
 	<div class="flex items-center gap-4">
 		<HabitTile icon={data.icon} category={data.categoryId} size={64} progress={data.progress} />
 		<div class="flex min-w-0 flex-col gap-0.5">
-			{#if titled}<h1 class="text-xl leading-tight font-extrabold">{data.name}</h1>{/if}
+			{#if titled}<h1 class="text-xl leading-tight font-extrabold wrap-anywhere">
+					{data.name}
+				</h1>{/if}
 			<p class="text-[13px] font-semibold text-muted">{data.category} · {data.rule}</p>
 			<p class="font-bold">{data.stateText}</p>
 			<p class="text-[13px] font-semibold text-muted">{data.progressText}</p>

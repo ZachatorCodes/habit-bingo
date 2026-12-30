@@ -83,6 +83,23 @@ test('the profile can be changed', async ({ page }) => {
 	await expect(name).toBeFocused();
 });
 
+test('an ordinary name stays whole on a small phone', async ({ page }) => {
+	await newUser(page);
+	await page.setViewportSize({ width: 360, height: 740 });
+	await openSection(page, 'profile');
+	await page.getByLabel('Display name').fill('Christopher');
+	await page.getByRole('button', { name: 'Save profile' }).click();
+	const name = page.getByRole('heading', { level: 1, name: 'Christopher' });
+	await expect(name).toBeVisible();
+	expect(
+		await name.evaluate((el) => {
+			const text = document.createRange();
+			text.selectNodeContents(el);
+			return new Set([...text.getClientRects()].map((box) => box.top)).size;
+		})
+	).toBe(1);
+});
+
 test('settings show that week start applies from the next card', async ({ page }) => {
 	await newUser(page);
 	await openSection(page, 'settings');

@@ -39,4 +39,10 @@ describe('StarterHabits', () => {
 			'meditate'
 		);
 	});
+
+	it('turns the rule to ink on an added habit, whose background is colored', async () => {
+		render(StarterHabits, { addedIds: ['bike'] });
+		await expect.element(page.getByText('3 times a month')).toHaveClass('text-ink');
+		await expect.element(page.getByText('At most 10 times a month')).toHaveClass('text-muted');
+	});
 });

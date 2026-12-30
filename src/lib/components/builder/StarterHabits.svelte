@@ -50,7 +50,9 @@
 							<HabitTile icon={starter.icon} category={starter.category} size={40} />
 							<span class="min-w-0 flex-1">
 								<span class="block font-bold">{starter.name}</span>
-								<span class="block text-sm text-muted">{describeRule(starter.rule)}</span>
+								<span class={['block text-sm', added ? 'text-ink' : 'text-muted']}>
+									{describeRule(starter.rule)}
+								</span>
 							</span>
 							{#if added}
 								<span class="inline-flex items-center gap-1 text-sm font-bold text-ink">

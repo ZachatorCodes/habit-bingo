@@ -7,6 +7,7 @@ import { createTestDb } from '#lib/server/db/test-db.ts';
 import {
 	addStarter,
 	addedStarterIds,
+	unusedStarters,
 	archiveHabit,
 	deleteHabit,
 	createHabit,
@@ -259,11 +260,33 @@ it('deleting a user deletes their habits', async () => {
 	expect(await db.select().from(habit)).toEqual([]);
 });
 
+describe('unusedStarters', () => {
+	it('never offers a Quick start habit the person has or archived', async () => {
+		const me = await makeUser();
+		await addStarter(db, me, 'bike');
+		await addStarter(db, me, 'meditate');
+		const habits = await listHabits(db, me);
+		await archiveHabit(db, me, habits.find((h) => h.name === 'Go biking')!.id, new Date());
+		const ids = (await unusedStarters(db, me)).map((starter) => starter.id);
+		expect(ids).toHaveLength(8);
+		expect(ids).not.toContain('bike');
+		expect(ids).not.toContain('meditate');
+	});
+});
+
 describe('addStarter', () => {
 	it('adding a starter creates the habit once', async () => {
 		const me = await makeUser();
-		expect(await addStarter(db, me, 'bike')).toEqual({ ok: true, added: true });
-		expect(await addStarter(db, me, 'bike')).toEqual({ ok: true, added: false });
+		expect(await addStarter(db, me, 'bike')).toMatchObject({
+			ok: true,
+			added: true,
+			habitId: expect.any(String)
+		});
+		expect(await addStarter(db, me, 'bike')).toMatchObject({
+			ok: true,
+			added: false,
+			habitId: expect.any(String)
+		});
 		const habits = await listHabits(db, me);
 		expect(habits).toHaveLength(1);
 		expect(habits[0]).toMatchObject({
@@ -281,7 +304,11 @@ describe('addStarter', () => {
 	it('treats a same-named habit in another casing as already added', async () => {
 		const me = await makeUser();
 		await created(me, { name: 'go BIKING' });
-		expect(await addStarter(db, me, 'bike')).toEqual({ ok: true, added: false });
+		expect(await addStarter(db, me, 'bike')).toMatchObject({
+			ok: true,
+			added: false,
+			habitId: expect.any(String)
+		});
 	});
 
 	it('two simultaneous adds create one habit', async () => {
@@ -295,7 +322,11 @@ describe('addStarter', () => {
 		await addStarter(db, me, 'meditate');
 		const [old] = await listHabits(db, me);
 		await archiveHabit(db, me, old.id, new Date());
-		expect(await addStarter(db, me, 'meditate')).toEqual({ ok: true, added: true });
+		expect(await addStarter(db, me, 'meditate')).toMatchObject({
+			ok: true,
+			added: true,
+			habitId: expect.any(String)
+		});
 		expect(await listHabits(db, me)).toHaveLength(1);
 	});
 

@@ -4,7 +4,7 @@ import {
 	newMemberWithHabits,
 	openSection,
 	setClock,
-	startCard,
+	buildAndStartCard,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -20,7 +20,7 @@ const OCT_20 = '2026-10-20T12:00:00Z';
 async function onToday(page: Page, from = OCT_18, to = OCT_20): Promise<void> {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, from);
-	await startCard(page);
+	await buildAndStartCard(page);
 	await setClock(page, to);
 	await page.goto('/today');
 	await waitForHydration(page);
@@ -194,7 +194,7 @@ test('folded sections open and log without JavaScript', async ({ page, browser }
 test("on the 1st–3rd, last month's last days can still be logged", async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, OCT_15);
-	await startCard(page);
+	await buildAndStartCard(page);
 	await setClock(page, '2026-11-01T12:00:00Z');
 	await page.goto('/today');
 	await waitForHydration(page);
@@ -216,7 +216,7 @@ test("on the 1st–3rd, last month's last days can still be logged", async ({ pa
 test('heads up points at what needs doing today', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, OCT_15);
-	await startCard(page);
+	await buildAndStartCard(page);
 	// Oct 16: the two daily habits weren't logged on Oct 15, which can still be backfilled.
 	await setClock(page, '2026-10-16T12:00:00Z');
 	await page.goto('/today');
@@ -242,7 +242,7 @@ test('heads up points at what needs doing today', async ({ page }) => {
 test('heads up opens without JavaScript', async ({ page, browser }) => {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, OCT_15);
-	await startCard(page);
+	await buildAndStartCard(page);
 	await setClock(page, '2026-10-16T12:00:00Z');
 	const noJs = await withoutJs(browser, page);
 	await noJs.goto('/today');

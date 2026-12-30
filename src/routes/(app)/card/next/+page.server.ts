@@ -26,5 +26,5 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 	// Keep an edit already in progress; otherwise start editing from the card as it is.
 	const draft = await getDraft(db, user.id, month, current);
 	if (draft.cardId !== card.id) await saveDraft(db, user.id, draftFromCard(card));
-	redirect(303, '/card/build/habits?for=next');
+	redirect(303, '/card/build/board?for=next');
 };

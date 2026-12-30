@@ -4,13 +4,11 @@ import type { CategoryId } from './categories.ts';
 import type { IconName } from '#lib/game/icons.ts';
 import { monthOf } from './calendar.ts';
 import type { CardSize } from './card-layout.ts';
-import { evaluateSquare } from './evaluate.ts';
 import { targetRange, type HabitRule } from './habit-rules.ts';
 import { prorateTarget } from './proration.ts';
-import type { SquareState } from './square-state.ts';
 import type { Rewards } from './types.ts';
 
-export const STEPS = ['size', 'habits', 'targets', 'rewards', 'board'] as const;
+export const STEPS = ['size', 'habits', 'board'] as const;
 export type Step = (typeof STEPS)[number];
 
 export type CardDraft = {
@@ -22,8 +20,10 @@ export type CardDraft = {
 	/** Target overrides by habit id; a missing habit gets its prorated target. */
 	targets: Record<string, number>;
 	rewards: Rewards;
-	/** Habit ids by board position, null at the FREE square. */
+	/** Habit ids by position. Null at the center, and at a square that still needs a habit. */
 	layout: (string | null)[] | null;
+	/** The month the board was copied from; null when built from scratch. */
+	copiedFrom: string | null;
 	completed: Step[];
 };
 
@@ -36,13 +36,14 @@ export function emptyDraft(month: string): CardDraft {
 		targets: {},
 		rewards: { bingo: '', sixty: '', blackout: '' },
 		layout: null,
+		copiedFrom: null,
 		completed: []
 	};
 }
 
-/** The builder's steps in order; changing an existing card keeps its size, so there is no size step. */
+/** The builder's steps in order. A started card or a copy of an earlier one is only edited on its board. */
 export function stepsFor(draft: CardDraft): Step[] {
-	return draft.cardId ? STEPS.filter((step) => step !== 'size') : [...STEPS];
+	return draft.cardId || draft.copiedFrom ? ['board'] : [...STEPS];
 }
 
 /** The first step not yet completed, or the last one when everything is. */
@@ -57,34 +58,10 @@ export function canOpen(draft: CardDraft, step: Step): boolean {
 	return index !== -1 && steps.slice(0, index).every((s) => draft.completed.includes(s));
 }
 
-/** Sets the habits; overrides of removed habits go, and the layout goes when the set changed. */
-export function withHabits(draft: CardDraft, habitIds: string[]): CardDraft {
-	const kept = new Set(habitIds);
-	const before = new Set(draft.habitIds);
-	const changed = kept.size !== before.size || habitIds.some((id) => !before.has(id));
-	return {
-		...draft,
-		habitIds,
-		targets: Object.fromEntries(Object.entries(draft.targets).filter(([id]) => kept.has(id))),
-		layout: changed ? null : draft.layout
-	};
-}
-
 /** The draft with the given step marked done. */
 export function complete(draft: CardDraft, step: Step): CardDraft {
 	const done = new Set([...draft.completed, step]);
 	return { ...draft, completed: stepsFor(draft).filter((s) => done.has(s)) };
-}
-
-/** The draft with the given step and every later one open again, because something upstream changed. */
-export function reopen(draft: CardDraft, step: Step): CardDraft {
-	const before = stepsFor(draft).slice(0, stepsFor(draft).indexOf(step));
-	return { ...draft, completed: before.filter((s) => draft.completed.includes(s)) };
-}
-
-export function nextStep(draft: CardDraft, step: Step): Step {
-	const steps = stepsFor(draft);
-	return steps[Math.min(steps.indexOf(step) + 1, steps.length - 1)];
 }
 
 /** What the builder needs of a habit: its icon, name and rule. */
@@ -137,78 +114,53 @@ export function startingTarget(
 	return kept.has(habit.id) ? habit.target : prorateTarget(habit, startDate);
 }
 
-/** One row per picked habit: its starting target and the value to show (override or starting). */
-export function targetRows<H extends PickedHabit>(
-	picked: H[],
+/** Names a square and what it holds, so a form sent from an out-of-date page can be refused. */
+export const squareRef = (position: number, habitId: string | null) =>
+	`${position}:${habitId ?? ''}`;
+
+/**
+ * The board as the builder shows it, by position: null at the center, `habit: null` when empty. The
+ * draft must have a board.
+ */
+export function boardSquares<H extends PickedHabit>(
 	draft: CardDraft,
-	startDate: string,
-	kept: ReadonlyMap<string, PickedHabit>
+	habits: ReadonlyMap<string, H>,
+	kept: ReadonlyMap<string, PickedHabit>,
+	startDate: string
 ) {
-	return picked.map((habit) => {
-		const prorated = startingTarget(habit, kept, startDate);
+	const layout = draft.layout!;
+	return layout.map((id, position) => {
+		if (position === Math.floor(layout.length / 2)) return null;
+		const ref = squareRef(position, id);
+		const habit = id === null ? undefined : habits.get(id);
+		if (!habit) return { position, ref, habit: null };
+		const starting = startingTarget(habit, kept, startDate);
 		return {
+			position,
+			ref,
 			habit,
-			prorated,
-			value: draft.targets[habit.id] ?? prorated,
+			target: draft.targets[habit.id] ?? starting,
+			/** The target without an adjustment. */
+			starting,
+			/** The library's target when the days left shortened it, otherwise null. */
+			normal: starting === habit.target ? null : habit.target,
 			range: targetRange(habit.direction, habit.period, habit.countMode)
 		};
 	});
 }
 
-/**
- * The Targets step's typed values: every field checked against its range. Building a card keeps
- * only targets that differ from the starting one; changing a card keeps every typed target, since a
- * stored target stays unless told otherwise.
- */
-export function readTargets(
-	picked: PickedHabit[],
-	text: (field: string) => string,
-	draft: CardDraft,
-	kept: ReadonlyMap<string, PickedHabit>,
-	startDate: string
-):
-	| { ok: true; targets: Record<string, number> }
-	| { ok: false; targetErrors: Record<string, string>; targetValues: Record<string, string> } {
-	const values: Record<string, string> = {};
-	const errors: Record<string, string> = {};
-	const targets: Record<string, number> = {};
-	for (const habit of picked) {
-		const field = `target:${habit.id}`;
-		const typed = text(field).trim();
-		values[field] = typed;
-		const { min, max } = targetRange(habit.direction, habit.period, habit.countMode);
-		const number = Number(typed);
-		if (!/^\d+$/.test(typed) || number < min || number > max) {
-			errors[field] = `Pick a number from ${min} to ${max}.`;
-		} else if (draft.cardId || number !== startingTarget(habit, kept, startDate)) {
-			targets[habit.id] = number;
-		}
-	}
-	if (Object.keys(errors).length > 0)
-		return { ok: false, targetErrors: errors, targetValues: values };
-	return { ok: true, targets };
-}
-
-/** The Board step's preview: every square as it starts (no check-ins yet), FREE in the middle. */
-export function boardPreview(
-	picked: PickedHabit[],
-	layout: (string | null)[],
-	startDate: string,
-	weekStartsOn: 'monday' | 'sunday'
-): { icon: string; name: string; category?: CategoryId; state: SquareState }[] {
-	const byId = new Map(picked.map((h) => [h.id, h]));
-	const span = { startDate, weekStartsOn };
-	return layout.map((id) => {
-		const habit = id === null ? null : byId.get(id)!;
-		return habit
-			? {
-					icon: habit.icon,
-					name: habit.name,
-					category: habit.category,
-					state: evaluateSquare(habit, span, new Map(), startDate).state
-				}
-			: { icon: 'star', name: 'Free', state: 'free' as const };
-	});
+/** A typed target: null when it is empty or the starting one, which needs no override. */
+export function readTarget(
+	typed: string,
+	habit: PickedHabit,
+	starting: number
+): { ok: true; target: number | null } | { ok: false; message: string } {
+	const text = typed.trim();
+	const { min, max } = targetRange(habit.direction, habit.period, habit.countMode);
+	const number = Number(text);
+	if (text !== '' && (!/^\d+$/.test(text) || number < min || number > max))
+		return { ok: false, message: `Pick a number from ${min} to ${max}.` };
+	return { ok: true, target: text === '' || number === starting ? null : number };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -216,6 +168,9 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isString = (value: unknown): value is string => typeof value === 'string';
 const isStringList = (value: unknown): value is string[] =>
 	Array.isArray(value) && value.every(isString);
+
+/** Steps that drafts from before M16 can have completed. */
+const RETIRED_STEPS = ['targets', 'rewards'];
 
 /** A draft read back from storage, keeping only known fields, or null when it doesn't fit. */
 export function parseDraft(data: unknown): CardDraft | null {
@@ -233,7 +188,7 @@ export function parseDraft(data: unknown): CardDraft | null {
 		return null;
 	if (
 		!Array.isArray(completed) ||
-		!completed.every((s) => (STEPS as readonly unknown[]).includes(s))
+		!completed.every((s) => [...STEPS, ...RETIRED_STEPS].includes(s))
 	)
 		return null;
 	return {
@@ -248,6 +203,8 @@ export function parseDraft(data: unknown): CardDraft | null {
 			blackout: rewards.blackout as string
 		},
 		layout: layout && [...layout],
-		completed: [...completed] as Step[]
+		// Missing from drafts before M16.
+		copiedFrom: isString(data.copiedFrom) ? data.copiedFrom : null,
+		completed: STEPS.filter((step) => completed.includes(step))
 	};
 }

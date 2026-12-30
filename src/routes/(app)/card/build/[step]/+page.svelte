@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Shuffle from 'phosphor-svelte/lib/Shuffle';
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import BuilderSteps from '#lib/components/builder/BuilderSteps.svelte';
@@ -7,8 +9,6 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import HabitForm from '#lib/components/habits/HabitForm.svelte';
 	import HabitPicker from '#lib/components/builder/HabitPicker.svelte';
-	import TargetList from '#lib/components/builder/TargetList.svelte';
-	import TextField from '#lib/components/ui/TextField.svelte';
 	import SizePicker from '#lib/components/builder/SizePicker.svelte';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
@@ -18,7 +18,7 @@
 
 	let { data, form }: PageProps = $props();
 
-	const message = $derived(form && 'message' in form ? form.message : data.notice);
+	const message = $derived(form && 'message' in form ? form.message : null);
 	const createForm = $derived(form && 'errors' in form ? form : null);
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string[]>(
@@ -49,26 +49,6 @@
 		squares.splice(centre, 0, { icon: 'star', name: 'Free', state: 'free' });
 		return { size, squares };
 	});
-
-	const targetForm = $derived(form && 'targetValues' in form ? form : null);
-	const rewardForm = $derived(form && 'rewardValues' in form ? form : null);
-	/** The target rows, showing what was typed after a refused submit. */
-	const targetRows = $derived(
-		(data.targets?.rows ?? []).map((row) => ({
-			...row,
-			value: targetForm?.targetValues?.[`target:${row.habit.id}`] ?? row.value
-		}))
-	);
-	const rewardErrors = $derived<Record<string, string>>(rewardForm?.errors ?? {});
-	const rewardValues = $derived(rewardForm?.rewardValues ?? data.draft.rewards);
-
-	/** Keeps what was typed after a refused submit, then moves focus to the first problem. */
-	function focusFirstError(formElement: HTMLFormElement) {
-		return async ({ update }: { update: (options?: { reset?: boolean }) => Promise<void> }) => {
-			await update({ reset: false });
-			formElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-		};
-	}
 
 	/** Stays on the Habits step: the new habit is added to the picks without losing the rest. */
 	function trackCreated(formElement: HTMLFormElement) {
@@ -101,7 +81,7 @@
 <PageHeader
 	title={data.forNext
 		? `Your ${data.monthName} card · starts ${data.monthName} 1`
-		: `${data.draft.cardId ? 'Edit' : 'Build'} your ${data.monthName} card`}
+		: `Build your ${data.monthName} card`}
 	summary={data.forNext
 		? `It starts on ${data.monthName} 1, and you can change it until the end of ${data.monthName} 2.`
 		: 'Your progress is saved as you go.'}
@@ -146,7 +126,8 @@
 					<div>
 						<h2 class="text-2xl font-extrabold">Pick your habits</h2>
 						<p class="mt-1 text-muted">
-							Choose {data.need} for {data.monthName}. You can change their targets next.
+							Choose {data.need} for {data.monthName}, or tick your must-haves and fill the rest at
+							random. You can change any of them on the board.
 						</p>
 					</div>
 
@@ -167,11 +148,12 @@
 							class="mt-4"
 							use:enhance={({ formElement }) => trackCreated(formElement)}
 						>
-							{#key createForm?.values ?? data.values}
+							{#key createForm?.values}
 								<HabitForm
 									values={createForm?.values ?? data.values}
 									errors={createForm?.errors ?? {}}
 									submitLabel="Add habit"
+									cancel={false}
 								/>
 							{/key}
 						</form>
@@ -181,10 +163,25 @@
 						method="POST"
 						action={`?/habits${data.keep}`}
 						use:enhance={() =>
-							async ({ update }) =>
-								update({ reset: false })}
+							async ({ result, update }) => {
+								await update({ reset: false });
+								if (result.type !== 'success' || !Array.isArray(result.data?.selected)) return;
+								picked = result.data.selected;
+								await tick();
+								document.getElementById('habits-continue')?.focus();
+							}}
 						class="flex flex-col gap-6"
 					>
+						{#if data.need !== null && picked.length < data.need}
+							<div>
+								<Button type="submit" variant="secondary" formaction={`?/fill${data.keep}`}>
+									<Shuffle weight="bold" size={18} aria-hidden="true" />
+									Fill the rest{data.fillAdds > 0
+										? ` (adds ${data.fillAdds} Quick start ${data.fillAdds === 1 ? 'habit' : 'habits'})`
+										: ''}
+								</Button>
+							</div>
+						{/if}
 						{#if data.habits.length === 0}
 							<p class="rounded-2xl border border-dashed border-line bg-surface p-4 font-bold">
 								You have no habits yet. Add one above.
@@ -197,7 +194,7 @@
 								errorId={message ? 'step-error' : undefined}
 							/>
 						{/if}
-						<div><Button type="submit">Continue</Button></div>
+						<div><Button type="submit" id="habits-continue">Continue</Button></div>
 					</form>
 				</div>
 				<!-- The card taking shape beside the picker on wide screens. -->
@@ -207,84 +204,13 @@
 					</section>
 				{/if}
 			</div>
-		{:else if data.step === 'targets' && data.targets}
-			<!-- novalidate: the server explains every out-of-range number on its own row. -->
-			<form
-				method="POST"
-				action={`?/targets${data.keep}`}
-				novalidate
-				use:enhance={({ formElement }) => focusFirstError(formElement)}
-				class="flex flex-col gap-6"
-			>
-				<TargetList
-					rows={targetRows}
-					daysLeft={data.forNext ? null : data.targets.daysLeft}
-					monthName={data.monthName}
-					startDate={data.targets.startDate}
-					errors={targetForm?.targetErrors ?? {}}
-				/>
-				<div><Button type="submit">Continue</Button></div>
-			</form>
-		{:else if data.step === 'rewards'}
-			<div>
-				<h2 class="text-2xl font-extrabold">Pick your rewards</h2>
-				<p class="mt-1 text-muted">Three treats to work toward.</p>
-			</div>
-			<form
-				method="POST"
-				action={`?/rewards${data.keep}`}
-				novalidate
-				use:enhance={({ formElement }) => focusFirstError(formElement)}
-				class="flex flex-col gap-6"
-			>
-				<TextField
-					label="First bingo"
-					name="bingo"
-					value={rewardValues.bingo}
-					hint="What will you treat yourself to?"
-					error={rewardErrors.bingo}
-				/>
-				<TextField
-					label="{data.sixtyThreshold} squares"
-					name="sixty"
-					value={rewardValues.sixty}
-					hint="What will you treat yourself to?"
-					error={rewardErrors.sixty}
-				/>
-				<TextField
-					label="Blackout"
-					name="blackout"
-					value={rewardValues.blackout}
-					hint="What will you treat yourself to?"
-					error={rewardErrors.blackout}
-				/>
-				<div><Button type="submit">Continue</Button></div>
-			</form>
-		{:else if data.step === 'board' && data.board}
-			<div>
-				<h2 class="text-2xl font-extrabold">Your board</h2>
-				<p class="mt-1 text-muted">
-					You can change habits, targets, rewards and the board for 48 hours after you start.
-				</p>
-			</div>
-			<CardBoard size={data.board.size} squares={data.board.squares} />
-			<div class="flex flex-wrap gap-3">
-				<form method="POST" action={`?/shuffle${data.keep}`} use:enhance>
-					<Button type="submit" variant="secondary">Shuffle again</Button>
-				</form>
-				<form method="POST" action={`?/start${data.keep}`} use:enhance>
-					<Button type="submit">{data.draft.cardId ? 'Save changes' : 'Start card'}</Button>
-				</form>
-			</div>
 		{/if}
 
-		{#if data.draft.cardId}
+		{#if data.copyFrom || data.draft.completed.length > 0}
 			<form method="POST" action={`?/discard${data.keep}`} use:enhance>
-				<Button type="submit" variant="secondary">Cancel editing</Button>
-			</form>
-		{:else if data.draft.completed.length > 0}
-			<form method="POST" action={`?/discard${data.keep}`} use:enhance>
-				<Button type="submit" variant="secondary">Start over</Button>
+				<Button type="submit" variant="secondary">
+					{data.copyFrom ? `Copy ${data.copyFrom} instead` : 'Start over'}
+				</Button>
 			</form>
 		{/if}
 	</div>

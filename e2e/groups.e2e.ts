@@ -3,7 +3,7 @@ import {
 	newMember,
 	signIn,
 	newMemberWithHabits,
-	startCard,
+	buildAndStartCard,
 	uniqueUsername,
 	waitForHydration
 } from './fixtures.ts';
@@ -82,7 +82,7 @@ test("a member's card hides private habits", async ({ page, browser }) => {
 	await pageB.getByRole('checkbox', { name: /Private/ }).check();
 	await pageB.getByRole('button', { name: 'Add habit' }).click();
 	await expect(pageB).toHaveURL(/\/me\/habits\?/);
-	await startCard(pageB);
+	await buildAndStartCard(pageB);
 	await expect(pageB.getByText('Secret stretch').first()).toBeVisible();
 	await join(pageB, link);
 
@@ -172,7 +172,7 @@ test('strangers get a 404', async ({ page, browser }) => {
 
 test('the leaderboard is this month only and shows % complete', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
-	await startCard(page);
+	await buildAndStartCard(page);
 	const { groupPath } = await createClimbers(page);
 	await page.goto(`${groupPath}?tab=leaderboard`);
 	await expect(page.getByRole('link', { name: 'This month' })).toHaveCount(0);

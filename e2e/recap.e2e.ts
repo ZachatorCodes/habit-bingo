@@ -3,7 +3,7 @@ import {
 	newMember,
 	newMemberWithHabits,
 	setClock,
-	startCard,
+	buildAndStartCard,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -11,7 +11,7 @@ import {
 async function octoberCard(page: Page): Promise<void> {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-15T12:00:00Z');
-	await startCard(page);
+	await buildAndStartCard(page);
 	await setClock(page, '2026-10-20T12:00:00Z');
 	await page.goto('/today');
 	await waitForHydration(page);

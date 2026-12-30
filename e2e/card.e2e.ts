@@ -1,40 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	boardButtons,
+	boardNames,
 	buildAndStartCard,
+	buildToBoard,
 	expectNoHorizontalScroll,
+	fillRewards,
 	newMember,
 	newMemberWithHabits,
 	newMemberWithoutJs,
 	setClock,
 	waitForHydration
 } from './fixtures.ts';
-
-/** Builds a 3×3 card up to the Board step with the first eight habits. */
-async function buildToBoard(page: Page): Promise<void> {
-	await page.goto('/card/build');
-	await expect(page).toHaveURL(/\/card\/build\/size$/);
-	await waitForHydration(page);
-	await page
-		.locator('label')
-		.filter({ has: page.getByRole('radio', { name: /3×3/ }) })
-		.click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	const labels = page.locator('label').filter({ has: page.getByRole('checkbox') });
-	for (let i = 0; i < 8; i++) await labels.nth(i).click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await waitForHydration(page);
-	await page.getByLabel('First bingo').fill('Ice cream');
-	await page.getByLabel('5 squares').fill('Movie night');
-	await page.getByLabel('Blackout').fill('A weekend away');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/board$/);
-	await waitForHydration(page);
-}
 
 /** The squares' accessible names, in board order. */
 async function squareNames(page: Page): Promise<string[]> {
@@ -55,6 +32,7 @@ test('a new card starts at 0% complete, with no bingo and no points anywhere', a
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-11-10T12:00:00Z');
 	await buildToBoard(page);
+	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 	await expect(page.getByText('0% complete')).toBeVisible();
@@ -68,10 +46,9 @@ test('a new card starts at 0% complete, with no bingo and no points anywhere', a
 test('a new member builds and starts a 3×3 card', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await buildToBoard(page);
+	await fillRewards(page);
 	await expect(
-		page.getByText(
-			'You can change habits, targets, rewards and the board for 48 hours after you start.'
-		)
+		page.getByText('You can change everything for 48 hours after you start.')
 	).toBeVisible();
 	expect(await squareNames(page)).toHaveLength(9);
 
@@ -102,7 +79,7 @@ test('shuffle changes the board but keeps the habits', async ({ page }) => {
 		const saved = page.waitForResponse(
 			(r) => r.url().includes('/card/build/board') && r.request().method() === 'POST'
 		);
-		await page.getByRole('button', { name: 'Shuffle again' }).click();
+		await page.getByRole('button', { name: 'Shuffle' }).click();
 		await saved;
 		await expect
 			.poll(async () => (await squareNames(page)).join(), { timeout: 3000 })
@@ -132,6 +109,7 @@ test('Today and the nav lead to the card', async ({ page }) => {
 	await expect(nav.getByRole('link', { name: 'Card' })).toHaveAttribute('aria-current', 'page');
 
 	await buildToBoard(page);
+	await fillRewards(page);
 	await expect(nav.getByRole('link', { name: 'Card' })).toHaveAttribute('aria-current', 'page');
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
@@ -155,7 +133,7 @@ test('starting twice makes one card', async ({ page, baseURL }) => {
 	const post = () =>
 		page.request.post('/card/build/board?/start', {
 			headers: { origin: baseURL!, accept: 'text/html' },
-			form: {}
+			form: { bingo: 'Ice cream', sixty: 'Movie night', blackout: 'A weekend away' }
 		});
 	const responses = await Promise.all([post(), post()]);
 	for (const response of responses) expect(response.url()).toMatch(/\/card(\?started=1)?$/);
@@ -165,26 +143,40 @@ test('starting twice makes one card', async ({ page, baseURL }) => {
 	expect(await squareNames(page)).toHaveLength(9);
 });
 
-test('a habit archived before starting sends you back to Habits', async ({ page, baseURL }) => {
+test('a habit archived before starting leaves an empty square', async ({ page, baseURL }) => {
 	await newMemberWithHabits(page, 9);
 	await buildToBoard(page);
-	const name = (await squareNames(page))[0].split(':')[0];
+	const before = await boardNames(page);
 
 	await page.goto('/me/habits');
 	await waitForHydration(page);
-	await page.getByRole('button', { name: `Archive ${name}`, exact: true }).click();
-	await expect(page.getByRole('button', { name: `Archive ${name}`, exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: `Archive ${before[0]}`, exact: true }).click();
+	await expect(page.getByRole('button', { name: `Archive ${before[0]}`, exact: true })).toHaveCount(
+		0
+	);
 
 	const response = await page.request.post('/card/build/board?/start', {
 		headers: { origin: baseURL!, accept: 'text/html' },
-		form: {}
+		form: { bingo: 'Ice cream', sixty: 'Movie night', blackout: 'A weekend away' }
 	});
-	expect(response.url()).toContain('/card/build/habits');
-	expect(await response.text()).toContain('One of your habits is no longer available.');
+	expect(response.status()).toBe(400);
+	expect(await response.text()).toContain('Pick a habit for 1 square.');
+
+	// The rewards typed before that refusal are saved.
 	await page.goto('/card/build/board');
-	await expect(page).toHaveURL(/\/card\/build\/habits/);
-	await page.goto('/card');
-	await expect(page.getByText(/No card for \w+ yet\./)).toBeVisible();
+	await waitForHydration(page);
+	await expect(page.getByRole('definition').first()).toHaveText('Ice cream');
+	await page.getByText('Edit rewards').click();
+	expect(await boardNames(page)).toEqual(['Pick a habit', ...before.slice(1)]);
+	await fillRewards(page);
+	await page.getByRole('button', { name: 'Start card' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Pick a habit for 1 square\./);
+	await expect(boardButtons(page).first()).toBeFocused();
+	await page.getByRole('button', { name: 'Surprise me' }).click();
+	await expect(page.getByRole('button', { name: 'Pick a habit' })).toHaveCount(0);
+	expect((await boardNames(page)).slice(1)).toEqual(before.slice(1));
+	await page.getByRole('button', { name: 'Start card' }).click();
+	await expect(page).toHaveURL(/\/card\?started=1$/);
 });
 
 test('the whole builder works without JavaScript', async ({ browser }) => {
@@ -207,17 +199,31 @@ test('the whole builder works without JavaScript', async ({ browser }) => {
 	const labels = page.locator('label').filter({ has: page.getByRole('checkbox') });
 	for (let i = 0; i < 8; i++) await labels.nth(i).click();
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await page.getByLabel('First bingo').fill('Ice cream');
-	await page.getByLabel('5 squares').fill('Movie night');
-	await page.getByLabel('Blackout').fill('A weekend away');
-	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/card\/build\/board$/);
-	await page.getByRole('button', { name: 'Shuffle again' }).click();
+
+	// Choose, swap, adjust and change, all as plain forms.
+	const names = await boardNames(page);
+	await boardButtons(page).first().click();
+	await expect(boardButtons(page).first()).toHaveAttribute('aria-pressed', 'true');
+	await boardButtons(page).last().click();
+	const swapped = [names[7], ...names.slice(1, 7), names[0]];
+	expect(await boardNames(page)).toEqual(swapped);
+	await boardButtons(page).first().click();
+	await page.getByText('Adjust target').click();
+	await page.getByRole('spinbutton', { name: 'Target' }).fill('2');
+	await page.getByRole('button', { name: 'Set target' }).click();
+	await page.getByText('Adjust target').click();
+	await expect(page.getByRole('spinbutton', { name: 'Target' })).toHaveValue('2');
+	await page.getByText('Change habit').click();
+	// Every library habit is on the card, so this one comes from Quick start.
+	await page.getByRole('button', { name: 'Surprise me (adds a Quick start habit)' }).click();
+	const changed = await boardNames(page);
+	expect(changed.slice(1)).toEqual(swapped.slice(1));
+	expect(names).not.toContain(changed[0]);
+
+	await page.getByRole('button', { name: 'Shuffle' }).click();
 	await expect(page).toHaveURL(/\/card\/build\/board/);
-	await expect(page.getByRole('button', { name: 'Start card' })).toBeVisible();
+	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 	await expect(page.getByText('Card started!')).toBeVisible();
@@ -232,98 +238,115 @@ test('the welcome panel links to the builder', async ({ page }) => {
 	await expect(page).toHaveURL(/\/card\/build\/size$/);
 });
 
-/** Builds and starts a 3×3 card, ending on /card. */
-async function startCard(page: Page): Promise<void> {
-	await buildToBoard(page);
-	await page.getByRole('button', { name: 'Start card' }).click();
-	await expect(page).toHaveURL(/\/card\?started=1$/);
-	await waitForHydration(page);
-}
-
 test('within 48 hours the card can be edited', async ({ page }) => {
 	await newMemberWithHabits(page, 9);
-	await startCard(page);
+	await buildAndStartCard(page);
+	await waitForHydration(page);
 	const before = await squareNames(page);
 
 	await page.getByRole('button', { name: 'Edit card' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	// Swap one picked habit for the ninth.
-	const labels = page.locator('label').filter({ has: page.getByRole('checkbox') });
-	const boxes = page.getByRole('checkbox');
-	await expect(boxes).toHaveCount(9);
-	let off = -1;
-	for (let i = 0; i < 9; i++) if (!(await boxes.nth(i).isChecked())) off = i;
-	expect(off).toBeGreaterThanOrEqual(0);
-	const newName = ((await labels.nth(off).innerText()) ?? '').trim();
-	await labels.nth(off === 0 ? 1 : 0).click();
-	await labels.nth(off).click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await waitForHydration(page);
-	await expect(page.getByLabel('First bingo')).toHaveValue('Ice cream');
-	await page.getByLabel('First bingo').fill('Pizza night');
-	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	await waitForHydration(page);
+	const names = await boardNames(page);
+	expect(before.map((name) => name.split(':')[0]).filter((_, i) => i !== 4)).toEqual(names);
 	await expect(page.getByRole('button', { name: 'Start card' })).toHaveCount(0);
+	await boardButtons(page).nth(1).click();
+	await page.getByText('Change habit').click();
+	await page.getByRole('button', { name: 'Surprise me' }).click();
+	await expect.poll(async () => (await boardNames(page))[1]).not.toBe(names[1]);
+	const changed = await boardNames(page);
+	await page.getByText('Edit rewards').click();
+	await expect(page.getByLabel('First bingo')).toHaveValue('Ice cream');
+	await page.getByLabel('First bingo').fill('Pizza night');
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page).toHaveURL(/\/card\?saved=1$/);
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Rewards' }).getByText('Pizza night')).toBeVisible();
-	const after = await squareNames(page);
-	expect(after).toHaveLength(9);
-	expect(after.join()).not.toBe(before.join());
-	expect(newName.length).toBeGreaterThan(0);
-	expect(after.some((n) => newName.includes(n.split(':')[0]))).toBe(true);
+	const after = (await squareNames(page)).map((name) => name.split(':')[0]);
+	expect(after.filter((_, i) => i !== 4)).toEqual(changed);
 	await expect(page.getByRole('button', { name: 'Edit card' })).toBeVisible();
 });
 
 test('editing shows the card targets and keeps them', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await buildToBoard(page);
-	await page.goto('/card/build/targets');
-	await waitForHydration(page);
-	const first = page.locator('input[name^="target:"]').first();
-	const original = Number(await first.inputValue());
-	const changed = original === 1 ? 2 : original - 1;
-	await first.fill(String(changed));
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/board$/);
-	await waitForHydration(page);
+	await boardButtons(page).first().click();
+	await page.getByText('Adjust target').click();
+	const target = page.getByRole('spinbutton', { name: 'Target' });
+	const changed = String(Number(await target.inputValue()) === 1 ? 2 : 1);
+	await target.fill(changed);
+	await page.getByRole('button', { name: 'Set target' }).click();
+	await expect(page.getByRole('button', { name: /^Back to/ })).toBeVisible();
+	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 	await waitForHydration(page);
 
+	// Saving without touching the target keeps it, and the next edit still shows it.
+	for (let time = 0; time < 2; time++) {
+		await page.getByRole('button', { name: 'Edit card' }).click();
+		await expect(page).toHaveURL(/\/card\/build\/board$/);
+		await waitForHydration(page);
+		await boardButtons(page).first().click();
+		await page.getByText('Adjust target').click();
+		await expect(target).toHaveValue(changed);
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await expect(page).toHaveURL(/\/card\?saved=1$/);
+		await waitForHydration(page);
+	}
+});
+
+test('replacing a logged habit warns first, and putting it back keeps its check-ins', async ({
+	page
+}) => {
+	await newMemberWithHabits(page, 9);
+	await buildAndStartCard(page);
+	const name = 'Drink water';
+	const square = page.getByRole('link', { name: /^Drink water: / });
+	const href = (await square.getAttribute('href'))!;
+	await page.goto(href);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Add one' }).click();
+	await expect(page.getByLabel(/, 1 logged/)).toBeVisible();
+
+	await page.goto('/card');
+	await waitForHydration(page);
 	await page.getByRole('button', { name: 'Edit card' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await expect(page.locator('input[name^="target:"]').first()).toHaveValue(String(changed));
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await waitForHydration(page);
+	await expect(page.getByText(/Saving deletes/)).toHaveCount(0);
+	const position = (await boardNames(page)).indexOf(name);
+	await boardButtons(page).nth(position).click();
+	await page.getByText('Change habit').click();
+	await expect(page.getByText('1 check-in will be deleted when you save.')).toBeVisible();
+	await page.getByRole('button', { name: 'Surprise me' }).click();
+	await expect(page.getByText('Saving deletes 1 check-in.')).toBeVisible();
+
+	await boardButtons(page).nth(position).click();
+	await page.getByText('Change habit').click();
+	await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+	await expect(page.getByText(/Saving deletes/)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page).toHaveURL(/\/card\?saved=1$/);
+	await page.goto(href);
+	await expect(page.getByLabel(/, 1 logged/)).toBeVisible();
 });
 
 test('cancel editing leaves the card unchanged', async ({ page }) => {
 	await newMemberWithHabits(page, 9);
-	await startCard(page);
+	await buildAndStartCard(page);
+	await waitForHydration(page);
 	const before = await squareNames(page);
 
 	await page.getByRole('button', { name: 'Edit card' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await waitForHydration(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await waitForHydration(page);
-	await page.getByLabel('First bingo').fill('Changed my mind');
-	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	await waitForHydration(page);
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await page.getByText('Edit rewards').click();
+	await page.getByLabel('First bingo').fill('Changed my mind');
+	await page.getByRole('button', { name: 'Save rewards' }).click();
+	await expect(page.getByRole('definition').first()).toHaveText('Changed my mind');
 	await page.getByRole('button', { name: 'Cancel editing' }).click();
 	await expect(page).toHaveURL(/\/card$/);
 	await expect(page.getByRole('list', { name: 'Rewards' }).getByText('Ice cream')).toBeVisible();
@@ -331,20 +354,65 @@ test('cancel editing leaves the card unchanged', async ({ page }) => {
 	expect(await squareNames(page)).toEqual(before);
 
 	// The draft is gone: the builder goes straight back to the card.
-	await page.goto('/card/build/rewards');
+	await page.goto('/card/build/board');
 	await expect(page).toHaveURL(/\/card$/);
 });
 
-test('editing skips the Size step', async ({ page }) => {
+test('pressing Edit card again keeps the changes made so far', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
-	await startCard(page);
+	await buildAndStartCard(page);
+	await waitForHydration(page);
 	await page.getByRole('button', { name: 'Edit card' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await expect(
-		page.getByRole('list', { name: 'Card builder steps' }).getByText('Size')
-	).toHaveCount(0);
-	await page.goto('/card/build/size');
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await waitForHydration(page);
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await expect(page.getByRole('status')).toHaveText(/swapped places/);
+	const names = await boardNames(page);
+	await page.goto('/card');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	expect(await boardNames(page)).toEqual(names);
+});
+
+test('surprise me never brings back a habit archived since', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	await page.goto('/me/habits');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Archive Go biking', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Archive Go biking', exact: true })).toHaveCount(0);
+	await page.goto('/card');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Go biking', exact: true }).click();
+	for (let i = 0; i < 2; i++) {
+		if (i > 0) await boardButtons(page).first().click();
+		await page.getByText('Change habit').click();
+		await page.getByRole('button', { name: 'Surprise me (adds a Quick start habit)' }).click();
+		await expect(page.getByText('Change habit')).toHaveCount(0);
+		expect(await boardNames(page)).not.toContain('Go biking');
+	}
+	// It can still be put back by hand.
+	await boardButtons(page).first().click();
+	await page.getByText('Change habit').click();
+	await expect(page.getByRole('button', { name: /^Go biking/ }).first()).toBeVisible();
+});
+
+test('editing has only the board', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await expect(page.getByRole('list', { name: 'Card builder steps' })).toHaveCount(0);
+	for (const step of ['size', 'habits', 'targets', 'rewards']) {
+		await page.goto(`/card/build/${step}`);
+		await expect(page).toHaveURL(/\/card\/build\/board$/);
+	}
 });
 
 test('the test clock moves the app to another month', async ({ page }) => {
@@ -384,31 +452,21 @@ test('5×5 names show on a phone', async ({ page, baseURL }) => {
 		expect(response.status()).toBe(303);
 	}
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/card/build');
-	await waitForHydration(page);
-	await page
-		.locator('label')
-		.filter({ has: page.getByRole('radio', { name: /5×5/ }) })
-		.click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	const labels = page.locator('label').filter({ has: page.getByRole('checkbox') });
-	for (let i = 0; i < 24; i++) await labels.nth(i).click();
-	// A long unspaced name must not widen the picker past the phone (it used to block this tap).
+	await buildToBoard(page, '', 5);
+	// The board being built fits the smallest phone, with squares big enough to tap.
+	await page.setViewportSize({ width: 360, height: 740 });
 	await expectNoHorizontalScroll(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
+	const tapTarget = (await boardButtons(page).first().boundingBox())!;
+	expect(Math.min(tapTarget.width, tapTarget.height)).toBeGreaterThanOrEqual(44);
+	await boardButtons(page).filter({ hasText: 'Unbroken' }).click();
+	await expect(page.getByRole('heading', { name: /Unbroken/ })).toBeVisible();
+	await expectNoHorizontalScroll(page);
+	// A long unspaced name must not widen the picker either (it used to block taps).
+	await page.goto('/card/build/habits');
+	await expectNoHorizontalScroll(page);
+	await page.goto('/card/build/board');
 	await waitForHydration(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await waitForHydration(page);
-	await page.getByLabel('First bingo').fill('Ice cream');
-	await page.getByLabel('12 squares').fill('Movie night');
-	await page.getByLabel('Blackout').fill('A weekend away');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/board$/);
-	await waitForHydration(page);
+	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 
@@ -466,6 +524,7 @@ test('the free square is solid ink', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-15T12:00:00Z'); // the center is Free before the last week
 	await buildToBoard(page);
+	await fillRewards(page);
 	const free = page.locator('main [role="img"][data-state="free"]');
 	await expect(free).toHaveCount(1);
 	await expect(free).toHaveCSS('background-color', 'rgb(31, 43, 35)');

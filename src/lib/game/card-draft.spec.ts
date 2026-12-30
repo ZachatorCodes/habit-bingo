@@ -2,64 +2,44 @@ import { describe, expect, it } from 'vitest';
 import {
 	STEPS,
 	type Step,
-	boardPreview,
+	boardSquares,
 	canOpen,
 	complete,
 	emptyDraft,
 	firstOpenStep,
 	keptSquares,
-	nextStep,
 	parseDraft,
-	readTargets,
-	reopen,
+	readTarget,
 	startDateOf,
 	startingTarget,
 	stepsFor,
-	targetRows,
-	withHabits,
 	type PickedHabit
 } from './card-draft.ts';
 
 describe('card draft rules', () => {
 	it('orders steps and finds the first open one', () => {
-		expect(STEPS).toEqual(['size', 'habits', 'targets', 'rewards', 'board']);
+		expect(STEPS).toEqual(['size', 'habits', 'board']);
 		const draft = emptyDraft('2026-10');
 		expect(stepsFor(draft)).toEqual([...STEPS]);
 		expect(firstOpenStep(draft)).toBe('size');
 		expect(canOpen(draft, 'size')).toBe(true);
 		expect(canOpen(draft, 'habits')).toBe(false);
 
-		const done = {
-			...draft,
-			completed: ['size', 'habits'] as Step[]
-		};
-		expect(firstOpenStep(done)).toBe('targets');
-		expect(canOpen(done, 'targets')).toBe(true);
-		expect(canOpen(done, 'rewards')).toBe(false);
+		const done = { ...draft, completed: ['size', 'habits'] as Step[] };
+		expect(firstOpenStep(done)).toBe('board');
+		expect(canOpen(done, 'board')).toBe(true);
 		expect(firstOpenStep({ ...done, completed: [...STEPS] })).toBe('board');
-
-		const editing = { ...draft, cardId: 'card-1' };
-		expect(stepsFor(editing)).toEqual(['habits', 'targets', 'rewards', 'board']);
-		expect(firstOpenStep(editing)).toBe('habits');
-		expect(canOpen(editing, 'habits')).toBe(true);
-		expect(canOpen(editing, 'targets')).toBe(false);
 	});
 
-	it('changing habits drops their overrides and the layout', () => {
-		const draft = {
-			...emptyDraft('2026-10'),
-			habitIds: ['a', 'b', 'c'],
-			targets: { a: 2, b: 3 },
-			layout: ['a', 'b', 'c']
-		};
-		const same = withHabits(draft, ['c', 'b', 'a']);
-		expect(same.layout).toEqual(['a', 'b', 'c']);
-		expect(same.habitIds).toEqual(['c', 'b', 'a']);
-		const changed = withHabits(draft, ['a', 'c', 'd']);
-		expect(changed.targets).toEqual({ a: 2 });
-		expect(changed.layout).toBeNull();
-		expect(changed.habitIds).toEqual(['a', 'c', 'd']);
-	});
+	it.each([{ cardId: 'card-1' }, { copiedFrom: '2026-09' }])(
+		'has only the board for %o',
+		(part) => {
+			const draft = { ...emptyDraft('2026-10'), ...part };
+			expect(stepsFor(draft)).toEqual(['board']);
+			expect(canOpen(draft, 'board')).toBe(true);
+			expect(canOpen(draft, 'habits')).toBe(false);
+		}
+	);
 });
 
 const read: PickedHabit = {
@@ -92,17 +72,6 @@ describe('step progress', () => {
 			'size',
 			'habits'
 		]);
-	});
-
-	it('reopen opens a step and every later one', () => {
-		expect(reopen(draft, 'habits').completed).toEqual(['size']);
-		expect(reopen(draft, 'size').completed).toEqual([]);
-	});
-
-	it('nextStep moves on, staying on the last step', () => {
-		expect(nextStep(draft, 'size')).toBe('habits');
-		expect(nextStep(draft, 'board')).toBe('board');
-		expect(nextStep({ ...draft, cardId: 'c' }, 'habits')).toBe('targets');
 	});
 });
 
@@ -138,72 +107,47 @@ describe('picked habits', () => {
 		expect(startingTarget(read, new Map(), '2026-10-19')).toBe(4);
 	});
 
-	it('targetRows shows an override or the starting target, with the allowed range', () => {
-		const draft = { ...emptyDraft('2026-10'), targets: { walk: 5 } };
-		expect(targetRows([read, walk], draft, '2026-10-19', new Map())).toEqual([
-			{ habit: read, prorated: 4, value: 4, range: { min: 1, max: 31 } },
-			{ habit: walk, prorated: 3, value: 5, range: { min: 1, max: 7 } }
-		]);
-	});
-});
+	describe('boardSquares', () => {
+		const habits = new Map([read, walk].map((h) => [h.id, h]));
+		const layout = ['read', null, null, null, null, null, null, null, 'walk'];
 
-describe('readTargets', () => {
-	const typed =
-		(values: Record<string, string>) =>
-		(field: string): string =>
-			values[field] ?? '';
-
-	it('keeps only targets that differ from the starting one when building', () => {
-		const result = readTargets(
-			[read, walk],
-			typed({ 'target:read': ' 4 ', 'target:walk': '5' }),
-			emptyDraft('2026-10'),
-			new Map(),
-			'2026-10-19'
-		);
-		expect(result).toEqual({ ok: true, targets: { walk: 5 } });
-	});
-
-	it('keeps every typed target when changing a card', () => {
-		const result = readTargets(
-			[read],
-			typed({ 'target:read': '4' }),
-			{ ...emptyDraft('2026-10'), cardId: 'c' },
-			new Map(),
-			'2026-10-19'
-		);
-		expect(result).toEqual({ ok: true, targets: { read: 4 } });
-	});
-
-	it('reports every bad field with its range, echoing the trimmed text', () => {
-		const result = readTargets(
-			[read, walk],
-			typed({ 'target:read': '1.5', 'target:walk': ' 8 ' }),
-			emptyDraft('2026-10'),
-			new Map(),
-			'2026-10-19'
-		);
-		expect(result).toEqual({
-			ok: false,
-			targetErrors: {
-				'target:read': 'Pick a number from 1 to 31.',
-				'target:walk': 'Pick a number from 1 to 7.'
-			},
-			targetValues: { 'target:read': '1.5', 'target:walk': '8' }
+		it('gives each square its habit and target, and says when it was shortened', () => {
+			const draft = { ...emptyDraft('2026-10'), layout, targets: { walk: 5 } };
+			const squares = boardSquares(draft, habits, new Map(), '2026-10-19');
+			expect(squares).toHaveLength(9);
+			expect(squares[0]).toEqual({
+				position: 0,
+				ref: '0:read',
+				habit: read,
+				target: 4,
+				starting: 4,
+				normal: 10,
+				range: { min: 1, max: 31 }
+			});
+			expect(squares[8]).toMatchObject({ habit: walk, target: 5, starting: 3, normal: null });
+			expect(squares[1]).toEqual({ position: 1, ref: '1:', habit: null });
+			expect(squares[4]).toBeNull();
 		});
-		const empty = readTargets([read], typed({}), emptyDraft('2026-10'), new Map(), '2026-10-19');
-		expect(empty).toMatchObject({ ok: false, targetValues: { 'target:read': '' } });
+
+		it("keeps the card's own target for a habit already on it", () => {
+			const draft = { ...emptyDraft('2026-10'), layout };
+			const kept = keptSquares(card);
+			const [first] = boardSquares(draft, new Map([...habits, ...kept]), kept, '2026-10-19');
+			expect(first).toMatchObject({ target: 7, starting: 7, normal: null });
+		});
 	});
 });
 
-describe('boardPreview', () => {
-	it('shows each square as it starts, with the free square in the middle', () => {
-		const squares = boardPreview([read, walk], ['read', null, 'walk'], '2026-10-19', 'monday');
-		expect(squares).toEqual([
-			{ icon: 'book-open', name: 'Read', category: 'learning', state: 'empty' },
-			{ icon: 'star', name: 'Free', state: 'free' },
-			{ icon: 'person-simple-walk', name: 'Walk', category: 'fitness', state: expect.any(String) }
-		]);
+describe('readTarget', () => {
+	it.each([
+		['5', { ok: true, target: 5 }],
+		[' 3 ', { ok: true, target: null }],
+		['', { ok: true, target: null }],
+		['0', { ok: false, message: 'Pick a number from 1 to 7.' }],
+		['8', { ok: false, message: 'Pick a number from 1 to 7.' }],
+		['1.5', { ok: false, message: 'Pick a number from 1 to 7.' }]
+	])('reads "%s"', (typed, expected) => {
+		expect(readTarget(typed, walk, 3)).toEqual(expected);
 	});
 });
 
@@ -216,8 +160,23 @@ describe('parseDraft', () => {
 		targets: { a: 2 },
 		rewards: { bingo: 'Pizza', sixty: '', blackout: '' },
 		layout: ['a', null, 'b'],
+		copiedFrom: '2026-09',
 		completed: ['size', 'habits']
 	};
+
+	it('reads a draft saved without copiedFrom', () => {
+		expect(parseDraft({ ...stored, copiedFrom: undefined })).toEqual({
+			...stored,
+			copiedFrom: null
+		});
+	});
+
+	it('opens a draft saved on the old Targets step', () => {
+		const old = { ...stored, copiedFrom: undefined, completed: ['size', 'habits', 'targets'] };
+		const draft = parseDraft(old)!;
+		expect(draft).toEqual({ ...stored, copiedFrom: null, completed: ['size', 'habits'] });
+		expect(firstOpenStep(draft)).toBe('board');
+	});
 
 	it('reads a stored draft, dropping unknown keys', () => {
 		expect(parseDraft(stored)).toEqual(stored);

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	buildAndStartCard,
+	buildToBoard,
+	fillRewards,
 	signIn,
 	expectNoHorizontalScroll,
 	newMember,
@@ -178,29 +180,8 @@ test('card names show on 5×5 at wide widths', async ({ page, baseURL }, info) =
 		});
 		expect(response.status()).toBe(303);
 	}
-	await page.goto('/card/build');
-	await waitForHydration(page);
-	await page
-		.locator('label')
-		.filter({ has: page.getByRole('radio', { name: /5×5/ }) })
-		.click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	const labels = page.locator('label').filter({ has: page.getByRole('checkbox') });
-	for (let i = 0; i < 24; i++) await labels.nth(i).click();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await waitForHydration(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-	await waitForHydration(page);
-	await page.getByLabel('First bingo').fill('Ice cream');
-	await page.getByLabel('12 squares').fill('Movie night');
-	await page.getByLabel('Blackout').fill('A weekend away');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/board$/);
-	await waitForHydration(page);
+	await buildToBoard(page, '', 5);
+	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 	await page.setViewportSize({ width: 1440, height: 900 });

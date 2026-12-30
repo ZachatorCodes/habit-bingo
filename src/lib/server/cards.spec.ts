@@ -7,13 +7,13 @@ import { createTestDb } from '#lib/server/db/test-db.ts';
 import {
 	currentMonth,
 	getCard,
+	lastCardBefore,
 	isEditable,
 	startCard,
 	editBlocked,
-	updateCard,
-	validateRewards,
-	type CardPlan
+	updateCard
 } from './cards';
+import { validateRewards, type CardPlan } from './card-plan';
 import type { Rewards } from '#lib/game/types.ts';
 import { archiveHabit, createHabit, updateHabit } from './habits';
 import type { Habit } from '#lib/game/types.ts';
@@ -608,6 +608,20 @@ describe('updateCard', () => {
 			ok: false,
 			field: 'habits'
 		});
+	});
+});
+
+describe('lastCardBefore', () => {
+	it('finds the most recent earlier card, across a skipped month and a year', async () => {
+		const me = await makeUser();
+		const habits = await makeHabits(me.id, 8);
+		await started(me, habits, new Date('2026-09-10T09:00:00Z'));
+		const october = await started(me, habits);
+		const other = await makeUser();
+		await started(other, await makeHabits(other.id, 8), new Date('2026-12-05T09:00:00Z'));
+		expect(await lastCardBefore(db, me.id, '2027-01')).toEqual(october);
+		expect((await lastCardBefore(db, me.id, '2026-10'))?.month).toBe('2026-09');
+		expect(await lastCardBefore(db, me.id, '2026-09')).toBeNull();
 	});
 });
 

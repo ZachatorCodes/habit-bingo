@@ -5,7 +5,7 @@ import {
 	newMemberWithoutJs,
 	openSection,
 	setClock,
-	startCard,
+	buildAndStartCard,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -48,7 +48,7 @@ const openReactions = (item: Locator) => item.locator('summary').click();
 async function setup(page: Page, browser: Browser, js = true) {
 	const a = await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-20T12:00:00Z');
-	await startCard(page);
+	await buildAndStartCard(page);
 	const { groupPath, link } = await createClimbers(page);
 	await page.goto('/today');
 	await waitForHydration(page);

@@ -282,6 +282,8 @@ start.
 
 ### 4.3 Card builder (step flow, progress saved)
 
+**Update 2026-12-30 (M16):** the steps are replaced by [Edit on the board](2026-12-30-m16-card-building-design.md).
+
 1. Size: shows multiplier and "you have X habits / need Y".
 2. Pick habits; create new habits inline.
 3. Review prorated targets (with "N days left" explanation); override.

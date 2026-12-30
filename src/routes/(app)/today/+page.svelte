@@ -13,7 +13,6 @@
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import { resolve } from '$app/paths';
 	import Confetti from 'phosphor-svelte/lib/Confetti';
-	import Warning from 'phosphor-svelte/lib/Warning';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -104,8 +103,12 @@
 		}
 	}
 
-	const heading = 'mb-1 text-xs font-extrabold tracking-[0.02em]';
-	const list = 'flex flex-col divide-y divide-line';
+	const heading = 'mb-2 text-[15px] font-extrabold';
+	const list = 'flex flex-col gap-2';
+	/** One outlined line: the recap notice and Heads up. */
+	const line = 'rounded-row border-2 border-ink bg-surface text-sm font-bold';
+	const lineLink =
+		'flex min-h-11 items-center gap-2.5 rounded-row px-3.5 py-2.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 	const groups = [
 		{ key: 'thisWeek', heading: 'This week' },
 		{ key: 'anytime', heading: 'Anytime this month' },
@@ -120,24 +123,63 @@
 	noindex
 />
 
-<PageHeader
-	title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
-	summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
-/>
+{#snippet nudgeLink(nudge: NonNullable<typeof data.headsUp>[number], first: boolean, more: boolean)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
+	<a
+		href={nudge.to.kind === 'sheet'
+			? resolve('/(app)/card/squares/[id]', { id: nudge.to.squareId })
+			: nudge.to.kind === 'day'
+				? `${resolve('/(app)/today')}?day=${nudge.to.date}`
+				: nudge.to.kind === 'next'
+					? resolve('/(app)/card/next')
+					: resolve('/(app)/card')}
+		data-sveltekit-preload-data={nudge.to.kind === 'next' ? 'off' : undefined}
+		class={[lineLink, more && 'pr-24']}
+	>
+		{#if first}<Icon name="alarm" size={20} class="shrink-0" />{/if}
+		<span class="min-w-0 flex-1">{nudge.text}</span>
+		{#if !more}<Icon name="caret-right" class="shrink-0" />{/if}
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
 
-<section>
-	<div class="max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[1fr_420px] lg:gap-6">
+{#snippet headsUp(cls: string)}
+	{#if data.headsUp?.length}
+		<section aria-label="Heads up" class={[line, 'relative', cls]}>
+			{@render nudgeLink(data.headsUp[0], true, data.headsUp.length > 1)}
+			{#if data.headsUp.length > 1}
+				<details>
+					<summary
+						class="absolute top-0 right-0 flex min-h-11 cursor-pointer list-none items-center rounded-row px-3.5 underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden"
+					>
+						{data.headsUp.length - 1} more
+					</summary>
+					<ul class="divide-y divide-line border-t border-line">
+						{#each data.headsUp.slice(1) as nudge (nudge.text)}
+							<li>{@render nudgeLink(nudge, false, false)}</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</section>
+	{/if}
+{/snippet}
+
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-9">
+	<div class="max-w-2xl lg:max-w-none">
+		<PageHeader
+			title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
+			summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
+		/>
 		<div class="flex flex-col gap-5">
 			{#if data.recap}
-				<div
-					class="type-home flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tint px-4 py-3"
-				>
+				<div class={['flex items-center', line]}>
 					<a
 						href={resolve('/(app)/me/history/[month]', { month: data.recap.month })}
 						data-sveltekit-preload-data="off"
-						class="flex items-center gap-2 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+						class={[lineLink, 'min-w-0 flex-1']}
 					>
-						<Confetti weight="duotone" size={22} class="shrink-0 text-ink" aria-hidden="true" />Your {data
+						<Confetti weight="duotone" size={20} class="shrink-0" aria-hidden="true" />Your {data
 							.recap.monthName} recap is ready
 					</a>
 					<form
@@ -152,7 +194,7 @@
 						<input type="hidden" name="month" value={data.recap.month} />
 						<button
 							type="submit"
-							class="rounded-xl px-2 py-1 font-bold underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+							class="min-h-11 rounded-row px-3.5 underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 						>
 							Dismiss
 						</button>
@@ -161,46 +203,14 @@
 			{/if}
 			{#if data.buildCard}
 				<div class="flex flex-col items-center gap-4 py-8 text-center lg:hidden">
-					<p class="text-lg text-muted">Build this month's card to start checking in.</p>
+					<p class="text-muted">Build this month's card to start checking in.</p>
 					<Button href={resolve('/(app)/card/build')}>Build one</Button>
 				</div>
-			{/if}
-			{#if data.headsUp?.length}
-				<section aria-labelledby="heads-up" class="type-fitness rounded-2xl bg-tint px-4 py-3">
-					<h2 id="heads-up" class="flex items-center gap-2 {heading}">
-						<Warning
-							weight="duotone"
-							size={18}
-							class="type-fitness text-edge"
-							aria-hidden="true"
-						/>Heads up
-					</h2>
-					<ul class="flex flex-col gap-1">
-						{#each data.headsUp as nudge (nudge.text)}
-							<li>
-								<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
-								<a
-									href={nudge.to.kind === 'sheet'
-										? resolve('/(app)/card/squares/[id]', { id: nudge.to.squareId })
-										: nudge.to.kind === 'day'
-											? `${resolve('/(app)/today')}?day=${nudge.to.date}`
-											: nudge.to.kind === 'next'
-												? resolve('/(app)/card/next')
-												: resolve('/(app)/card')}
-									data-sveltekit-preload-data={nudge.to.kind === 'next' ? 'off' : undefined}
-									class="block py-1 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-								>
-									{nudge.text}
-								</a>
-								<!-- eslint-enable svelte/no-navigation-without-resolve -->
-							</li>
-						{/each}
-					</ul>
-				</section>
 			{/if}
 			{#if data.card}
 				{@const { day, days, today, sections } = data.card}
 				<DaySwitcher {days} selected={day} {today} />
+				{@render headsUp('lg:hidden')}
 				{#if message}
 					<p role="alert" class="type-fitness rounded-2xl bg-tint px-4 py-3 font-bold text-ink">
 						<Icon name="warning" />
@@ -252,28 +262,29 @@
 				{/each}
 			{/if}
 		</div>
-		<!-- The card beside the list on wide screens (spec §3). -->
-		<section aria-label="Your card" class="hidden self-start lg:sticky lg:top-4 lg:block">
-			{#if data.board}
-				<CardBoard size={data.board.size} squares={data.board.squares} onopen={openSheet} large />
-				<div class="mt-3 flex justify-end">
-					<a
-						href={resolve('/(app)/card')}
-						class="inline-flex min-h-11 items-center font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-					>
-						See your {data.monthName} card
-					</a>
-				</div>
-			{/if}
-			{#if data.buildCard}
-				<div class="flex flex-col items-center gap-4 py-8 text-center">
-					<p class="text-lg text-muted">Build this month's card to start checking in.</p>
-					<Button href={resolve('/(app)/card/build')}>Build one</Button>
-				</div>
-			{/if}
-		</section>
 	</div>
-</section>
+	<!-- The card beside the list on wide screens (spec §3). -->
+	<section aria-label="Your card" class="hidden self-start pt-8 lg:sticky lg:top-0 lg:block">
+		{@render headsUp('mb-4')}
+		{#if data.board}
+			<CardBoard size={data.board.size} squares={data.board.squares} onopen={openSheet} />
+			<div class="mt-3 flex justify-end">
+				<a
+					href={resolve('/(app)/card')}
+					class="inline-flex min-h-11 items-center font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+				>
+					See your {data.monthName} card
+				</a>
+			</div>
+		{/if}
+		{#if data.buildCard}
+			<div class="flex flex-col items-center gap-4 py-8 text-center">
+				<p class="text-muted">Build this month's card to start checking in.</p>
+				<Button href={resolve('/(app)/card/build')}>Build one</Button>
+			</div>
+		{/if}
+	</section>
+</div>
 
 <Toast message={toast} />
 

@@ -314,11 +314,12 @@ test('today header at desktop: a 34px title and its summary, level with the cont
 	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '34px');
 	await expect(header.getByText(/things? to do today|All done for today/)).toBeVisible();
 	await expect(header.getByRole('link', { name: /See your \w+ card/ })).toBeHidden();
-	const { header: h, panel } = await headerAndPanel(page);
-	expect(Math.abs(h.x - panel.x)).toBeLessThanOrEqual(1);
+	const h = (await header.boundingBox())!;
+	const list = (await page.getByRole('heading', { name: 'Do today' }).boundingBox())!;
+	expect(Math.abs(h.x - list.x)).toBeLessThanOrEqual(1);
 });
 
-test('today board column at desktop: level with the list, card link under it', async ({
+test('today board column at desktop: level with the title, card link under it', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
@@ -328,10 +329,14 @@ test('today board column at desktop: level with the list, card link under it', a
 	await page.goto('/today');
 	await waitForHydration(page);
 	const column = page.getByRole('region', { name: 'Your card' });
-	const first = column.locator('xpath=preceding-sibling::*[1]/*[1]');
+	const title = page.locator('main header').first();
 	const squares = column.getByRole('img');
-	const top = (await squares.first().boundingBox())!.y;
-	expect(Math.abs(top - (await first.boundingBox())!.y)).toBeLessThanOrEqual(1);
+	const { y, height } = (await title.boundingBox())!;
+	// Heads up may sit above the squares; without it they start beside the title.
+	const headsUp = column.getByRole('region', { name: 'Heads up' });
+	const top = (await ((await headsUp.count()) ? headsUp : squares.first()).boundingBox())!.y;
+	expect(top).toBeGreaterThanOrEqual(y);
+	expect(top).toBeLessThan(y + height);
 	const bottom = await squares.evaluateAll((els) =>
 		Math.max(...els.map((el) => el.getBoundingClientRect().bottom))
 	);
@@ -359,17 +364,21 @@ test('public pages keep the inset header at desktop', async ({ page }, info) => 
 	expect(header.x).toBeGreaterThanOrEqual(16);
 });
 
-test("today's board has bigger icons than the card page at desktop", async ({ page }, info) => {
+test("today's side board fits its column with every name visible", async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop');
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-15T12:00:00Z');
 	await buildAndStartCard(page);
-	const ringWidth = async (scope: string) =>
-		(await page.locator(`${scope} [role="img"][data-state] svg`).first().boundingBox())!.width;
-	await page.goto('/card');
-	const onCard = await ringWidth('main');
 	await page.goto('/today');
-	const onToday = await ringWidth('section[aria-label="Your card"]');
-	expect(onToday).toBeGreaterThan(onCard);
+	const column = page.getByRole('region', { name: 'Your card' });
+	const { x, width } = (await column.boundingBox())!;
+	for (const square of await column.getByRole('img').all()) {
+		const box = (await square.boundingBox())!;
+		expect(box.x).toBeGreaterThanOrEqual(x - 1);
+		expect(box.x + box.width).toBeLessThanOrEqual(x + width + 1);
+	}
+	const names = column.locator('[data-label]');
+	await expect(names).toHaveCount(8);
+	for (const name of await names.all()) await expect(name).toBeVisible();
 	await expectNoHorizontalScroll(page);
 });

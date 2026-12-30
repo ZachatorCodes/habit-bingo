@@ -14,7 +14,7 @@ describe('DaySwitcher', () => {
 				.getByRole('link')
 				.elements()
 				.map((a) => a.textContent?.trim())
-		).toEqual(['Today', 'Yesterday', 'Sunday', 'Saturday']);
+		).toEqual(['Today', 'Yesterday', 'Sun', 'Sat']);
 		await expect
 			.element(nav.getByRole('link', { name: 'Sunday' }))
 			.toHaveAttribute('aria-current', 'date');

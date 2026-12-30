@@ -178,7 +178,7 @@ test('the leaderboard is this month only and shows % complete', async ({ page })
 	await expect(page.getByRole('link', { name: 'This month' })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'All-time' })).toHaveCount(0);
 	const board = page.getByRole('region', { name: 'Leaderboard' });
-	await expect(board.getByText(/^\d+% · \d+ lines?$/)).toBeVisible();
+	await expect(board.getByText(/^\d+% · \d+\s+lines?$/)).toBeVisible();
 	await expect(board.getByText(/\bpts\b|\bpoints?\b/)).toHaveCount(0);
 });
 

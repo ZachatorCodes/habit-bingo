@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AVATAR_ICONS } from '#lib/game/icons.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { account, passwordReset, session, user } from '#lib/server/db/schema.ts';
+import { account, passwordReset, session, user, userPhoto } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import type { Auth } from './create-auth.ts';
 import { createGroup, getMembership, groupForInvite, joinGroup } from '#lib/server/groups.ts';
@@ -210,6 +210,16 @@ describe('updateProfile and updateAvatar', () => {
 			message: 'Pick one of the avatars.'
 		});
 		expect(await row(id)).toMatchObject({ name: 'New Name', avatarIcon: 'star' });
+	});
+
+	it('choosing an icon deletes the photo, and a refused icon keeps it', async () => {
+		const id = await makeUser();
+		await db.insert(userPhoto).values({ userId: id, data: new Uint8Array([1]), version: 'v1' });
+		const photos = () => db.select().from(userPhoto).where(eq(userPhoto.userId, id));
+		await updateAvatar(db, id, 'nope');
+		expect(await photos()).toHaveLength(1);
+		await updateAvatar(db, id, 'star');
+		expect(await photos()).toHaveLength(0);
 	});
 
 	it('only change the given user', async () => {

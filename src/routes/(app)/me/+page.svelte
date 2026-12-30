@@ -132,7 +132,11 @@
 	summary="@{data.profile.displayUsername}"
 	class="max-md:flex-wrap"
 >
-	{#snippet leading()}<Avatar icon={data.profile.avatarIcon} size={72} />{/snippet}
+	{#snippet leading()}<Avatar
+			icon={data.profile.avatarIcon}
+			photo={data.profile.photo}
+			size={72}
+		/>{/snippet}
 	{#snippet aside()}
 		<Button
 			href="{me}?section=avatar"
@@ -205,7 +209,7 @@
 					use:enhance={focusResult(false)}
 				>
 					<h2 id="section-heading" class={heading}>Change avatar</h2>
-					{#if savedIn('avatar')}{@render saved('Avatar saved.')}{/if}
+					{#if savedIn('avatar')}{@render saved(String(form?.saved))}{/if}
 					<IconPicker
 						name="avatarIcon"
 						bind:value={avatar}

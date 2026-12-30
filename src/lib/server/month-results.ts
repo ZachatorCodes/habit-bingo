@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { monthOf } from '#lib/game/calendar.ts';
 import { isFinal } from '#lib/game/recap.ts';
 import { highlightChanges } from '#lib/game/feed.ts';
@@ -38,14 +38,18 @@ export async function finalizeMonths(db: Db, userId: string, today: string): Pro
 				size: finished.size
 			})
 			.onConflictDoNothing();
-		// Rewards reached by the month ending had no check-in to post them.
-		const now = await highlightState(db, finished.id, today);
-		await syncHighlights(
-			db,
-			{ id: finished.id, userId, size: finished.size },
-			now.squares,
-			highlightChanges(NOTHING_POSTED, now.state)
-		);
+		// Rewards reached by the month ending had no check-in to post them. The card lock keeps a
+		// habit being made private right now from being posted by name.
+		await db.transaction(async (tx) => {
+			await tx.execute(sql`select id from card where id = ${finished.id} for update`);
+			const now = await highlightState(tx, finished.id, today);
+			await syncHighlights(
+				tx,
+				{ id: finished.id, userId, size: finished.size },
+				now.squares,
+				highlightChanges(NOTHING_POSTED, now.state)
+			);
+		});
 	}
 }
 

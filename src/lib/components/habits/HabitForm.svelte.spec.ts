@@ -32,6 +32,15 @@ describe('HabitForm', () => {
 			.toHaveTextContent(/At most once a day/);
 	});
 
+	it('says that Private cannot be undone on current cards and older posts', async () => {
+		render(HabitForm, { values: defaults, submitLabel: 'Save habit' });
+		await expect
+			.element(page.getByRole('checkbox', { name: /^Private/ }))
+			.toHaveAccessibleDescription(
+				'This also hides it on your current cards and in older posts, for good. Making it public again only affects new cards.'
+			);
+	});
+
 	it('hides the count mode for per-day habits', async () => {
 		render(HabitForm, { values: defaults, submitLabel: 'Add habit' });
 		await expect.element(countSelect()).toBeInTheDocument();

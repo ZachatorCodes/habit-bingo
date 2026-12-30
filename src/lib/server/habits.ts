@@ -149,7 +149,7 @@ async function hideHabit(tx: Db, habitId: string): Promise<void> {
 		.for('update');
 	const squareIds = squares.map((s) => s.id);
 	await tx.update(cardSquare).set({ isPrivate: true }).where(inArray(cardSquare.id, squareIds));
-	await hideSquares(tx, squareIds);
+	await hideSquares(tx, cardIds, squareIds);
 }
 
 /** Idempotent: an already archived habit keeps its original archive date. */

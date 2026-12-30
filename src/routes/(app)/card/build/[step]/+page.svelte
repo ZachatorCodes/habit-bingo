@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Shuffle from 'phosphor-svelte/lib/Shuffle';
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import BuilderSteps from '#lib/components/builder/BuilderSteps.svelte';
@@ -124,7 +126,8 @@
 					<div>
 						<h2 class="text-2xl font-extrabold">Pick your habits</h2>
 						<p class="mt-1 text-muted">
-							Choose {data.need} for {data.monthName}. You can change their targets next.
+							Choose {data.need} for {data.monthName}, or tick your must-haves and fill the rest at
+							random. You can change any of them on the board.
 						</p>
 					</div>
 
@@ -159,10 +162,25 @@
 						method="POST"
 						action={`?/habits${data.keep}`}
 						use:enhance={() =>
-							async ({ update }) =>
-								update({ reset: false })}
+							async ({ result, update }) => {
+								await update({ reset: false });
+								if (result.type !== 'success' || !Array.isArray(result.data?.selected)) return;
+								picked = result.data.selected;
+								await tick();
+								document.getElementById('habits-continue')?.focus();
+							}}
 						class="flex flex-col gap-6"
 					>
+						{#if data.need !== null && picked.length < data.need}
+							<div>
+								<Button type="submit" variant="secondary" formaction={`?/fill${data.keep}`}>
+									<Shuffle weight="bold" size={18} aria-hidden="true" />
+									Fill the rest{data.fillAdds > 0
+										? ` (adds ${data.fillAdds} Quick start ${data.fillAdds === 1 ? 'habit' : 'habits'})`
+										: ''}
+								</Button>
+							</div>
+						{/if}
 						{#if data.habits.length === 0}
 							<p class="rounded-2xl border border-dashed border-line bg-surface p-4 font-bold">
 								You have no habits yet. Add one above.
@@ -175,7 +193,7 @@
 								errorId={message ? 'step-error' : undefined}
 							/>
 						{/if}
-						<div><Button type="submit">Continue</Button></div>
+						<div><Button type="submit" id="habits-continue">Continue</Button></div>
 					</form>
 				</div>
 				<!-- The card taking shape beside the picker on wide screens. -->

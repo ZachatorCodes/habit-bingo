@@ -3,10 +3,11 @@ import { seatHabits } from '#lib/game/card-board.ts';
 import { canOpen, complete, firstOpenStep, stepsFor } from '#lib/game/card-draft.ts';
 import { CARD_SIZES, isCardSize } from '#lib/game/card-layout.ts';
 import { monthName } from '#lib/game/calendar.ts';
+import { fillRest } from '#lib/game/random-habits.ts';
 import { builderContext, copySource, discard } from '#lib/server/card-builder.ts';
 import { saveDraft } from '#lib/server/card-drafts.ts';
 import { DEFAULT_HABIT_INPUT, readHabitForm } from '#lib/server/habit-form.ts';
-import { createHabit, listHabits } from '#lib/server/habits.ts';
+import { addStarter, createHabit, listHabits, unusedStarters } from '#lib/server/habits.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, cookies, params, url }) => {
@@ -20,6 +21,9 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 	// Nothing started yet, but there is a card to copy: begin there.
 	if (source && !saved) redirect(303, to());
 	if (!canOpen(draft, step)) redirect(303, to(firstOpenStep(draft)));
+	const habits = await listHabits(db, person.id);
+	const need = draft.size === null ? null : CARD_SIZES[draft.size].habits;
+	const starters = step === 'habits' ? await unusedStarters(db, person.id) : [];
 	return {
 		/** The month "Copy October instead" goes back to. */
 		copyFrom: source && monthName(source),
@@ -30,9 +34,11 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 		/** Building next month's card (?for=next): the page heading and form actions keep it. */
 		forNext,
 		keep: forNext ? '&for=next' : '',
-		habits: await listHabits(db, person.id),
+		habits,
 		/** How many habits the card holds; null until a size is picked. */
-		need: draft.size === null ? null : CARD_SIZES[draft.size].habits,
+		need,
+		/** Quick start habits that Fill the rest would add, because the library is too small. */
+		fillAdds: Math.min(starters.length, Math.max(0, (need ?? 0) - habits.length)),
 		values: DEFAULT_HABIT_INPUT
 	};
 };
@@ -66,6 +72,33 @@ export const actions: Actions = {
 		}
 		await saveDraft(db, person.id, complete(seatHabits(draft, ids, Math.random), 'habits'));
 		redirect(303, to('board'));
+	},
+
+	/** Ticks random habits next to the ticked ones; nothing is on the card until Continue. */
+	fill: async ({ locals, cookies, url, request }) => {
+		const { person, db, draft, to } = await builderContext(locals, cookies, url);
+		if (!canOpen(draft, 'habits') || draft.size === null) redirect(303, to(firstOpenStep(draft)));
+		const ticked = new Set((await request.formData()).getAll('habitIds'));
+		const library = await listHabits(db, person.id);
+		const { habitIds, starterIds, short } = fillRest({
+			need: CARD_SIZES[draft.size].habits,
+			picked: library.filter((habit) => ticked.has(habit.id)),
+			library,
+			starters: await unusedStarters(db, person.id),
+			random: Math.random
+		});
+		for (const starterId of starterIds) {
+			const added = await addStarter(db, person.id, starterId);
+			if (!added.ok) return fail(400, { message: added.message, selected: habitIds });
+			habitIds.push(added.habitId);
+		}
+		return {
+			selected: habitIds,
+			message:
+				short > 0
+					? `Add ${short} more ${short === 1 ? 'habit' : 'habits'} to fill this card.`
+					: null
+		};
 	},
 
 	createHabit: async ({ locals, cookies, url, request }) => {

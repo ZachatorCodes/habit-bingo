@@ -6,6 +6,7 @@ import {
 	fillRewards,
 	newMember,
 	newMemberWithHabits,
+	newMemberWithoutJs,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -326,6 +327,74 @@ test('the old Targets and Rewards addresses lead to the board', async ({ page })
 		await page.goto(`/card/build/${step}`);
 		await expect(page).toHaveURL(/\/card\/build\/board$/);
 	}
+});
+
+test('fill the rest keeps must-haves and ticks up to the number needed', async ({ page }) => {
+	await newMemberWithHabits(page, 10);
+	await startAtHabits(page);
+	const musts = ['Drink water', 'Go biking'];
+	for (const name of musts) await page.locator('label').filter({ hasText: name }).click();
+	await page.getByRole('button', { name: 'Fill the rest', exact: true }).click();
+	await expect(page.getByText('8 of 8 picked')).toBeVisible();
+	for (const name of musts)
+		await expect(page.getByRole('checkbox', { name: new RegExp(name) })).toBeChecked();
+	await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
+	await expect(page.getByRole('button', { name: /Fill the rest/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+});
+
+test('fill the rest adds Quick start habits when the library is too small', async ({ page }) => {
+	await newMemberWithHabits(page, 5);
+	await startAtHabits(page);
+	await page.getByRole('button', { name: 'Fill the rest (adds 3 Quick start habits)' }).click();
+	await expect(page.getByText('8 of 8 picked')).toBeVisible();
+	await expect(page.getByRole('checkbox')).toHaveCount(8);
+});
+
+test('fill the rest says how many habits are still needed', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await page.goto('/card/build/size');
+	await waitForHydration(page);
+	await chooseSize(page, /5×5/);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/habits$/);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Fill the rest (adds 2 Quick start habits)' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Add 14 more habits to fill this card\./);
+	await expect(page.getByText('10 of 24 picked')).toBeVisible();
+});
+
+test('fill the rest works without JavaScript, from an empty library', async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await newMemberWithoutJs(page);
+	await page.goto('/card/build/size');
+	await page.locator('label').filter({ hasText: '3×3' }).click();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Fill the rest (adds 8 Quick start habits)' }).click();
+	await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(8);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await context.close();
+});
+
+test('going back to change one tick keeps the board', async ({ page }) => {
+	await newMemberWithHabits(page, 9);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	await page.getByRole('link', { name: 'Habits' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/habits$/);
+	await waitForHydration(page);
+	const added = page
+		.locator('label')
+		.filter({ has: page.getByRole('checkbox', { checked: false }) });
+	const name = (await added.locator('.font-extrabold').innerText()).trim();
+	await added.click();
+	await page.locator('label').filter({ hasText: names[3] }).click();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	expect(await boardNames(page)).toEqual(names.with(3, name));
 });
 
 test('later steps redirect back until earlier ones are done', async ({ page }) => {

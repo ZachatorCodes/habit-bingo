@@ -148,11 +148,17 @@ This changes only what is drawn. States, lines, rewards, percentages and ranking
 
 - The group page has its avatars by the title, and Feed, Leaderboard and Members as one segmented
   control. From 1024px the feed sits beside the leaderboard, with members and group actions below it.
-- Posts are white panels with the author, the text and a small habit tile, always in the full color of
-  its type (posts do not record progress, so the part-filled tile in the mockups is not built). Bingo,
-  middle-reward and Blackout posts have the yellow tint. Private posts have no tile.
-- A post shows the reactions it has, each still a button, and one "Add a reaction" button that opens
-  all six. It works without JavaScript.
+- Posts are white panels, one row each, habit first: a 52px tile in the full color of the habit's type,
+  with the author's 26px avatar on its lower right corner. Beside it, the habit's name in bold, then
+  "@theo completed · 3h" in small text. A count or an earlier day goes in that small line, as in
+  "@ana logged ×2 for Mon, Dec 28 · 5h". Long names wrap. Posts do not record progress, so the tile
+  is always full.
+- Posts about the card use the same row with an ink icon on yellow: "Bingo!", "15 squares" (or "Middle
+  reward" on older posts), "Blackout!" and "Started their October card". Private posts have a gray tile
+  with a lock and say "Private habit".
+- One reaction button sits at the right: a smiley when there are none, otherwise the one or two most
+  used reactions and the total. It has an ink outline when you have reacted. It opens all six with
+  their counts, below the row, and works without JavaScript.
 - A leaderboard row fills by % complete in its person's color. Your row has an ink outline and "(you)".
 - A person's color comes from their avatar: a fixed list pairs each of the 24 avatars with one of the
   eight colors other than gray.

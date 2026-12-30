@@ -24,6 +24,7 @@
 			<!-- The label adds only that someone logged; nothing is said of those who haven't (M18). -->
 			<a
 				href={dayOf(friend)}
+				data-friend={friend.userId}
 				aria-label={friend.logged ? `${friend.name}, logged today` : friend.name}
 				onclick={(event) => onopen(event, dayOf(friend))}
 				class="flex min-h-11 flex-col items-center gap-1 rounded-row py-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"

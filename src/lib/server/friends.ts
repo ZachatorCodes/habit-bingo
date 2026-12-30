@@ -7,6 +7,7 @@ import { localDate, startOfLocalDay } from '#lib/server/clock.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { cardSquare, feedEvent, groupMember, user, userPhoto } from '#lib/server/db/schema.ts';
 import { feedItems, feedRows } from '#lib/server/feed.ts';
+import { log } from '#lib/server/log.ts';
 import { photoUrl } from '#lib/server/photos.ts';
 
 /** Check-ins on a limit are slips: they are never shown as something to cheer for. */
@@ -74,6 +75,13 @@ export async function friendsToday(db: Db, viewerId: string, now: Date): Promise
 		}))
 	).map(({ loggedAt, ...face }) => ({ ...face, logged: loggedAt !== null }));
 }
+
+/** `friendsToday`, or no one when it fails: friends never keep a person from their own habits. */
+export const friendsOrNone = (db: Db, viewerId: string, now: Date): Promise<FriendFace[]> =>
+	friendsToday(db, viewerId, now).catch((e: unknown) => {
+		log({ level: 'error', source: 'friends', message: e instanceof Error ? e.message : String(e) });
+		return [];
+	});
 
 /** What a friend did on their own today, newest first; null for anyone sharing no group. */
 export async function friendDay(

@@ -8,6 +8,7 @@ import {
 	newMemberWithHabits,
 	openSection,
 	setClock,
+	uniqueUsername,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -214,6 +215,8 @@ test('the pop-up says when a post has gone, and closes when the friend has', asy
 	await expect(popUp).toBeHidden();
 	await expect(b.page).toHaveURL(/\/today$/);
 	await expect(friends(b.page)).toHaveCount(0);
+	// B has no card and no friends left: the page's heading is what remains.
+	await expect(b.page.getByRole('heading', { level: 1 })).toBeFocused();
 	await b.page.context().close();
 });
 
@@ -300,5 +303,59 @@ test('many friends and long names fit a small phone', async ({ page, browser }) 
 		expect(box.height).toBeGreaterThanOrEqual(44);
 	}
 	await expectNoHorizontalScroll(b.page);
+	await b.page.context().close();
+});
+
+test('a dropped connection after reacting keeps the pop-up open', async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser);
+	await onToday(b.page);
+	await friends(b.page)
+		.getByRole('link', { name: `${a.username}, logged today` })
+		.click();
+	await b.page.route(/refresh=/, (route) => route.abort());
+	const react = async (icon: string) => {
+		await logged(b.page).locator('summary').click();
+		await logged(b.page)
+			.getByRole('button', { name: new RegExp(`^React with ${icon}`) })
+			.click();
+	};
+	await react('fire');
+	const popUp = b.page.getByRole('dialog', { name: a.username });
+	await expect(popUp.getByRole('alert')).toHaveText(
+		'Your reaction was saved, but this page could not update.'
+	);
+	await expect(logged(b.page)).toBeVisible();
+	await b.page.unroute(/refresh=/);
+	await react('star');
+	await expect(logged(b.page).locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
+	await expect(popUp.getByRole('alert')).toHaveCount(0);
+	await b.page.context().close();
+});
+
+test('focus stays on a face that moves while its day is open', async ({ page, browser }) => {
+	const { a, groupPath, b } = await setup(page, browser);
+	await page.goto(`${groupPath}?tab=members`);
+	const link = await page.getByRole('textbox', { name: 'Invite link' }).inputValue();
+	const c = await (await browser.newContext()).newPage();
+	// Sorts before every other test name, so A's face moves behind it.
+	const first = `a${uniqueUsername().slice(1)}`;
+	await newMember(c, first);
+	await c.goto(link);
+	await waitForHydration(c);
+	await c.getByRole('button', { name: 'Join', exact: true }).click();
+	await expect(c).toHaveURL(/\/groups\/[^/]+$/);
+
+	await onToday(b.page);
+	const faces = friends(b.page).getByRole('link');
+	await expect(faces.first()).toHaveAccessibleName(`${a.username}, logged today`);
+	await faces.first().focus();
+	await b.page.keyboard.press('Enter');
+	await expect(b.page.getByRole('dialog')).toBeVisible();
+	await undoGoal(page);
+	await b.page.keyboard.press('Escape');
+	await expect(faces.first()).toHaveAccessibleName(first);
+	await expect(faces.nth(1)).toHaveAccessibleName(a.username);
+	await expect(faces.nth(1)).toBeFocused();
+	await c.context().close();
 	await b.page.context().close();
 });

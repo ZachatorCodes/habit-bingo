@@ -57,8 +57,8 @@
 	});
 
 	// Rows, the board and Heads up open the habit pop-up over Today, on the day being viewed, and a face
-	// opens that friend's day. The address
-	// stays Today's, so a reload stays here; without JavaScript the link opens the pop-up's own page.
+	// opens that friend's day. The address stays Today's, so a reload stays here; without JavaScript the
+	// link opens the pop-up's own page.
 	let opening = false;
 	let byKeyboard = false;
 	async function openSheet(event: MouseEvent, href: string) {
@@ -87,17 +87,22 @@
 		history.back();
 	}
 	// Once the sheet is gone, show what it changed. If that moved the habit's row, the focus follows it,
-	// or goes to the top of the list when the row is folded away.
+	// or goes to the top of the list when the row is folded away. A friend's face may move too.
 	async function refreshAfter(id: string) {
 		// Not invalidateAll: that would close a pop-up opened in the meantime.
 		await refreshAll();
 		await tick();
 		if (document.activeElement && document.activeElement !== document.body) return;
 		const options = { preventScroll: !byKeyboard };
-		const link = document.querySelector<HTMLElement>(`[data-square="${id}"] a`);
+		const link = document.querySelector<HTMLElement>(
+			`[data-square="${id}"] a, [data-friend="${id}"]`
+		);
 		link?.focus(options);
-		if (!link || document.activeElement !== link)
-			document.querySelector<HTMLElement>('[data-today-top]')?.focus(options);
+		if (link && document.activeElement === link) return;
+		const top =
+			document.querySelector<HTMLElement>('[data-today-top]') ?? document.querySelector('h1');
+		if (top && !top.hasAttribute('tabindex')) top.tabIndex = -1;
+		top?.focus(options);
 	}
 	let openId: string | null = null;
 	$effect(() => {
@@ -123,17 +128,21 @@
 	}
 
 	// After a reaction: reload the friend's day, unless it was closed or another one opened meanwhile.
-	async function refreshFriend(userId: string) {
+	async function refreshFriend(userId: string): Promise<boolean> {
 		const mine = ++refreshes;
 		const href = resolve('/(app)/today/friends/[userId]', { userId });
 		const result = await preloadData(`${href}?refresh=${Date.now()}`);
-		if (mine !== refreshes || page.state.friend?.userId !== userId) return;
+		if (mine !== refreshes || page.state.friend?.userId !== userId) return true;
 		if (result.type === 'loaded' && result.status === 200) {
 			replaceState('', { friend: result.data.friend as App.PageState['friend'] });
-		} else {
+			return true;
+		}
+		if (result.status === 404) {
 			// They no longer share a group; closing loads Today again, without them.
 			closeSheet();
+			return true;
 		}
+		return false;
 	}
 
 	// With nothing due, More opens itself, so a new card never looks empty. It never closes by itself.
@@ -180,7 +189,7 @@
 	/** What every row on the page needs. */
 	const shared = $derived({
 		day: data.card?.day ?? '',
-		keep: data.keep ?? '',
+		keep: data.keep,
 		onerror: showError,
 		onopen: openSheet
 	});
@@ -262,7 +271,7 @@
 					</a>
 					<form
 						method="POST"
-						action="?/dismissRecap{data.keep ?? ''}"
+						action="?/dismissRecap{data.keep}"
 						use:enhance={() =>
 							async ({ result, update }) => {
 								if (result.type === 'redirect') await refreshAll();

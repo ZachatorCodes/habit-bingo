@@ -19,8 +19,10 @@ export async function signIn(page: Page, username: string, password: string): Pr
  * Signs up a brand-new member through /join/E2E-OPEN and finishes onboarding, leaving the page
  * signed in. Returns the username so tests can sign in again elsewhere.
  */
-export async function newMember(page: Page): Promise<{ username: string; password: string }> {
-	const username = uniqueUsername();
+export async function newMember(
+	page: Page,
+	username = uniqueUsername()
+): Promise<{ username: string; password: string }> {
 	const password = 'a long new password 1';
 	await page.goto('/join/E2E-OPEN');
 	await waitForHydration(page);

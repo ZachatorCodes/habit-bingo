@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { CARD_SIZES } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
@@ -7,7 +7,7 @@ import { createTestDb } from '#lib/server/db/test-db.ts';
 import { startCard } from './cards.ts';
 import { logCheckIn } from './check-ins.ts';
 import { react } from './feed.ts';
-import { friendDay, friendsToday } from './friends.ts';
+import { friendDay, friendsOrNone, friendsToday } from './friends.ts';
 import { createHabit } from './habits.ts';
 
 let db: Db;
@@ -131,6 +131,46 @@ describe('friendsToday', () => {
 			['early', true],
 			['late', false]
 		]);
+	});
+
+	it('handles friends on different dates together, whoever logged last first', async () => {
+		// Noon UTC on the 20th: the 21st in Auckland, 5 in the morning on the 20th in Los Angeles.
+		const [east, west] = [
+			await makeUser('east', 'Pacific/Auckland'),
+			await makeUser('west', 'America/Los_Angeles')
+		];
+		await makeGroup([me, east, west]);
+		const logEast = await withCard(east, 'Pacific/Auckland');
+		const logWest = await withCard(west, 'America/Los_Angeles');
+		await logWest('A', '2026-10-20', 1, new Date('2026-10-20T08:00:00Z'));
+		await logEast('A', '2026-10-21', 1, new Date('2026-10-20T11:30:00Z'));
+		const faces = async () => (await friendsToday(db, me, NOW)).map((f) => `${f.name} ${f.logged}`);
+		expect(await faces()).toEqual(['east true', 'west true']);
+		await logWest('B', '2026-10-20', 1, new Date('2026-10-20T11:45:00Z'));
+		expect(await faces()).toEqual(['west true', 'east true']);
+		// Each one's day follows their own date too.
+		for (const [id, count] of [
+			[east, 1],
+			[west, 2]
+		] as const) {
+			const items = (await friendDay(db, me, id, NOW))!.items;
+			expect(items.filter((i) => i.type === 'checkIn')).toHaveLength(count);
+		}
+		const later = new Date('2026-10-21T11:30:00Z');
+		const old = (await friendDay(db, me, east, later))!.items;
+		expect(old.filter((i) => i.type === 'checkIn')).toEqual([]);
+	});
+
+	it('gives no friends, and logs why, when they cannot be read', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const broken = {
+			selectDistinct: () => {
+				throw new Error('database gone');
+			}
+		} as unknown as Db;
+		expect(await friendsOrNone(broken, me, NOW)).toEqual([]);
+		expect(logged).toHaveBeenCalledWith(expect.stringContaining('database gone'));
+		logged.mockRestore();
 	});
 
 	it('counts only habits done today: not filled-in days, slips or undone check-ins', async () => {

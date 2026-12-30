@@ -24,5 +24,10 @@
 	>
 		Back to Today
 	</a>
-	<FriendDay day={data.friend} titled message={form?.message} onrefresh={() => refreshAll()} />
+	<FriendDay
+		day={data.friend}
+		titled
+		message={form?.message}
+		onrefresh={() => refreshAll().then(() => true)}
+	/>
 </section>

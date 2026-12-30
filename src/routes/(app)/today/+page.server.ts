@@ -9,8 +9,7 @@ import { getCard, type Card } from '#lib/server/cards.ts';
 import { cardView } from '#lib/server/card-view.ts';
 import { getCheckIns, logCheckIn, MAX_COUNT } from '#lib/server/check-ins.ts';
 import { localDate, localHour } from '#lib/server/clock.ts';
-import { friendsToday } from '#lib/server/friends.ts';
-import { log } from '#lib/server/log.ts';
+import { friendsOrNone } from '#lib/server/friends.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { personOf, readForm, requestClock, requireDb } from '#lib/server/request.ts';
 import { finalizeMonths, markSeen, newestUnseen } from '#lib/server/month-results.ts';
@@ -25,11 +24,8 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const now = requestClock(cookies);
 	const today = localDate(now, timezone);
 	const month = monthOf(today);
-	// Friends never keep a person from their own habits (M18).
-	const friends = friendsToday(db, user.id, now).catch((e: unknown) => {
-		log({ level: 'error', source: 'friends', message: e instanceof Error ? e.message : String(e) });
-		return [];
-	});
+	// Started first, so it runs beside the cards.
+	const friends = friendsOrNone(db, user.id, now);
 	// This month's card, and on the 1st–3rd last month's too, for its last days (spec §3.8).
 	const cards = (
 		await Promise.all(backfillMonths(today).map((m) => getCard(db, user.id, m)))

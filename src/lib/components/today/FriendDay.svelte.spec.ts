@@ -15,7 +15,7 @@ const item = {
 };
 const props = (items: (typeof item)[], over = {}) => ({
 	day: { userId: 'u1', name: 'ana', groupId: 'g1', items, now: new Date('2026-10-23T12:00:00Z') },
-	onrefresh: async () => {},
+	onrefresh: async () => true,
 	...over
 });
 

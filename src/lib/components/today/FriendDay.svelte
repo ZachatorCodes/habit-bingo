@@ -12,8 +12,8 @@
 		titled?: boolean;
 		/** Why the last reaction was refused, when the page was loaded without JavaScript. */
 		message?: string;
-		/** Loads the day again after a reaction. */
-		onrefresh: () => Promise<void>;
+		/** Loads the day again after a reaction; false when that failed and the old one still shows. */
+		onrefresh: () => Promise<boolean>;
 	};
 	let { day, titled = false, message = '', onrefresh }: Props = $props();
 
@@ -31,7 +31,8 @@
 				: result.type === 'error'
 					? 'Not saved. Check your connection and try again.'
 					: '';
-		if (result.type !== 'error') await onrefresh();
+		if (result.type !== 'error' && !(await onrefresh()) && !problem)
+			problem = 'Your reaction was saved, but this page could not update.';
 		await tick();
 		if (problem) root?.querySelector<HTMLElement>('[role="alert"]')?.focus();
 	}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { TodayRowData, TodayRowView } from '#lib/game/types.ts';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, type Snippet } from 'svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
@@ -20,14 +20,16 @@
 		keep: string;
 		/** Called with a message when the server refuses a check-in or can't be reached. */
 		onerror?: (message: string) => void;
-		/** Called when the name is clicked; the page may open the habit sheet in place. */
+		/** Called when the name is clicked; the page opens the habit pop-up in place. */
 		onopen?: (event: MouseEvent, href: string) => void;
 	};
 
 	let { row, day, keep, onerror, onopen }: Props = $props();
 
+	const href = $derived(
+		resolve('/(app)/card/squares/[id]', { id: row.squareId }) + keep.replace('&', '?')
+	);
 	/** What the row shows while a check-in is on its way; null shows the server's row. */
-	const href = $derived(resolve('/(app)/card/squares/[id]', { id: row.squareId }));
 	let pending = $state<TodayRowView | null>(null);
 	/** True from submit until the server answers; stops a double tap logging twice. */
 	let busy = $state(false);
@@ -49,7 +51,10 @@
 				busy = true;
 			}
 			// A button that goes away (− at zero, + once met, the check on undo) hands focus to the row's main button.
+			// When the row itself moves to another section, its neighbour in the list takes the focus.
 			const hadFocus = submitter === document.activeElement;
+			const keyboard = submitter?.matches(':focus-visible');
+			const rows = [li, li?.nextElementSibling, li?.previousElementSibling];
 			const view = next();
 			if (view) pending = view;
 			if (celebrate) {
@@ -83,13 +88,20 @@
 				// The action redirects back to this same day (so a no-JS refresh never re-posts). With
 				// JavaScript, reload the data in place instead of following it, so the page keeps its
 				// scroll position and focus.
-				if (result.type === 'redirect') await invalidateAll();
+				if (result.type === 'redirect') await refreshAll();
 				else await update();
 				pending = null;
 				busy = false;
-				if (hadFocus && !submitter?.isConnected) {
-					await tick();
-					li?.querySelector<HTMLElement>('[data-primary]')?.focus();
+				await tick();
+				// Only when nothing else took the focus while the save was on its way.
+				const idle = !document.activeElement || document.activeElement === document.body;
+				if (hadFocus && idle && !submitter?.isConnected) {
+					const button = rows
+						.find((el) => el?.isConnected)
+						?.querySelector<HTMLElement>('[data-primary]');
+					(button ?? document.querySelector<HTMLElement>('[data-today-top]'))?.focus({
+						preventScroll: !keyboard
+					});
 				}
 			};
 		};
@@ -104,6 +116,7 @@
 <!-- The row is the habit's tint, filling left to right with its color. -->
 <li
 	bind:this={li}
+	data-square={row.squareId}
 	class="type-{row.category} relative flex min-h-16 items-center gap-3 overflow-hidden rounded-[18px] bg-tint py-2.5 pr-2.5 pl-3.5"
 >
 	<span
@@ -134,6 +147,7 @@
 	</div>
 	<div class="relative min-w-0 flex-1">
 		<p class="truncate text-base leading-tight font-bold">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
 			<a
 				{href}
 				onclick={(event) => onopen?.(event, href)}
@@ -141,8 +155,12 @@
 			>
 				{row.name}
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</p>
 		<p class="mt-0.5 text-[13px] leading-tight">{view.text}</p>
+		{#if row.bingo && !pending}
+			<p class="mt-0.5 text-[13px] leading-tight font-extrabold">Completes a bingo</p>
+		{/if}
 	</div>
 	{#snippet undo(cls: string, ref: boolean, icon: Snippet)}
 		<form

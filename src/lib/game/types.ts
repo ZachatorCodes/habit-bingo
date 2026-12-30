@@ -23,6 +23,8 @@ export type TodayRowData = TodayRowView & {
 	icon: string;
 	name: string;
 	category: CategoryId;
+	/** One more check-in on the viewed day completes a line right now. */
+	bingo: boolean;
 	ifLogged: TodayRowView;
 	ifUndone: TodayRowView | null;
 };

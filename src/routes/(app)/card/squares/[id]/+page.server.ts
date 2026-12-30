@@ -5,7 +5,7 @@ import { CATEGORIES } from '#lib/game/categories.ts';
 import { evaluateSquare } from '#lib/game/evaluate.ts';
 import { describeRule } from '#lib/game/habit-rules.ts';
 import { stateText } from '#lib/game/state-text.ts';
-import { progressText } from '#lib/game/today.ts';
+import { progressText } from '#lib/game/progress-text.ts';
 import type { SheetData } from '#lib/game/types.ts';
 import { requireUser } from '#lib/server/auth/guards.ts';
 import { getCard } from '#lib/server/cards.ts';

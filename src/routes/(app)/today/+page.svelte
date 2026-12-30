@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import {
 		afterNavigate,
 		goto,
-		invalidateAll,
+		refreshAll,
 		preloadData,
 		pushState,
 		replaceState
@@ -22,7 +23,8 @@
 	import { newlyCompleted } from '#lib/game/celebrate.ts';
 	import { greeting, todaySummary } from '#lib/game/greeting.ts';
 	import type { CardScore, Tier } from '#lib/game/score.ts';
-	import TodayRow from '#lib/components/today/TodayRow.svelte';
+	import TodaySection from '#lib/components/today/TodaySection.svelte';
+	import { WEEKDAYS, weekday } from '#lib/game/calendar.ts';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import type { PageProps } from './$types';
@@ -52,41 +54,52 @@
 		lastCardId = data.card?.id ?? null;
 	});
 
-	// The board's squares open their habit sheet over Today, as on the card (shallow routing); without
-	// JavaScript the link opens the sheet's own page.
+	// Rows, the board and Heads up open the habit pop-up over Today, on the day being viewed. The address
+	// stays Today's, so a reload stays here; without JavaScript the link opens the pop-up's own page.
 	let opening = false;
+	let byKeyboard = false;
 	async function openSheet(event: MouseEvent, href: string) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
 		event.preventDefault();
 		if (page.state.sheet || opening) return;
 		opening = true;
+		byKeyboard = event.detail === 0;
+		if (data.card && data.card.day !== data.card.today && !href.includes('?'))
+			href += `?day=${data.card.day}`;
 		const result = await preloadData(href).finally(() => (opening = false));
 		if (result.type === 'loaded' && result.status === 200) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
-			pushState(href, { sheet: result.data.sheet as App.PageState['sheet'] });
+			pushState('', { sheet: result.data.sheet as App.PageState['sheet'] });
 		} else {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
 			await goto(href);
 		}
 	}
-	// A row's name opens the sheet in place only beside the card (wide screens); below that it is a link.
-	const openFromRow = (event: MouseEvent, href: string) => {
-		if (matchMedia('(min-width: 1024px)').matches) void openSheet(event, href);
-	};
 	let closing = false;
 	function closeSheet() {
 		if (!page.state.sheet || closing) return;
 		closing = true;
 		history.back();
 	}
-	// Once the sheet is gone, show what it changed.
-	let wasOpen = false;
+	// Once the sheet is gone, show what it changed. If that moved the habit's row, the focus follows it,
+	// or goes to the top of the list when the row is folded away.
+	async function refreshAfter(id: string) {
+		// Not invalidateAll: that would close a pop-up opened in the meantime.
+		await refreshAll();
+		await tick();
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const options = { preventScroll: !byKeyboard };
+		const link = document.querySelector<HTMLElement>(`[data-square="${id}"] a`);
+		link?.focus(options);
+		if (!link || document.activeElement !== link)
+			document.querySelector<HTMLElement>('[data-today-top]')?.focus(options);
+	}
+	let openId: string | null = null;
 	$effect(() => {
-		const open = !!page.state.sheet;
+		const id = page.state.sheet?.id ?? null;
 		closing = false;
-		if (wasOpen && !open) void invalidateAll();
-		wasOpen = open;
+		if (openId && !id) void refreshAfter(openId);
+		openId = id;
 	});
 	afterNavigate(() => (closing = false));
 	// After a change inside the sheet: reload the sheet itself; Today refreshes when it closes.
@@ -96,24 +109,66 @@
 		const sheet = await preloadData(
 			`${href}${href.includes('?') ? '&' : '?'}refresh=${Date.now()}`
 		);
-		// Only the newest refresh counts, and not once the sheet has closed.
-		if (mine === refreshes && page.state.sheet && sheet.type === 'loaded' && sheet.status === 200) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
-			replaceState(href, { sheet: sheet.data.sheet as App.PageState['sheet'] });
-		}
+		// Only the newest refresh counts.
+		if (mine !== refreshes || sheet.type !== 'loaded' || sheet.status !== 200) return;
+		const fresh = sheet.data.sheet as NonNullable<App.PageState['sheet']>;
+		if (page.state.sheet?.id === fresh.id) replaceState('', { sheet: fresh });
+		// Closed before its save finished: Today loaded too early, so load it again.
+		else await refreshAfter(fresh.id);
 	}
 
-	const heading = 'mb-2 text-[15px] font-extrabold';
-	const list = 'flex flex-col gap-2';
+	// With nothing due, More opens itself, so a new card never looks empty. It never closes by itself.
+	const nothingDue = $derived(
+		!!data.card &&
+			data.card.day === data.card.today &&
+			data.card.sections.doToday.length + data.card.sections.dueSoon.length === 0
+	);
+	let moreOpen = $state(untrack(() => nothingDue));
+	$effect(() => {
+		if (nothingDue) moreOpen = true;
+	});
+
+	/** The section that is always shown: today's list, or everything still short on an earlier day. */
+	const first = $derived(data.card?.day === data.card?.today ? 'doToday' : 'notFinished');
+	const HEADINGS = {
+		doToday: 'Do today',
+		dueSoon: 'Due soon',
+		more: 'More you can do',
+		notFinished: 'Not finished',
+		done: 'Done',
+		slip: 'Log a slip'
+	};
+	// Screen readers hear where a habit went; another day or card is a new list, not a move.
+	let moves = $state('');
+	let last: { list: string; at: Record<string, string> } | null = null;
+	$effect(() => {
+		if (!data.card) return;
+		const list = `${data.card.id} ${data.card.day}`;
+		const at: Record<string, string> = {};
+		const moved: string[] = [];
+		for (const [key, rows] of Object.entries(data.card.sections)) {
+			const heading = HEADINGS[key as keyof typeof HEADINGS];
+			for (const { squareId, name } of rows) {
+				at[squareId] = heading;
+				if (last?.list === list && last.at[squareId] !== heading)
+					moved.push(`${name} moved to ${heading}`);
+			}
+		}
+		if (moved.length > 0 || last?.list !== list) moves = moved.join('. ');
+		last = { list, at };
+	});
+
+	/** What every row on the page needs. */
+	const shared = $derived({
+		day: data.card?.day ?? '',
+		keep: data.keep ?? '',
+		onerror: showError,
+		onopen: openSheet
+	});
 	/** One outlined line: the recap notice and Heads up. */
 	const line = 'rounded-row border-2 border-ink bg-surface text-sm font-bold';
 	const lineLink =
 		'flex min-h-11 items-center gap-2.5 rounded-row px-3.5 py-2.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
-	const groups = [
-		{ key: 'thisWeek', heading: 'This week' },
-		{ key: 'anytime', heading: 'Anytime this month' },
-		{ key: 'slip', heading: 'Log a slip' }
-	] as const;
 </script>
 
 <Seo
@@ -133,6 +188,10 @@
 				: nudge.to.kind === 'next'
 					? resolve('/(app)/card/next')
 					: resolve('/(app)/card')}
+		onclick={(event) => {
+			if (nudge.to.kind === 'sheet')
+				void openSheet(event, event.currentTarget.getAttribute('href')!);
+		}}
 		data-sveltekit-preload-data={nudge.to.kind === 'next' ? 'off' : undefined}
 		class={[lineLink, more && 'pr-24']}
 	>
@@ -169,7 +228,7 @@
 	<div class="max-w-2xl lg:max-w-none">
 		<PageHeader
 			title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
-			summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
+			summary={data.left === null ? 'No card yet' : todaySummary(data.left)}
 		/>
 		<div class="flex flex-col gap-5">
 			{#if data.recap}
@@ -187,7 +246,7 @@
 						action="?/dismissRecap{data.keep ?? ''}"
 						use:enhance={() =>
 							async ({ result, update }) => {
-								if (result.type === 'redirect') await invalidateAll();
+								if (result.type === 'redirect') await refreshAll();
 								else await update();
 							}}
 					>
@@ -218,48 +277,36 @@
 					</p>
 				{/if}
 
-				<section aria-labelledby="do-today" class="flex flex-col">
-					<h2 id="do-today" class={heading}>Do today</h2>
-					{#if sections.doToday.length === 0}
-						<p class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink">All done today</p>
-					{:else}
-						<ul class={list}>
-							{#each sections.doToday as row (row.squareId)}
-								<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-							{/each}
-						</ul>
-					{/if}
-					{#if sections.done.length > 0}
-						<details aria-label="Done" class="mt-2">
-							<summary
-								class="group flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden {heading}"
-							>
-								<Icon
-									name="caret-right"
-									class="group-open:rotate-90 motion-safe:transition-transform"
-								/>Done ({sections.done.length})
-							</summary>
-							<ul class={list}>
-								{#each sections.done as row (row.squareId)}
-									<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-								{/each}
-							</ul>
-						</details>
-					{/if}
-				</section>
-
-				{#each groups as group (group.key)}
-					{#if sections[group.key].length > 0}
-						<section aria-labelledby={group.key} class="flex flex-col">
-							<h2 id={group.key} class={heading}>{group.heading}</h2>
-							<ul class={list}>
-								{#each sections[group.key] as row (row.squareId)}
-									<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-								{/each}
-							</ul>
-						</section>
-					{/if}
-				{/each}
+				{#if sections[first].length > 0}
+					<TodaySection
+						id={first}
+						heading={HEADINGS[first]}
+						rows={sections[first]}
+						top
+						{...shared}
+					/>
+				{:else}
+					<p
+						data-today-top
+						tabindex="-1"
+						class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink"
+					>
+						{day === today ? todaySummary(0) : `All done on ${WEEKDAYS[weekday(day)]}`}
+					</p>
+				{/if}
+				<TodaySection id="dueSoon" heading={HEADINGS.dueSoon} rows={sections.dueSoon} {...shared} />
+				<div class="flex flex-col">
+					<TodaySection
+						id="more"
+						heading={HEADINGS.more}
+						rows={sections.more}
+						folded
+						bind:open={moreOpen}
+						{...shared}
+					/>
+					<TodaySection id="done" heading={HEADINGS.done} rows={sections.done} folded {...shared} />
+					<TodaySection id="slip" heading={HEADINGS.slip} rows={sections.slip} folded {...shared} />
+				</div>
 			{/if}
 		</div>
 	</div>
@@ -286,6 +333,8 @@
 	</section>
 </div>
 
+<!-- No role="status": the toast owns that one. -->
+<div data-moves aria-live="polite" class="sr-only">{moves}</div>
 <Toast message={toast} />
 
 {#if page.state.sheet}

@@ -35,7 +35,16 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const recap = unseen && { month: unseen.month, monthName: monthName(unseen.month) };
 	const days = cards.flatMap((c) => backfillDates(today, c.startDate));
 	if (days.length === 0)
-		return { name, hour, monthName: monthName(month), buildCard, recap, card: null, board: null };
+		return {
+			name,
+			hour,
+			monthName: monthName(month),
+			buildCard,
+			recap,
+			left: null,
+			card: null,
+			board: null
+		};
 
 	const asked = url.searchParams.get('day');
 	// Only the backfill window can be logged; anything else shows the newest day.
@@ -43,8 +52,21 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const card = cards.find((c) => c.month === monthOf(day))!;
 	const checkIns = await getCheckIns(db, card.id);
 
-	const sections = todayRows(card, checkIns, day, today, MAX_COUNT);
 	const board = await cardView(db, user.id, card, today, checkIns);
+	const counting = board.squares.map((square) => square.counting);
+	const sections = todayRows(card, checkIns, day, today, MAX_COUNT, counting);
+	// The summary is about today, whichever day is viewed.
+	const current = cards.find((c) => c.month === month);
+	const left =
+		current &&
+		todayRows(
+			current,
+			current === card ? checkIns : await getCheckIns(db, current.id),
+			today,
+			today,
+			MAX_COUNT,
+			[]
+		).doToday.length;
 	// Heads up (spec §4.8): only on today's view of this month's card.
 	const headsUp =
 		day === today
@@ -63,6 +85,8 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		monthName: monthName(month),
 		buildCard,
 		recap,
+		/** Habits still to do today; null without a card for this month. */
+		left: left ?? null,
 		headsUp,
 		board: { squares: board.squares, score: board.score, size: card.size },
 		card: {

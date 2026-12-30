@@ -1,12 +1,13 @@
 import { backfillDates } from './backfill.ts';
-import { addDays, daysLeftInMonth, weekday } from './calendar.ts';
+import { addDays, daysLeftInMonth, WEEKDAYS, weekday } from './calendar.ts';
 import { CARD_SIZES, type CardSize } from './card-layout.ts';
-import type { CardSpan, Counts } from './evaluate.ts';
+import { progressBetween, type CardSpan, type Counts } from './evaluate.ts';
 import type { HabitRule } from './habit-rules.ts';
 import { canBuildNextMonth } from './next-month.ts';
-import { completeLines, lineIndexes, reachedTiers } from './score.ts';
+import { completeLines, lineIndexes, logCompletesLine, reachedTiers } from './score.ts';
 import type { SquareState } from './square-state.ts';
-import { stateText } from './state-text.ts';
+import { needOn, outOfDays } from './urgency.ts';
+import { clippedWeeks } from './weeks.ts';
 
 /** A board square for nudges: the center has no id or rule. */
 export type NudgeSquare = {
@@ -28,13 +29,13 @@ export type Nudge = {
 		| { kind: 'next' };
 };
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MAX_NUDGES = 3;
 
 /**
- * Today's "Heads up" (spec §4.8), most urgent first and at most 3: at-risk squares, missed days
- * still in the backfill window, one square from a first bingo, and in the last 7 days, within 2 of a
- * reward tier and next month's card while the center waits for it.
+ * Today's "Heads up" (spec §4.8 and M15), most urgent first and at most 3: weekly habits only an
+ * earlier day can save, reached limits, missed days still in the backfill window, one square from a
+ * first bingo, and in the last 7 days, within 2 of a reward tier and next month's card while the
+ * center waits for it. What Today's list already says is left out.
  */
 export function nudges(input: {
 	size: CardSize;
@@ -47,15 +48,23 @@ export function nudges(input: {
 	const { size, span, today, squares, rewards } = input;
 	const found: Nudge[] = [];
 
-	// 1. At risk. Missed days of a day habit are the backfill reminder below instead.
-	for (const square of squares) {
-		if (square.state !== 'atRisk' || !square.id || !square.rule) continue;
-		if (square.rule.period === 'day' && square.rule.direction === 'atLeast') continue;
-		const why = stateText(square.rule, span, square.counts, today, 'atRisk').replace(
-			'At risk: ',
-			''
-		);
-		found.push({ text: `${square.name}: ${why}`, to: { kind: 'sheet', squareId: square.id } });
+	// 1. A weekly habit that only an earlier day can still save, and limits that are reached. What is
+	// left for this week is on Today's list already, and a missed day is the reminder below.
+	for (const { id, name, rule, state, counts } of squares) {
+		if (!id || !rule || state === 'lost') continue;
+		const say = (why: string) =>
+			found.push({ text: `${name}: ${why}`, to: { kind: 'sheet', squareId: id } });
+		if (rule.direction === 'atMost') {
+			if (state === 'atRisk') say('at the limit');
+		} else if (rule.period === 'week') {
+			const lastWeekShort = clippedWeeks(rule, span.startDate, span.weekStartsOn).some(
+				(week) =>
+					week.end < today && progressBetween(rule, counts, week.start, week.end) < week.required
+			);
+			if (lastWeekShort) say('last week is still short');
+			else if (outOfDays(rule, needOn(rule, span, counts, today)))
+				say('log a missed day to save this week');
+		}
 	}
 
 	// 2. A missed day that can still be logged, newest first.
@@ -89,10 +98,21 @@ export function nudges(input: {
 		);
 		if (near.length > 0) {
 			const now = near.some((line) => line.every((index) => counting[index] || !onTrack[index]));
-			found.push({
-				text: now ? '1 square from a bingo' : 'Keep it up: 1 square from a bingo by month end',
-				to: { kind: 'card' }
-			});
+			// Its row may be folded away on Today, so name the habit when one check-in does it.
+			const last = squares.find(
+				({ rule, counts }, index) =>
+					rule && logCompletesLine(size, counting, index, { rule, counts }, span, today, today)
+			);
+			found.push(
+				last?.id
+					? { text: `${last.name} completes a bingo`, to: { kind: 'sheet', squareId: last.id } }
+					: {
+							text: now
+								? '1 square from a bingo'
+								: 'Keep it up: 1 square from a bingo by month end',
+							to: { kind: 'card' }
+						}
+			);
 		}
 	}
 

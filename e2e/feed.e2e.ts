@@ -3,6 +3,7 @@ import {
 	newMember,
 	newMemberWithHabits,
 	newMemberWithoutJs,
+	openSection,
 	setClock,
 	startCard,
 	waitForHydration
@@ -51,8 +52,9 @@ async function setup(page: Page, browser: Browser, js = true) {
 	const { groupPath, link } = await createClimbers(page);
 	await page.goto('/today');
 	await waitForHydration(page);
+	await openSection(page, 'More you can do');
 	await page.getByRole('button', { name: `Log ${GOAL}` }).click();
-	await expect(page.getByRole('button', { name: `Undo one ${GOAL}` })).toBeVisible();
+	await expect(page.getByText('Done (1)')).toBeVisible();
 	const b = await joinFrom(browser, link, js);
 	return { a, groupPath, b };
 }
@@ -131,7 +133,9 @@ test('undo removes the highlight', async ({ page, browser }) => {
 	await expect(post(b.page, GOAL, `@${a.username} completed`)).toBeVisible();
 	await page.goto('/today');
 	await waitForHydration(page);
+	await openSection(page, 'Done');
 	await page.getByRole('button', { name: `Undo one ${GOAL}` }).click();
+	await openSection(page, 'More you can do');
 	await expect(page.getByRole('button', { name: `Log ${GOAL}` })).toBeVisible();
 	await b.page.goto(groupPath);
 	await expect(post(b.page, GOAL, 'completed')).toHaveCount(0);

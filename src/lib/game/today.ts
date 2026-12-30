@@ -1,86 +1,12 @@
 import type { CategoryId } from './categories.ts';
-import { addDays, lastDayOf, monthOf, weekday } from './calendar.ts';
-import {
-	evaluateSquare,
-	periodProgress,
-	progressBetween,
-	type CardSpan,
-	type Counts
-} from './evaluate.ts';
+import { evaluateSquare, periodProgress, type CardSpan, type Counts } from './evaluate.ts';
 import type { NudgeSquare } from './nudges.ts';
 import type { SquareState } from './square-state.ts';
 import type { TodayRowData } from './types.ts';
 import type { HabitRule } from './habit-rules.ts';
-import { clippedWeeks, weekOf } from './weeks.ts';
-
-/** Where a habit appears on Today (spec §4.5). */
-export type TodaySection = 'doToday' | 'thisWeek' | 'done' | 'anytime' | 'slip';
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-/**
- * Limits are slips, earn squares are "anytime this month", day habits are "do today" and week
- * habits "this week" until `day` (or its week) is met, then "done".
- */
-export function todaySection(
-	rule: HabitRule,
-	span: CardSpan,
-	counts: Counts,
-	day: string
-): TodaySection {
-	if (rule.direction === 'atMost') return 'slip';
-	if (rule.period === 'month') return 'anytime';
-	if (rule.period === 'day') return (counts.get(day) ?? 0) >= rule.target ? 'done' : 'doToday';
-	const { required, progress } = weekProgress(rule, span, counts, day);
-	return progress >= required ? 'done' : 'thisWeek';
-}
-
-/** The row's progress, e.g. "5/8 today", "1 more · 6 days left", "1 of 3 this month" (a limit). */
-export function progressText(
-	rule: HabitRule,
-	span: CardSpan,
-	counts: Counts,
-	day: string,
-	today: string
-): string {
-	if (rule.period === 'day') {
-		const count = counts.get(day) ?? 0;
-		const when = day === today ? 'today' : `on ${WEEKDAYS[weekday(day)]}`;
-		return rule.direction === 'atLeast'
-			? `${count}/${rule.target} ${when}`
-			: `${count} of ${rule.target} ${when}`;
-	}
-	if (rule.period === 'week') {
-		const { required, progress, end } = weekProgress(rule, span, counts, day);
-		if (rule.direction === 'atMost' || progress >= required)
-			return `${progress} of ${required} this week`;
-		return `${required - progress} more · ${left(today, end, 'last week')}`;
-	}
-	// Check-ins only exist inside the card's month, up to today.
-	const progress = progressBetween(rule, counts, span.startDate, today);
-	if (rule.direction === 'atMost' || progress >= rule.target)
-		return `${progress} of ${rule.target} this month`;
-	return `${rule.target - progress} more · ${left(today, lastDayOf(monthOf(span.startDate)), 'last month')}`;
-}
-
-/**
- * "6 days left" until `end`, counting today; once it has passed, `past` ("last week"), or "last
- * month" for last month's card on the 1st–3rd.
- */
-function left(today: string, end: string, past: string): string {
-	if (end < today) return monthOf(end) < monthOf(today) ? 'last month' : past;
-	let days = 0;
-	for (let d = today; d <= end; d = addDays(d, 1)) days++;
-	return days === 1 ? '1 day left' : `${days} days left`;
-}
-
-/** The clipped week holding `day`, with progress over it (dates up to `day`'s week end). */
-function weekProgress(rule: HabitRule, span: CardSpan, counts: Counts, day: string) {
-	const week = weekOf(clippedWeeks(rule, span.startDate, span.weekStartsOn), day);
-	// `day` is always inside the card's span, so it has a week.
-	const { start, end, required } = week!;
-	return { required, end, progress: progressBetween(rule, counts, start, end) };
-}
+import { needOn, rowText, sectionOn, type Section } from './urgency.ts';
+import { logCompletesLine } from './score.ts';
+import type { CardSize } from './card-layout.ts';
 
 /**
  * How full a row is: the day being viewed (or its week), so a log always shows, even on a lost habit.
@@ -108,27 +34,32 @@ type TodaySquare =
 			category: CategoryId;
 	  } & HabitRule);
 
+/** Daily, then weekly, then monthly: the order of an earlier day's list. */
+const PERIODS = ['day', 'week', 'month'];
+
 /**
- * Today's rows by section. Each row is the square as it is on `day`, and as it will be after one
- * more check-in (capped at `maxCount`) or one fewer, so the page can show the result before the
- * server answers (spec §6).
+ * Today's rows by section, most urgent first. Each row is the square as it is on `day`, and as it
+ * will be after one more check-in (capped at `maxCount`) or one fewer, so the page can show the
+ * result before the server answers (spec §6). `counting` is the board's, in card order.
  */
 export function todayRows(
-	card: CardSpan & { squares: readonly TodaySquare[] },
+	card: CardSpan & { size: CardSize; squares: readonly TodaySquare[] },
 	checkIns: ReadonlyMap<string, Counts>,
 	day: string,
 	today: string,
-	maxCount: number
-): Record<TodaySection, TodayRowData[]> {
-	const sections: Record<TodaySection, TodayRowData[]> = {
+	maxCount: number,
+	counting: boolean[]
+): Record<Section, TodayRowData[]> {
+	const sections: Record<Section, { row: TodayRowData; rank: number }[]> = {
 		doToday: [],
-		thisWeek: [],
+		dueSoon: [],
+		more: [],
+		notFinished: [],
 		done: [],
-		anytime: [],
 		slip: []
 	};
-	for (const square of card.squares) {
-		if (square.isCenter) continue;
+	card.squares.forEach((square, index) => {
+		if (square.isCenter) return;
 		const counts = checkIns.get(square.id) ?? new Map<string, number>();
 		const count = counts.get(day) ?? 0;
 		const view = (dayCount: number) => {
@@ -136,24 +67,62 @@ export function todayRows(
 			if (dayCount > 0) next.set(day, dayCount);
 			else next.delete(day);
 			const { state, progress } = evaluateSquare(square, card, next, today);
+			const section = sectionOn(square, card, next, day, today, state);
 			return {
-				state,
-				progress: rowProgress(square, card, next, day, today, progress),
-				text: progressText(square, card, next, day, today),
-				count: dayCount
+				section,
+				row: {
+					state,
+					progress: rowProgress(square, card, next, day, today, progress),
+					text: rowText(square, card, next, day, today, section),
+					count: dayCount
+				}
 			};
 		};
-		sections[todaySection(square, card, counts, day)].push({
-			squareId: square.id,
-			icon: square.icon,
-			name: square.name,
-			category: square.category,
-			...view(count),
-			ifLogged: view(Math.min(count + 1, maxCount)),
-			ifUndone: count > 0 ? view(count - 1) : null
+		const now = view(count);
+		const logged = view(Math.min(count + 1, maxCount));
+		const bingo = logCompletesLine(
+			card.size,
+			counting,
+			index,
+			{ rule: square, counts },
+			card,
+			day,
+			today
+		);
+		const spare = () => (square.period === 'day' ? 0 : needOn(square, card, counts, today).spare);
+		sections[now.section].push({
+			row: {
+				squareId: square.id,
+				icon: square.icon,
+				name: square.name,
+				category: square.category,
+				bingo,
+				...now.row,
+				ifLogged: logged.row,
+				ifUndone: count > 0 ? view(count - 1).row : null
+			},
+			rank: bingo
+				? -Infinity
+				: now.section === 'doToday' || now.section === 'dueSoon'
+					? spare()
+					: now.section === 'notFinished'
+						? PERIODS.indexOf(square.period)
+						: 0
 		});
-	}
-	return sections;
+	});
+	// A stable sort: card order within a rank.
+	const sorted = (section: Section) =>
+		sections[section]
+			.toSorted((a, b) => (a.rank === b.rank ? 0 : a.rank - b.rank))
+			.map(({ row }) => row);
+	return {
+		doToday: sorted('doToday'),
+		dueSoon: sorted('dueSoon'),
+		more: sorted('more'),
+		notFinished: sorted('notFinished'),
+		done: sorted('done'),
+		slip: sorted('slip')
+	};
 }
 
 /** The heads-up nudges' view of each square: the card's rule and counts beside the board's view. */

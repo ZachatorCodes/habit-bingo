@@ -1,5 +1,11 @@
 import { addDays, lastDayOf, monthOf, weekday } from './calendar.ts';
-import { evaluateSquare, progressBetween, type CardSpan, type Counts } from './evaluate.ts';
+import {
+	evaluateSquare,
+	periodProgress,
+	progressBetween,
+	type CardSpan,
+	type Counts
+} from './evaluate.ts';
 import type { NudgeSquare } from './nudges.ts';
 import type { SquareState } from './square-state.ts';
 import type { TodayRowData } from './types.ts';
@@ -75,6 +81,22 @@ function weekProgress(rule: HabitRule, span: CardSpan, counts: Counts, day: stri
 	return { required, end, progress: progressBetween(rule, counts, start, end) };
 }
 
+/**
+ * How full a row is: the day being viewed (or its week), so a log always shows, even on a lost habit.
+ * Monthly goals match their square, and limits stay empty: their count is slips.
+ */
+function rowProgress(
+	rule: HabitRule,
+	span: CardSpan,
+	counts: Counts,
+	day: string,
+	today: string,
+	square: number
+): number {
+	if (rule.direction === 'atMost') return 0;
+	return rule.period === 'month' ? square : periodProgress(rule, span, counts, day, today);
+}
+
 type TodaySquare =
 	| { id: string; isCenter: true }
 	| ({ id: string; isCenter: false; icon: string; name: string } & HabitRule);
@@ -106,8 +128,10 @@ export function todayRows(
 			const next = new Map(counts);
 			if (dayCount > 0) next.set(day, dayCount);
 			else next.delete(day);
+			const { state, progress } = evaluateSquare(square, card, next, today);
 			return {
-				...evaluateSquare(square, card, next, today),
+				state,
+				progress: rowProgress(square, card, next, day, today, progress),
 				text: progressText(square, card, next, day, today),
 				count: dayCount
 			};

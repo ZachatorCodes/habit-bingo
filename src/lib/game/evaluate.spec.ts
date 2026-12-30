@@ -325,3 +325,56 @@ describe('a started habit that has not met its first day or week yet', () => {
 		});
 	});
 });
+
+describe('how full a square is', () => {
+	const water = rule('atLeast', 'day', 'times', 8);
+	const gym = rule('atLeast', 'week', 'days', 3);
+	const met = range('2026-10-01', '2026-10-19', 8);
+
+	it("a daily habit kept up fills with today's count", () => {
+		expect(evaluateSquare(water, span, counts({ ...met, [TODAY]: 5 }), TODAY)).toMatchObject({
+			state: 'held',
+			progress: 5 / 8
+		});
+		expect(evaluateSquare(water, span, counts(met), TODAY).progress).toBe(0);
+	});
+
+	it("a weekly habit fills with this week's days, also at risk", () => {
+		const earlier = {
+			...range('2026-10-01', '2026-10-02'),
+			...range('2026-10-05', '2026-10-07'),
+			...range('2026-10-12', '2026-10-14'),
+			'2026-10-19': 1
+		};
+		expect(evaluateSquare(gym, span, counts(earlier), TODAY)).toMatchObject({
+			state: 'held',
+			progress: 1 / 3
+		});
+		expect(evaluateSquare(gym, span, counts(earlier), '2026-10-24')).toMatchObject({
+			state: 'atRisk',
+			progress: 1 / 3
+		});
+	});
+
+	it('a lost square is empty', () => {
+		const gap = { ...met, [TODAY]: 5 };
+		delete gap['2026-10-05'];
+		expect(evaluateSquare(water, span, counts(gap), TODAY)).toMatchObject({
+			state: 'lost',
+			progress: 0
+		});
+	});
+
+	it('a limit never fills during the month', () => {
+		const eatOut = rule('atMost', 'month', 'times', 6);
+		expect(evaluateSquare(eatOut, span, counts({ '2026-10-02': 2 }), TODAY).progress).toBe(0);
+	});
+
+	it('once the month is over, what counted is full and what was lost is empty', () => {
+		const eatOut = rule('atMost', 'month', 'times', 6);
+		const all = counts(range('2026-10-01', '2026-10-31', 8));
+		expect(evaluateSquare(water, span, all, '2026-11-01').progress).toBe(1);
+		expect(evaluateSquare(eatOut, span, counts({}), '2026-11-01').progress).toBe(1);
+		expect(evaluateSquare(eatOut, span, all, '2026-11-01').progress).toBe(0);
+	});
+});

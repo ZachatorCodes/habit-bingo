@@ -22,7 +22,9 @@ export function progressBetween(rule: HabitRule, counts: Counts, from: string, t
 
 /**
  * A square's state for `today` (spec §3.5): earn squares go empty → inProgress → complete; protect
- * squares start held and turn atRisk or lost. `progress` (0–1) is shown for earn squares only.
+ * squares start held and turn atRisk or lost. `progress` (0–1) is how full the square is drawn: toward
+ * the month's goal, or today's or this week's target; limits and lost squares stay empty. Once the
+ * month is over, every square that counted is full.
  * `counting`: whether it counts toward lines and tiers now; only complete monthly goals count
  * before the month is over. Check-ins after `today` or before the card started are ignored.
  */
@@ -40,11 +42,14 @@ export function evaluateSquare(
 		return { state, progress: Math.min(k, rule.target) / rule.target, counting: counts(state) };
 	}
 	const state = protectState(rule, span, checkIns, today, end);
+	const over = today > monthEnd;
 	// Only a completed square counts mid-month; the rest count once the month is over.
+	const counting = counts(state) && over;
+	const fills = !over && state !== 'lost' && rule.direction === 'atLeast';
 	return {
 		state,
-		progress: state === 'inProgress' ? periodProgress(rule, span, checkIns, end) : 0,
-		counting: counts(state) && today > monthEnd
+		progress: fills ? periodProgress(rule, span, checkIns, end, end) : Number(counting),
+		counting
 	};
 }
 
@@ -110,12 +115,22 @@ function protectState(
 	return atRisk ? 'atRisk' : 'held';
 }
 
-/** A started day or week habit's fill: today's count, or this week's days, over what it needs. */
-function periodProgress(rule: HabitRule, span: CardSpan, checkIns: Counts, end: string): number {
-	if (rule.period === 'day') return Math.min(checkIns.get(end) ?? 0, rule.target) / rule.target;
-	const week = weekOf(clippedWeeks(rule, span.startDate, span.weekStartsOn), end)!;
+/**
+ * How full a day or week habit is on `day`, 0 to 1: that day's count, or its week's days, over what
+ * it needs. Check-ins after `today` are ignored.
+ */
+export function periodProgress(
+	rule: HabitRule,
+	span: CardSpan,
+	checkIns: Counts,
+	day: string,
+	today: string
+): number {
+	if (rule.period === 'day') return Math.min(checkIns.get(day) ?? 0, rule.target) / rule.target;
+	const week = weekOf(clippedWeeks(rule, span.startDate, span.weekStartsOn), day)!;
 	const need = Math.max(week.required, 1);
-	return Math.min(progressBetween(rule, checkIns, week.start, end), need) / need;
+	const done = progressBetween(rule, checkIns, week.start, minDate(week.end, today));
+	return Math.min(done, need) / need;
 }
 
 function minDate(a: string, b: string): string {

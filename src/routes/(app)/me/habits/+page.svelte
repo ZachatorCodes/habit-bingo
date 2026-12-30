@@ -128,8 +128,9 @@
 			<a
 				href={resolve('/(app)/me/habits') + toggleQuery}
 				class="inline-flex min-h-11 items-center text-sm font-bold text-muted underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
-				>{data.archived ? 'Show active habits' : `Show archived (${data.archivedCount})`}</a
 			>
+				{data.archived ? 'Show active habits' : `Show archived (${data.archivedCount})`}
+			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 
@@ -137,8 +138,9 @@
 			<a
 				href={resolve('/(app)/card/build')}
 				class="inline-flex min-h-11 items-center font-bold text-forest underline underline-offset-4"
-				>Build your first card <span aria-hidden="true">→</span></a
 			>
+				Build your first card <span aria-hidden="true">→</span>
+			</a>
 		{/if}
 	</div>
 </section>

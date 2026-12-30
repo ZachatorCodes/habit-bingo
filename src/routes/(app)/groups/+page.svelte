@@ -39,13 +39,14 @@
 							<span
 								aria-hidden="true"
 								class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
-								><Icon name={group.icon} /></span
 							>
+								<Icon name={group.icon} />
+							</span>
 							<span class="min-w-0 flex-1 truncate font-bold">{group.name}</span>
-							<span class="text-sm text-muted"
-								>{group.memberCount}
-								{group.memberCount === 1 ? 'member' : 'members'}</span
-							>
+							<span class="text-sm text-muted">
+								{group.memberCount}
+								{group.memberCount === 1 ? 'member' : 'members'}
+							</span>
 							<Icon name="caret-right" class="text-muted" />
 						</a>
 					</li>

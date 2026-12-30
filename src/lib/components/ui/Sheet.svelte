@@ -65,8 +65,9 @@
 				onclick={onclose}
 				aria-label="Close"
 				class="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				><span aria-hidden="true">✕</span></button
 			>
+				<span aria-hidden="true">✕</span>
+			</button>
 		</div>
 		{@render children()}
 	</div>

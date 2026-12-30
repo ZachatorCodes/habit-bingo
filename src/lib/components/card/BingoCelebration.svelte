@@ -102,7 +102,8 @@
 			type="button"
 			onclick={finish}
 			class="mt-5 rounded-2xl border-2 border-forest bg-forest px-5 py-2.5 font-extrabold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
-			>Nice!</button
 		>
+			Nice!
+		</button>
 	</dialog>
 {/if}

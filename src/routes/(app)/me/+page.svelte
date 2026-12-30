@@ -94,8 +94,9 @@
 		<span
 			aria-hidden="true"
 			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
-			><Icon name={data.profile.avatarIcon} /></span
 		>
+			<Icon name={data.profile.avatarIcon} />
+		</span>
 	{/snippet}
 </Hero>
 
@@ -114,8 +115,9 @@
 							<span
 								aria-hidden="true"
 								class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
-								><Icon name={row.icon} /></span
 							>
+								<Icon name={row.icon} />
+							</span>
 							<span class="min-w-0 flex-1">
 								<span class="block font-bold">{row.title}</span>
 								<span class="block text-sm text-muted">{row.text}</span>
@@ -327,8 +329,10 @@
 				<Button
 					type="submit"
 					variant="secondary"
-					class="self-start border-terracotta! bg-risk-tile!">Delete my account</Button
+					class="self-start border-terracotta! bg-risk-tile!"
 				>
+					Delete my account
+				</Button>
 			</form>
 		</section>
 	</div>

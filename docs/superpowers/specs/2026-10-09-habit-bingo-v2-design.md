@@ -47,6 +47,8 @@ before it is built.
 M0–M5 is a complete single-player game. M6–M7 make it sticky. Social (M8–M9) comes after the core
 loop feels great. Calendar (M10) builds on the month lifecycle.
 
+**Update 2026-12-29:** M10 is cut. M11 onwards is in the [M13 to M18 roadmap](2026-12-29-roadmap-design.md).
+
 **Bootstrapping invites before M8:** M1 introduces the `invite` table with an optional `groupId`.
 Until groups exist, invites are created by an admin (the first account, seeded via a script). M8
 adds group invite links using the same table.

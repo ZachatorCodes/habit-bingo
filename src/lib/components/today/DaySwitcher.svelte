@@ -27,15 +27,19 @@
 				<a
 					href={resolve('/(app)/today')}
 					aria-current={day === selected ? 'date' : undefined}
-					class={linkClass(day)}>{label(day)}</a
+					class={linkClass(day)}
 				>
+					{label(day)}
+				</a>
 			{:else}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
 				<a
 					href={`${resolve('/(app)/today')}?day=${day}`}
 					aria-current={day === selected ? 'date' : undefined}
-					class={linkClass(day)}>{label(day)}</a
+					class={linkClass(day)}
 				>
+					{label(day)}
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 		{/each}

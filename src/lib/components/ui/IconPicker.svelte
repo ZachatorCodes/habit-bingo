@@ -58,8 +58,9 @@
 		<span
 			aria-hidden="true"
 			class="pointer-events-none absolute -top-1 -right-1 hidden size-5 items-center justify-center rounded-full bg-forest text-xs font-bold text-surface peer-checked:flex"
-			>✓</span
 		>
+			✓
+		</span>
 	</label>
 {/snippet}
 

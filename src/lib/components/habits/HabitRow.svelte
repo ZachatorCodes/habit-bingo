@@ -47,14 +47,16 @@
 		<a
 			href={resolve('/(app)/me/habits/[id]', { id: habit.id })}
 			aria-label={`Edit ${habit.name}`}
-			class={iconButton}><Icon name="pencil-simple" /></a
+			class={iconButton}
 		>
+			<Icon name="pencil-simple" />
+		</a>
 	{/if}
 	<form method="POST" action={`?/${action}${keep}`} use:enhance>
 		<input type="hidden" name="id" value={habit.id} />
-		<button type="submit" aria-label={`${actionLabel} ${habit.name}`} class={iconButton}
-			><Icon name={archived ? 'arrow-counter-clockwise' : 'archive'} /></button
-		>
+		<button type="submit" aria-label={`${actionLabel} ${habit.name}`} class={iconButton}>
+			<Icon name={archived ? 'arrow-counter-clockwise' : 'archive'} />
+		</button>
 	</form>
 	{#if archived}
 		{#if hydrated}
@@ -62,8 +64,10 @@
 				type="button"
 				aria-label={`Delete ${habit.name}`}
 				onclick={() => dialog?.showModal()}
-				class={iconButton}><Icon name="trash" /></button
+				class={iconButton}
 			>
+				<Icon name="trash" />
+			</button>
 			<dialog
 				bind:this={dialog}
 				aria-labelledby={dialogTitle}
@@ -76,19 +80,21 @@
 						type="button"
 						onclick={() => dialog?.close()}
 						class="min-h-11 rounded-full px-4 font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-						>Cancel</button
 					>
+						Cancel
+					</button>
 					<button
 						type="submit"
 						class="min-h-11 rounded-full border-2 border-terracotta bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-						>Delete forever</button
 					>
+						Delete forever
+					</button>
 				</form>
 			</dialog>
 		{:else}
-			<a href={deleteHref} aria-label={`Delete ${habit.name}`} class={iconButton}
-				><Icon name="trash" /></a
-			>
+			<a href={deleteHref} aria-label={`Delete ${habit.name}`} class={iconButton}>
+				<Icon name="trash" />
+			</a>
 		{/if}
 	{/if}
 </li>

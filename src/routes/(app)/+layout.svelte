@@ -14,30 +14,28 @@
 
 <nav aria-label="Main" class="bar">
 	<div class="mark hidden items-center gap-2 md:flex">
-		<Icon name="target" size={28} /><span class="hidden text-lg font-extrabold lg:inline"
-			>Habit Bingo</span
-		>
+		<Icon name="target" size={28} /><span class="hidden text-lg font-extrabold lg:inline">
+			Habit Bingo
+		</span>
 	</div>
-	<a href={resolve('/(app)/today')} aria-current={current('/today')} class="tab"
-		><Icon name="sun-horizon" size={26} /><span class="label md:sr-only lg:not-sr-only">Today</span
-		></a
-	>
-	<a href={resolve('/(app)/card')} aria-current={current('/card', true)} class="tab"
-		><Icon name="grid-nine" size={26} /><span class="label md:sr-only lg:not-sr-only">Card</span></a
-	>
-	<a href={resolve('/(app)/groups')} aria-current={current('/groups', true)} class="tab"
-		><Icon name="users-three" size={26} /><span class="label md:sr-only lg:not-sr-only">Groups</span
-		></a
-	>
-	<a href={resolve('/(app)/me')} aria-current={current('/me', true)} class="tab"
-		><Icon name="user-circle" size={26} /><span class="label md:sr-only lg:not-sr-only">Me</span></a
-	>
+	<a href={resolve('/(app)/today')} aria-current={current('/today')} class="tab">
+		<Icon name="sun-horizon" size={26} /><span class="label md:sr-only lg:not-sr-only">Today</span>
+	</a>
+	<a href={resolve('/(app)/card')} aria-current={current('/card', true)} class="tab">
+		<Icon name="grid-nine" size={26} /><span class="label md:sr-only lg:not-sr-only">Card</span>
+	</a>
+	<a href={resolve('/(app)/groups')} aria-current={current('/groups', true)} class="tab">
+		<Icon name="users-three" size={26} /><span class="label md:sr-only lg:not-sr-only">Groups</span>
+	</a>
+	<a href={resolve('/(app)/me')} aria-current={current('/me', true)} class="tab">
+		<Icon name="user-circle" size={26} /><span class="label md:sr-only lg:not-sr-only">Me</span>
+	</a>
 	{#if data.user.isAdmin}
-		<a href={resolve('/(app)/admin')} aria-current={current('/admin')} class="tab"
-			><Icon name="shield-check" size={26} /><span class="label md:sr-only lg:not-sr-only"
-				>Admin</span
-			></a
-		>
+		<a href={resolve('/(app)/admin')} aria-current={current('/admin')} class="tab">
+			<Icon name="shield-check" size={26} /><span class="label md:sr-only lg:not-sr-only">
+				Admin
+			</span>
+		</a>
 	{/if}
 </nav>
 

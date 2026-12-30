@@ -35,8 +35,10 @@
 				class={[
 					chip,
 					selected === null ? 'border-forest bg-forest text-white' : 'border-line bg-surface'
-				]}>All <span class="font-semibold">{total}</span></a
+				]}
 			>
+				All <span class="font-semibold">{total}</span>
+			</a>
 		</li>
 		{#each CATEGORIES.filter((c) => counts[c.id] > 0 || c.id === selected) as category (category.id)}
 			<li>
@@ -49,10 +51,11 @@
 							? 'border-forest bg-forest text-white'
 							: 'border-line bg-surface'
 					]}
-					><Icon name={category.icon} />
-					{category.label}
-					<span class="font-semibold">{counts[category.id]}</span></a
 				>
+					<Icon name={category.icon} />
+					{category.label}
+					<span class="font-semibold">{counts[category.id]}</span>
+				</a>
 			</li>
 		{/each}
 	</ul>

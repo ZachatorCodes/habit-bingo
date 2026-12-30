@@ -151,12 +151,14 @@
 					type="submit"
 					aria-label="Remove one"
 					disabled={count === 0}
-					class={[round, 'bg-page text-muted']}>−</button
+					class={[round, 'bg-page text-muted']}
 				>
+					−
+				</button>
 			</form>
-			<output aria-label="Count" class="min-w-10 text-center text-3xl font-extrabold tabular-nums"
-				>{count}</output
-			>
+			<output aria-label="Count" class="min-w-10 text-center text-3xl font-extrabold tabular-nums">
+				{count}
+			</output>
 			<form
 				method="POST"
 				action={action('log')}
@@ -168,8 +170,9 @@
 					data-primary
 					aria-label="Add one"
 					class={[round, 'bg-terracotta text-white']}
-					><Plus weight="bold" aria-hidden="true" /></button
 				>
+					<Plus weight="bold" aria-hidden="true" />
+				</button>
 			</form>
 		</div>
 	{:else}
@@ -182,8 +185,10 @@
 				class={[
 					'rounded-2xl px-4 py-2.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
 					count > 0 ? 'bg-earned-tile text-forest' : 'bg-terracotta text-white'
-				]}><span aria-hidden="true">{count > 0 ? '✓' : '○'}</span> Done that day</button
+				]}
 			>
+				<span aria-hidden="true">{count > 0 ? '✓' : '○'}</span> Done that day
+			</button>
 		</form>
 	{/if}
 </div>

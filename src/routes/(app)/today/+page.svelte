@@ -137,13 +137,14 @@
 						href={resolve('/(app)/me/history/[month]', { month: data.recap.month })}
 						data-sveltekit-preload-data="off"
 						class="flex items-center gap-2 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-						><Confetti
+					>
+						<Confetti
 							weight="duotone"
 							size={22}
 							class="shrink-0 text-forest"
 							aria-hidden="true"
-						/>Your {data.recap.monthName} recap is ready</a
-					>
+						/>Your {data.recap.monthName} recap is ready
+					</a>
 					<form
 						method="POST"
 						action="?/dismissRecap{data.keep ?? ''}"
@@ -157,8 +158,9 @@
 						<button
 							type="submit"
 							class="rounded-xl px-2 py-1 font-bold underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-							>Dismiss</button
 						>
+							Dismiss
+						</button>
 					</form>
 				</div>
 			{/if}
@@ -188,8 +190,9 @@
 												: resolve('/(app)/card')}
 									data-sveltekit-preload-data={nudge.to.kind === 'next' ? 'off' : undefined}
 									class="block py-1 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-									>{nudge.text}</a
 								>
+									{nudge.text}
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							</li>
 						{/each}
@@ -221,11 +224,12 @@
 						<details aria-label="Done" class="mt-2">
 							<summary
 								class="group flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden {heading}"
-								><Icon
+							>
+								<Icon
 									name="caret-right"
 									class="group-open:rotate-90 motion-safe:transition-transform"
-								/>Done ({sections.done.length})</summary
-							>
+								/>Done ({sections.done.length})
+							</summary>
 							<ul class={list}>
 								{#each sections.done as row (row.squareId)}
 									<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
@@ -257,8 +261,9 @@
 					<a
 						href={resolve('/(app)/card')}
 						class="inline-flex min-h-11 items-center font-bold text-forest underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-						>See your {data.monthName} card</a
 					>
+						See your {data.monthName} card
+					</a>
 				</div>
 			{/if}
 			{#if data.buildCard}

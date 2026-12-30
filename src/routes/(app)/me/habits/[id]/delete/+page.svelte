@@ -32,14 +32,16 @@
 			<button
 				type="submit"
 				class="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-terracotta bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>Delete forever</button
 			>
+				Delete forever
+			</button>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?archived=1 query -->
 			<a
 				href={`${resolve('/(app)/me/habits')}?archived=1`}
 				class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>Cancel</a
 			>
+				Cancel
+			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</form>
 	</div>

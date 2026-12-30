@@ -1,6 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
-import type { SheetData } from '#lib/game/types.ts';
+import type { FriendDay, SheetData } from '#lib/game/types.ts';
 import type { Auth } from '#lib/server/auth/create-auth.ts';
 
 type AuthSession = Auth['$Infer']['Session'];
@@ -21,6 +21,8 @@ declare global {
 		interface PageState {
 			/** A habit sheet shown over the card (shallow routing to /card/squares/[id]). */
 			sheet?: SheetData;
+			/** A friend's day shown over Today (shallow routing to /today/friends/[userId]). */
+			friend?: FriendDay;
 		}
 		// interface Platform {}
 	}

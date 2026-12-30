@@ -45,8 +45,8 @@
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Who can see your data</h2>
 	<p class="mt-2">
-		People who share a group with you can see your profile photo, card and highlights, except habits
-		you mark private. We never sell your data.
+		People who share a group with you can see your profile photo, card, check-ins and highlights,
+		except habits you mark private. We never sell your data.
 	</p>
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Deleting your data</h2>

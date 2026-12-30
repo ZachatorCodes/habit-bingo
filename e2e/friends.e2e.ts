@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
 	buildAndStartCard,
 	createClimbers,
+	expectNoHorizontalScroll,
 	joinFrom,
 	newMember,
 	newMemberWithHabits,
@@ -102,5 +103,202 @@ test("reacting to a post that has gone says so on the friend's page", async ({ p
 	await expect(b.page.getByRole('alert')).toHaveText('That post is no longer there.');
 	await expect(b.page.getByRole('alert')).toBeFocused();
 	await expect(logged(b.page)).toHaveCount(0);
+	await b.page.context().close();
+});
+
+const friends = (page: Page) => page.getByRole('region', { name: 'Friends today' });
+
+async function onToday(page: Page) {
+	await page.goto('/today');
+	await waitForHydration(page);
+}
+
+test('Today shows who logged, after your own habits', async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser);
+	await onToday(page);
+	// B has not logged: just a name. The row sits between what is due and the folded lists.
+	await expect(
+		friends(page).getByRole('link', { name: b.member.username, exact: true })
+	).toBeVisible();
+	const top = async (name: string) =>
+		(await page.getByRole('heading', { name, exact: false }).first().boundingBox())!.y;
+	expect(await top('Do today')).toBeLessThan(await top('Friends today'));
+	expect(await top('Friends today')).toBeLessThan(await top('More you can do'));
+
+	// B has no card yet, and sees A's check.
+	await onToday(b.page);
+	const face = friends(b.page).getByRole('link', { name: `${a.username}, logged today` });
+	await expect(face).toBeVisible();
+	await undoGoal(page);
+	await onToday(b.page);
+	await expect(friends(b.page).getByRole('link', { name: a.username, exact: true })).toBeVisible();
+	await b.page.context().close();
+});
+
+test('no friends, or an earlier day: no row', async ({ page, browser }) => {
+	const { b } = await setup(page, browser);
+	// The card started today, so look from the next day.
+	await setClock(page, '2026-10-21T12:00:00Z');
+	await onToday(page);
+	await expect(friends(page)).toBeVisible();
+	await page.getByRole('link', { name: /Yesterday/ }).click();
+	await expect(page).toHaveURL(/day=2026-10-20/);
+	await expect(friends(page)).toHaveCount(0);
+
+	const alone = await (await browser.newContext()).newPage();
+	await newMember(alone);
+	await onToday(alone);
+	await expect(alone.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(friends(alone)).toHaveCount(0);
+	await alone.context().close();
+	await b.page.context().close();
+});
+
+test("a face opens the friend's day over Today, by keyboard too", async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser);
+	await onToday(b.page);
+	const face = friends(b.page).getByRole('link', { name: `${a.username}, logged today` });
+	const popUp = b.page.getByRole('dialog', { name: a.username });
+	await face.focus();
+	await b.page.keyboard.press('Enter');
+	await expect(popUp).toBeVisible();
+	await expect(b.page).toHaveURL(/\/today$/);
+
+	const mark = logged(b.page).locator('summary');
+	await mark.focus();
+	await b.page.keyboard.press('Enter');
+	await logged(b.page).getByRole('button', { name: 'React with heart, 0' }).focus();
+	await b.page.keyboard.press('Enter');
+	await expect(mark).toHaveAccessibleName('1 reaction, you reacted');
+	await expect(mark).toBeFocused();
+	await expect(popUp).toBeVisible();
+	await b.page.keyboard.press('Escape');
+	await expect(popUp).toBeHidden();
+	await expect(face).toBeFocused();
+
+	await face.click();
+	await expect(mark).toHaveAccessibleName('1 reaction, you reacted');
+	await b.page.goBack();
+	await expect(popUp).toBeHidden();
+	await expect(b.page).toHaveURL(/\/today$/);
+	await b.page.context().close();
+});
+
+test('the pop-up says when a post has gone, and closes when the friend has', async ({
+	page,
+	browser
+}) => {
+	const { a, groupPath, b } = await setup(page, browser);
+	await onToday(b.page);
+	await friends(b.page)
+		.getByRole('link', { name: `${a.username}, logged today` })
+		.click();
+	const popUp = b.page.getByRole('dialog', { name: a.username });
+	await expect(popUp).toBeVisible();
+	await undoGoal(page);
+	const react = async (item: ReturnType<typeof logged>) => {
+		await item.locator('summary').click();
+		await item.getByRole('button', { name: 'React with fire, 0' }).click();
+	};
+	await react(logged(b.page));
+	await expect(popUp.getByRole('alert')).toHaveText('That post is no longer there.');
+	await expect(logged(b.page)).toHaveCount(0);
+
+	// A leaves the only shared group: nothing of theirs stays on screen.
+	await page.goto(`${groupPath}?tab=members`);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Leave group' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Leave group' }).click();
+	await expect(page).toHaveURL(/\/groups$/);
+	await react(popUp.getByRole('listitem').first());
+	await expect(popUp).toBeHidden();
+	await expect(b.page).toHaveURL(/\/today$/);
+	await expect(friends(b.page)).toHaveCount(0);
+	await b.page.context().close();
+});
+
+test('closing the pop-up before a reaction is saved leaves Today as it is', async ({
+	page,
+	browser
+}) => {
+	const { a, b } = await setup(page, browser);
+	await onToday(b.page);
+	const errors: Error[] = [];
+	b.page.on('pageerror', (error) => errors.push(error));
+	let release = () => {};
+	const held = new Promise<void>((done) => (release = done));
+	await b.page.route(/\?\/react/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	const face = friends(b.page).getByRole('link', { name: `${a.username}, logged today` });
+	await face.click();
+	await logged(b.page).locator('summary').click();
+	await logged(b.page).getByRole('button', { name: 'React with fire, 0' }).click();
+	await b.page.keyboard.press('Escape');
+	await expect(b.page.getByRole('dialog')).toHaveCount(0);
+	const saved = b.page.waitForResponse(/\?\/react/);
+	release();
+	await saved;
+	await expect(face).toBeFocused();
+	await expect(b.page.getByRole('dialog')).toHaveCount(0);
+	await face.click();
+	await expect(logged(b.page).locator('summary')).toHaveAccessibleName('1 reaction, you reacted');
+	expect(errors).toEqual([]);
+	await b.page.context().close();
+});
+
+test('two quick reactions keep one', async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser);
+	await onToday(b.page);
+	await friends(b.page)
+		.getByRole('link', { name: `${a.username}, logged today` })
+		.click();
+	for (const icon of ['fire', 'star']) {
+		await logged(b.page).locator('summary').click();
+		await logged(b.page)
+			.getByRole('button', { name: new RegExp(`^React with ${icon}`) })
+			.click();
+	}
+	const mark = logged(b.page).locator('summary');
+	await expect(mark).toHaveAccessibleName('1 reaction, you reacted');
+	await expect(mark.locator('[data-reaction="star"]')).toBeVisible();
+	await b.page.context().close();
+});
+
+test("without JavaScript a face opens the friend's page", async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser, false);
+	await b.page.goto('/today');
+	await friends(b.page)
+		.getByRole('link', { name: `${a.username}, logged today` })
+		.click();
+	await expect(b.page).toHaveURL(/\/today\/friends\//);
+	await expect(b.page.getByRole('heading', { level: 1, name: a.username })).toBeVisible();
+	await b.page.context().close();
+});
+
+test('many friends and long names fit a small phone', async ({ page, browser }) => {
+	const { a, b } = await setup(page, browser);
+	await b.page.setViewportSize({ width: 360, height: 740 });
+	await onToday(b.page);
+	// Signing up 23 people takes minutes, so the row's own item is repeated in the page.
+	await friends(b.page)
+		.locator('li')
+		.evaluate((li, name) => {
+			for (let i = 0; i < 22; i++) {
+				const copy = li.cloneNode(true) as HTMLElement;
+				copy.innerHTML = copy.innerHTML.replaceAll(name, 'w'.repeat(30));
+				li.after(copy);
+			}
+		}, a.username);
+	const faces = friends(b.page).getByRole('link');
+	await expect(faces).toHaveCount(23);
+	for (const box of await faces.evaluateAll((els) =>
+		els.map((e) => e.getBoundingClientRect().toJSON())
+	)) {
+		expect(box.width).toBeGreaterThanOrEqual(44);
+		expect(box.height).toBeGreaterThanOrEqual(44);
+	}
+	await expectNoHorizontalScroll(b.page);
 	await b.page.context().close();
 });

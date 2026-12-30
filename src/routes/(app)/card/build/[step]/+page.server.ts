@@ -3,20 +3,26 @@ import { seatHabits } from '#lib/game/card-board.ts';
 import { canOpen, complete, firstOpenStep, stepsFor } from '#lib/game/card-draft.ts';
 import { CARD_SIZES, isCardSize } from '#lib/game/card-layout.ts';
 import { monthName } from '#lib/game/calendar.ts';
-import { builderContext, discard } from '#lib/server/card-builder.ts';
+import { builderContext, copySource, discard } from '#lib/server/card-builder.ts';
 import { saveDraft } from '#lib/server/card-drafts.ts';
 import { DEFAULT_HABIT_INPUT, readHabitForm } from '#lib/server/habit-form.ts';
 import { createHabit, listHabits } from '#lib/server/habits.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, cookies, params, url }) => {
-	const { person, db, month, draft, to, forNext } = await builderContext(locals, cookies, url);
+	const context = await builderContext(locals, cookies, url);
+	const { person, db, month, saved, draft, to, forNext } = context;
 	// These were steps of their own before M16; they live on the board now.
 	if (params.step === 'targets' || params.step === 'rewards') redirect(303, to('board'));
 	const step = (['size', 'habits'] as const).find((name) => name === params.step);
 	if (!step) error(404, 'Not found');
+	const source = await copySource(context);
+	// Nothing started yet, but there is a card to copy: begin there.
+	if (source && !saved) redirect(303, to());
 	if (!canOpen(draft, step)) redirect(303, to(firstOpenStep(draft)));
 	return {
+		/** The month "Copy October instead" goes back to. */
+		copyFrom: source && monthName(source),
 		step,
 		steps: stepsFor(draft),
 		draft,

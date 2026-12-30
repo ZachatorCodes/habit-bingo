@@ -1,7 +1,7 @@
 // Monthly cards: a snapshot of nine or twenty-four habits, laid out on a board. Every query is
 // scoped to the signed-in user.
 import type { Rewards } from '#lib/game/types.ts';
-import { and, asc, eq, inArray, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, like, lt, or, sql, type SQL } from 'drizzle-orm';
 import { monthName, monthOf, nextMonth } from '#lib/game/calendar.ts';
 import type { CardSize } from '#lib/game/card-layout.ts';
 import type { CategoryId } from '#lib/game/categories.ts';
@@ -108,6 +108,17 @@ function toCard(row: typeof card.$inferSelect, squares: (typeof cardSquare.$infe
 
 export async function getCard(db: Db, userId: string, month: string): Promise<Card | null> {
 	return loadCard(db, and(eq(card.userId, userId), eq(card.month, month)));
+}
+
+/** The person's most recent card from before `month`, however long ago. */
+export async function lastCardBefore(db: Db, userId: string, month: string): Promise<Card | null> {
+	const [last] = await db
+		.select({ id: card.id })
+		.from(card)
+		.where(and(eq(card.userId, userId), lt(card.month, month)))
+		.orderBy(desc(card.month))
+		.limit(1);
+	return last ? getCardById(db, userId, last.id) : null;
 }
 
 /** One of the person's cards by id; null for an id that is not theirs. */

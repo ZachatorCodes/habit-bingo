@@ -6,6 +6,27 @@ import type { Card } from '#lib/server/cards.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { cardDraft } from '#lib/server/db/schema.ts';
 
+/** `getDraft`, or null when nothing is saved for the month. */
+export async function findDraft(
+	db: Db,
+	userId: string,
+	month: string,
+	currentMonth = month
+): Promise<CardDraft | null> {
+	await db
+		.delete(cardDraft)
+		.where(and(eq(cardDraft.userId, userId), lt(cardDraft.month, currentMonth)));
+	const [row] = await db
+		.select()
+		.from(cardDraft)
+		.where(and(eq(cardDraft.userId, userId), eq(cardDraft.month, month)));
+	if (!row) return null;
+	const parsed = parseDraft(row.data);
+	if (parsed && parsed.month === month) return parsed;
+	await discardDraft(db, userId, month);
+	return null;
+}
+
 /**
  * The draft for `month`. Drafts for months before `currentMonth` (the person's own month; the
  * target month unless building next month's card) are forgotten.
@@ -16,18 +37,7 @@ export async function getDraft(
 	month: string,
 	currentMonth = month
 ): Promise<CardDraft> {
-	await db
-		.delete(cardDraft)
-		.where(and(eq(cardDraft.userId, userId), lt(cardDraft.month, currentMonth)));
-	const [row] = await db
-		.select()
-		.from(cardDraft)
-		.where(and(eq(cardDraft.userId, userId), eq(cardDraft.month, month)));
-	if (!row) return emptyDraft(month);
-	const parsed = parseDraft(row.data);
-	if (parsed && parsed.month === month) return parsed;
-	await discardDraft(db, userId, month);
-	return emptyDraft(month);
+	return (await findDraft(db, userId, month, currentMonth)) ?? emptyDraft(month);
 }
 
 export async function saveDraft(db: Db, userId: string, draft: CardDraft): Promise<void> {

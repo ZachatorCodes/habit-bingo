@@ -187,9 +187,11 @@
 			</div>
 		{/if}
 
-		{#if data.draft.completed.length > 0}
+		{#if data.copyFrom || data.draft.completed.length > 0}
 			<form method="POST" action={`?/discard${data.keep}`} use:enhance>
-				<Button type="submit" variant="secondary">Start over</Button>
+				<Button type="submit" variant="secondary">
+					{data.copyFrom ? `Copy ${data.copyFrom} instead` : 'Start over'}
+				</Button>
 			</form>
 		{/if}
 	</div>

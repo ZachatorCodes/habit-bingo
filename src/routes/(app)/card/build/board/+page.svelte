@@ -158,6 +158,9 @@
 					Tap a square to change it, or two squares to swap them. You can change everything for 48
 					hours after you start.
 				</p>
+				{#if data.copiedFrom}
+					<p class="mt-1 font-bold">Copied from {data.copiedFrom}.</p>
+				{/if}
 				{#if data.daysLeft !== null}
 					<p class="mt-1 font-bold">
 						Monthly targets are shortened for the {data.daysLeft}
@@ -239,11 +242,34 @@
 				</div>
 			</form>
 
-			<form method="POST" action={`?/discard${data.keep}`} use:enhance>
-				<Button type="submit" variant="secondary">
-					{data.editing ? 'Cancel editing' : 'Start over'}
-				</Button>
-			</form>
+			{#if data.copiedFrom}
+				<!-- A <details> asks first, so it works without JavaScript too. -->
+				<details>
+					<summary
+						class="group flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-xl font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden"
+					>
+						<Icon
+							name="caret-right"
+							class="group-open:rotate-90 motion-safe:transition-transform"
+						/>
+						Start fresh
+					</summary>
+					<form method="POST" action={`?/fresh${data.keep}`} use:enhance class="mt-3">
+						<p class="mb-3 text-muted">This clears the board. Your rewards stay.</p>
+						<Button type="submit" variant="secondary">Clear and start fresh</Button>
+					</form>
+				</details>
+			{:else}
+				<form method="POST" action={`?/discard${data.keep}`} use:enhance>
+					<Button type="submit" variant="secondary">
+						{data.editing
+							? 'Cancel editing'
+							: data.copyFrom
+								? `Copy ${data.copyFrom} instead`
+								: 'Start over'}
+					</Button>
+				</form>
+			{/if}
 		</div>
 	</div>
 </div>

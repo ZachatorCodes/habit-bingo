@@ -1,5 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { placeHabit, shuffleBoard, squareAt, swapSquares } from '#lib/game/card-board.ts';
+import {
+	placeHabit,
+	shuffleBoard,
+	startFresh,
+	squareAt,
+	swapSquares
+} from '#lib/game/card-board.ts';
 import {
 	boardSquares,
 	readTarget,
@@ -12,11 +18,12 @@ import { daysLeftInMonth, monthName } from '#lib/game/calendar.ts';
 import { surpriseHabit } from '#lib/game/random-habits.ts';
 import {
 	builderContext,
+	copySource,
 	discard,
 	openBoard,
 	type BuilderContext
 } from '#lib/server/card-builder.ts';
-import { changeDraft, discardDraft } from '#lib/server/card-drafts.ts';
+import { changeDraft, discardDraft, saveDraft } from '#lib/server/card-drafts.ts';
 import { validateRewards } from '#lib/server/card-plan.ts';
 import { startCard, updateCard } from '#lib/server/cards.ts';
 import { getCheckIns } from '#lib/server/check-ins.ts';
@@ -63,9 +70,10 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const { db, person, month, forNext } = context;
 	const { draft, size, habits, kept, startDate, gaps } = await openBoard(context);
 	const editing = draft.cardId !== null;
-	const [logged, starters] = await Promise.all([
+	const [logged, starters, source] = await Promise.all([
 		loggedCounts(context),
-		unusedStarters(db, person.id)
+		unusedStarters(db, person.id),
+		copySource(context)
 	]);
 	const squares = boardSquares(draft, habits, kept, startDate);
 	const onBoard = new Set(draft.habitIds);
@@ -77,6 +85,10 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		/** Added to form actions, so they stay on next month's card. */
 		keep: forNext ? '&for=next' : '',
 		editing,
+		/** Set when the board began as a copy: the month it came from. */
+		copiedFrom: draft.copiedFrom && monthName(draft.copiedFrom),
+		/** The month "Copy October instead" goes back to. */
+		copyFrom: source && monthName(source),
 		steps: stepsFor(draft),
 		size,
 		sixtyThreshold: CARD_SIZES[size].sixtyThreshold,
@@ -217,6 +229,13 @@ export const actions: Actions = {
 				shuffled: true
 			}
 		);
+	},
+
+	fresh: async ({ locals, cookies, url }) => {
+		const { db, person, draft, to } = await builderContext(locals, cookies, url);
+		if (draft.cardId) redirect(303, to('board'));
+		await saveDraft(db, person.id, startFresh(draft));
+		redirect(303, to('size'));
 	},
 
 	start: async ({ locals, cookies, url, request }) => {

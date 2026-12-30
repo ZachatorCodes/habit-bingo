@@ -3,6 +3,7 @@ import { redirect, type Cookies } from '@sveltejs/kit';
 import { gaps, seatHabits, withoutMissing } from '#lib/game/card-board.ts';
 import {
 	canOpen,
+	emptyDraft,
 	firstOpenStep,
 	keptSquares,
 	startDateOf,
@@ -13,8 +14,8 @@ import { CARD_SIZES } from '#lib/game/card-layout.ts';
 import { nextMonth } from '#lib/game/calendar.ts';
 import { canBuildNextMonth } from '#lib/game/next-month.ts';
 import { requireUser } from '#lib/server/auth/guards.ts';
-import { changeDraft, discardDraft, getDraft } from '#lib/server/card-drafts.ts';
-import { currentMonth, editBlocked, getCard } from '#lib/server/cards.ts';
+import { changeDraft, discardDraft, findDraft } from '#lib/server/card-drafts.ts';
+import { currentMonth, editBlocked, getCard, lastCardBefore } from '#lib/server/cards.ts';
 import { localDate } from '#lib/server/clock.ts';
 import { listHabits } from '#lib/server/habits.ts';
 import { personOf, requestClock, requireDb } from '#lib/server/request.ts';
@@ -34,10 +35,11 @@ export async function builderContext(locals: App.Locals, cookies: Cookies, url: 
 	if (forNext && !canBuildNextMonth(localDate(now, person.timezone))) redirect(303, '/card');
 	const month = forNext ? nextMonth(current) : current;
 	const to = (step?: Step) => `/card/build${step ? `/${step}` : ''}${forNext ? '?for=next' : ''}`;
-	const [card, draft] = await Promise.all([
+	const [card, saved] = await Promise.all([
 		getCard(db, person.id, month),
-		getDraft(db, person.id, month, current)
+		findDraft(db, person.id, month, current)
 	]);
+	const draft = saved ?? emptyDraft(month);
 	// An edit draft outlives its window: drop it rather than let people redo steps that cannot save.
 	if (editBlocked(draft.cardId, card, now)) {
 		await discardDraft(db, person.id, draft.month);
@@ -45,7 +47,7 @@ export async function builderContext(locals: App.Locals, cookies: Cookies, url: 
 	}
 	// A card for this month can only be changed through a draft that is editing it.
 	if (card && draft.cardId !== card.id) redirect(303, '/card');
-	return { person, db, month, card, draft, now, forNext, to };
+	return { person, db, month, card, saved, draft, now, forNext, to };
 }
 
 export type BuilderContext = Awaited<ReturnType<typeof builderContext>>;
@@ -55,7 +57,18 @@ export type BuilderContext = Awaited<ReturnType<typeof builderContext>>;
  * those already on the card being edited, which stay as they are even when archived since. A habit
  * that can no longer be used leaves its square empty.
  */
-export async function openBoard({ person, db, month, card, draft, now, to }: BuilderContext) {
+export async function openBoard({
+	person,
+	db,
+	month,
+	card,
+	saved: stored,
+	draft,
+	now,
+	to
+}: BuilderContext) {
+	// Without a draft, /card/build decides where to begin: a copy of the last card, or Size.
+	if (!stored) redirect(303, to());
 	if (!canOpen(draft, 'board')) redirect(303, to(firstOpenStep(draft)));
 	const kept = keptSquares(card);
 	const library = await listHabits(db, person.id);
@@ -80,7 +93,12 @@ export async function openBoard({ person, db, month, card, draft, now, to }: Bui
 	};
 }
 
-/** Forgets the draft: "Cancel editing" and "Start over". */
+/** The month a copy would come from, when this card is new and there is an earlier one. */
+export async function copySource({ db, person, month, card }: BuilderContext) {
+	return card ? null : ((await lastCardBefore(db, person.id, month))?.month ?? null);
+}
+
+/** Forgets the draft: "Cancel editing", "Start over" and "Copy October instead". */
 export async function discard({ person, db, draft, to }: BuilderContext): Promise<never> {
 	await discardDraft(db, person.id, draft.month);
 	redirect(303, draft.cardId ? '/card' : to());

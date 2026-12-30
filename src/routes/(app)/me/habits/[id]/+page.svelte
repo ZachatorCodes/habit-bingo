@@ -27,8 +27,9 @@
 				<button
 					type="submit"
 					class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
-					><Icon name="archive" /> Archive</button
 				>
+					<Icon name="archive" /> Archive
+				</button>
 			</form>
 		</section>
 	{/snippet}

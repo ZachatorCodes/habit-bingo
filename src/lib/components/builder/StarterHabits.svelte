@@ -56,13 +56,13 @@
 								<span class="block text-sm text-muted">{describeRule(starter.rule)}</span>
 							</span>
 							{#if added}
-								<span class="inline-flex items-center gap-1 text-sm font-bold text-forest"
-									><Icon name="check-circle" /> Added</span
-								>
+								<span class="inline-flex items-center gap-1 text-sm font-bold text-forest">
+									<Icon name="check-circle" /> Added
+								</span>
 							{:else}
-								<span class="rounded-full bg-forest px-3 py-1 text-sm font-bold text-white"
-									>+ Add</span
-								>
+								<span class="rounded-full bg-forest px-3 py-1 text-sm font-bold text-white">
+									+ Add
+								</span>
 							{/if}
 						</button>
 					</form>

@@ -54,8 +54,10 @@
 		{#if data.member}
 			<Button
 				href={resolve('/(app)/groups/[id]', { id: data.group.id })}
-				class="w-full wrap-anywhere">Open {data.group.name}</Button
+				class="w-full wrap-anywhere"
 			>
+				Open {data.group.name}
+			</Button>
 		{:else}
 			{#if form?.message}
 				<Notice tone="error">{form.message}</Notice>
@@ -124,8 +126,10 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() cannot carry the ?next= query -->
 			<a
 				class="font-bold underline"
-				href={`/signin?next=${encodeURIComponent(`/join/${params.code}`)}`}>Sign in</a
+				href={`/signin?next=${encodeURIComponent(`/join/${params.code}`)}`}
 			>
+				Sign in
+			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</p>
 	{/snippet}

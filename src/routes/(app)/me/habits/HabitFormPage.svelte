@@ -30,8 +30,9 @@
 		<a
 			href={resolve('/(app)/me/habits')}
 			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
-			><Icon name="arrow-left" /> Habit library</a
 		>
+			<Icon name="arrow-left" /> Habit library
+		</a>
 
 		{#if errors.form}
 			<p role="alert" class="rounded-row bg-risk-tile px-4 py-3 font-bold">

@@ -204,10 +204,11 @@
 			bind:checked={isPrivate}
 			class="mt-0.5 size-6 accent-forest"
 		/>
-		<span class="min-w-0 flex-1"
-			>Private: friends see <span class="inline-flex align-[-0.125em]"><Icon name="lock" /></span
-			><span class="sr-only"> a lock</span> instead of the name</span
-		>
+		<span class="min-w-0 flex-1">
+			Private: friends see <span class="inline-flex align-[-0.125em]">
+				<Icon name="lock" />
+			</span><span class="sr-only"> a lock</span> instead of the name
+		</span>
 	</label>
 
 	<section aria-label="Preview" class="flex items-center gap-4 rounded-row bg-page p-4">
@@ -224,7 +225,8 @@
 		<a
 			href={resolve('/(app)/me/habits')}
 			class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
-			>Cancel</a
 		>
+			Cancel
+		</a>
 	</div>
 </div>

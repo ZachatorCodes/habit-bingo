@@ -29,8 +29,9 @@
 		<span
 			aria-hidden="true"
 			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
-			><Icon name={data.member.avatarIcon} /></span
 		>
+			<Icon name={data.member.avatarIcon} />
+		</span>
 	{/snippet}
 </Hero>
 
@@ -39,8 +40,9 @@
 		<a
 			href={resolve('/(app)/groups/[id]', { id: data.groupId })}
 			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
-			><Icon name="arrow-left" /> Group</a
 		>
+			<Icon name="arrow-left" /> Group
+		</a>
 
 		{#if data.card}
 			<div class="lg:max-w-[640px]">

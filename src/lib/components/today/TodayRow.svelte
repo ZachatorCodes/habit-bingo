@@ -118,8 +118,9 @@
 				{href}
 				onclick={(event) => onopen?.(event, href)}
 				class="focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>{row.name}</a
 			>
+				{row.name}
+			</a>
 		</p>
 		<p class="text-xs font-semibold text-muted">{view.text}</p>
 	</div>
@@ -132,13 +133,13 @@
 			<input type="hidden" name="squareId" value={row.squareId} />
 			<input type="hidden" name="date" value={day} />
 			{#if ref}
-				<button type="submit" data-primary aria-label="Undo one {row.name}" class={[button, cls]}
-					>{@render icon()}</button
-				>
+				<button type="submit" data-primary aria-label="Undo one {row.name}" class={[button, cls]}>
+					{@render icon()}
+				</button>
 			{:else}
-				<button type="submit" aria-label="Undo one {row.name}" class={[button, cls]}
-					>{@render icon()}</button
-				>
+				<button type="submit" aria-label="Undo one {row.name}" class={[button, cls]}>
+					{@render icon()}
+				</button>
 			{/if}
 		</form>
 	{/snippet}
@@ -160,8 +161,9 @@
 				aria-busy={busy}
 				aria-disabled={busy}
 				class={[button, 'bg-terracotta text-white', busy && 'opacity-70 motion-safe:scale-95']}
-				><Plus weight="bold" aria-hidden="true" /></button
 			>
+				<Plus weight="bold" aria-hidden="true" />
+			</button>
 		</form>
 	{/if}
 </li>

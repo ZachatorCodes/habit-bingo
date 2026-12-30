@@ -36,8 +36,10 @@
 		type="button"
 		aria-label={ariaLabel}
 		onclick={() => dialog?.showModal()}
-		class={buttonClass}>{label}</button
+		class={buttonClass}
 	>
+		{label}
+	</button>
 	<dialog
 		bind:this={dialog}
 		aria-labelledby={dialogTitle}
@@ -51,13 +53,15 @@
 				type="button"
 				onclick={() => dialog?.close()}
 				class="min-h-11 rounded-xl px-3 py-1.5 font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>Cancel</button
 			>
+				Cancel
+			</button>
 			<button
 				type="submit"
 				class="min-h-11 rounded-full border border-terracotta bg-risk-tile px-4 py-1.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>{confirm}</button
 			>
+				{confirm}
+			</button>
 		</form>
 	</dialog>
 {:else}

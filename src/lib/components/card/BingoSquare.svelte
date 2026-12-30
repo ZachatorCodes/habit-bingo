@@ -79,9 +79,9 @@
 	]}
 >
 	{#if sq === 'free'}
-		<span aria-hidden="true" class={[large && !compact ? 'text-lg' : 'text-sm', 'font-extrabold']}
-			>Free</span
-		>
+		<span aria-hidden="true" class={[large && !compact ? 'text-lg' : 'text-sm', 'font-extrabold']}>
+			Free
+		</span>
 	{:else}
 		{#if sq === 'buildNext'}
 			<ProgressRing icon="rocket" variant="open" size={ring} />
@@ -96,8 +96,10 @@
 					'line-clamp-2 w-full font-extrabold',
 					compact ? 'text-xs leading-[1.1] wrap-anywhere' : 'text-xs leading-tight break-words',
 					sq === 'lost' && 'line-through'
-				]}>{sq === 'buildNext' ? 'Next month' : label}</span
+				]}
 			>
+				{sq === 'buildNext' ? 'Next month' : label}
+			</span>
 		{/if}
 	{/if}
 </div>

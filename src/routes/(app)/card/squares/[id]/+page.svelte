@@ -20,7 +20,8 @@
 	<a
 		href={resolve('/(app)/card')}
 		class="self-start font-bold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-		>Back to card</a
 	>
+		Back to card
+	</a>
 	<HabitSheet data={data.sheet} titled />
 </section>

@@ -31,8 +31,10 @@
 		<a
 			href={`${back}?tab=members`}
 			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
-			><Icon name="arrow-left" /> {data.group.name}</a
 		>
+			<Icon name="arrow-left" />
+			{data.group.name}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 		<form

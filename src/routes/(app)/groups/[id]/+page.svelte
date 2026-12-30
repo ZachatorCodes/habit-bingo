@@ -31,11 +31,12 @@
 	<span
 		aria-hidden="true"
 		class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
-		><Icon name={icon} /></span
 	>
-	<span class="min-w-0 flex-1 truncate font-bold"
-		>@{username}{#if you}<span class="sr-only"> (you)</span>{/if}</span
-	>
+		<Icon name={icon} />
+	</span>
+	<span class="min-w-0 flex-1 truncate font-bold">
+		@{username}{#if you}<span class="sr-only"> (you)</span>{/if}
+	</span>
 {/snippet}
 
 <Hero
@@ -46,8 +47,9 @@
 		<span
 			aria-hidden="true"
 			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
-			><Icon name={data.group.icon} /></span
 		>
+			<Icon name={data.group.icon} />
+		</span>
 	{/snippet}
 </Hero>
 
@@ -56,8 +58,9 @@
 		<a
 			href={resolve('/(app)/groups')}
 			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
-			><Icon name="arrow-left" /> Groups</a
 		>
+			<Icon name="arrow-left" /> Groups
+		</a>
 		{#if data.updated}
 			<Notice tone="success">Group updated.</Notice>
 		{/if}
@@ -67,18 +70,24 @@
 			<a
 				href={page}
 				aria-current={data.tab === 'feed' ? 'page' : undefined}
-				class={tabClass(data.tab === 'feed')}>Feed</a
+				class={tabClass(data.tab === 'feed')}
 			>
+				Feed
+			</a>
 			<a
 				href={`${page}?tab=leaderboard`}
 				aria-current={data.tab === 'leaderboard' ? 'page' : undefined}
-				class={tabClass(data.tab === 'leaderboard')}>Leaderboard</a
+				class={tabClass(data.tab === 'leaderboard')}
 			>
+				Leaderboard
+			</a>
 			<a
 				href={`${page}?tab=members`}
 				aria-current={data.tab === 'members' ? 'page' : undefined}
-				class={tabClass(data.tab === 'members')}>Members</a
+				class={tabClass(data.tab === 'members')}
 			>
+				Members
+			</a>
 		</nav>
 
 		<div class="flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_360px] lg:items-start lg:gap-8">
@@ -98,8 +107,10 @@
 				{#if data.feed.olderCursor}
 					<a
 						href={`${page}?before=${encodeURIComponent(data.feed.olderCursor)}`}
-						class="{linkClass} self-start rounded-full border border-line bg-surface">Show older</a
+						class="{linkClass} self-start rounded-full border border-line bg-surface"
 					>
+						Show older
+					</a>
 				{/if}
 			</section>
 			<div class="contents lg:flex lg:flex-col lg:gap-8">
@@ -128,9 +139,10 @@
 									{#if row.percent === null}
 										<span class="text-sm text-muted">No card yet</span>
 									{:else}
-										<span class="text-sm font-bold tabular-nums"
-											>{row.percent}% · {row.lines} {row.lines === 1 ? 'line' : 'lines'}</span
-										>
+										<span class="text-sm font-bold tabular-nums">
+											{row.percent}% · {row.lines}
+											{row.lines === 1 ? 'line' : 'lines'}
+										</span>
 									{/if}
 								</a>
 							</li>
@@ -149,8 +161,9 @@
 								{#if member.role === 'owner'}
 									<span
 										class="rounded-full bg-earned-tile px-2 py-0.5 text-xs font-bold text-forest"
-										>Owner</span
 									>
+										Owner
+									</span>
 								{:else if data.isOwner}
 									<ConfirmAction
 										action="?/remove"
@@ -187,8 +200,9 @@
 			<a
 				href={resolve('/(app)/groups/[id]/edit', { id: data.group.id })}
 				class="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3 py-1.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-				>Edit group</a
 			>
+				Edit group
+			</a>
 			<ConfirmAction
 				action="?/reset"
 				label="Reset link"

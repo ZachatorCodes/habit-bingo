@@ -51,8 +51,8 @@
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Contact</h2>
 	<p class="mt-2">
-		Questions? Email <a class="underline" href="mailto:zachatorcodes@gmail.com"
-			>zachatorcodes@gmail.com</a
-		>.
+		Questions? Email <a class="underline" href="mailto:zachatorcodes@gmail.com">
+			zachatorcodes@gmail.com
+		</a>.
 	</p>
 </article>

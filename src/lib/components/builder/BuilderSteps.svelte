@@ -39,13 +39,14 @@
 				<a
 					href={resolve('/(app)/card/build/[step]', { step }) + (forNext ? '?for=next' : '')}
 					class="truncate underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-surface"
-					>{LABELS[step]}</a
 				>
+					{LABELS[step]}
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{:else}
-				<span class={['truncate', step === current ? 'font-extrabold' : 'opacity-80']}
-					>{LABELS[step]}</span
-				>
+				<span class={['truncate', step === current ? 'font-extrabold' : 'opacity-80']}>
+					{LABELS[step]}
+				</span>
 			{/if}
 			{#if step === current}
 				<span class="sr-only">Step {position} of {steps.length}</span>

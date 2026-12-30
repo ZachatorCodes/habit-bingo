@@ -64,16 +64,17 @@
 			<span
 				aria-hidden="true"
 				class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
-				><Icon name={item.author.avatarIcon} /></span
 			>
-			<span class="min-w-0 flex-1"
-				><span class="font-bold">@{name}</span>
-				{text}</span
-			>
+				<Icon name={item.author.avatarIcon} />
+			</span>
+			<span class="min-w-0 flex-1">
+				<span class="font-bold">@{name}</span>
+				{text}
+			</span>
 		</a>
-		<time datetime={new Date(item.createdAt).toISOString()} class="shrink-0 text-sm text-muted"
-			>{ago}</time
-		>
+		<time datetime={new Date(item.createdAt).toISOString()} class="shrink-0 text-sm text-muted">
+			{ago}
+		</time>
 	</div>
 	<div class="flex flex-wrap gap-1">
 		{#each REACTIONS as icon (icon)}
@@ -99,8 +100,9 @@
 						? 'border-forest bg-earned-tile text-forest ring-2 ring-forest'
 						: 'border-line bg-surface text-muted'}"
 				>
-					<Icon name={icon} />{#if n > 0}<span class="text-sm font-bold tabular-nums">{n}</span
-						>{/if}
+					<Icon name={icon} />{#if n > 0}<span class="text-sm font-bold tabular-nums">
+							{n}
+						</span>{/if}
 				</button>
 			</form>
 		{/each}

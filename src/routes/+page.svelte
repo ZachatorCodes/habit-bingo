@@ -58,9 +58,9 @@
 		</p>
 		<div class="mt-8 flex flex-col items-center gap-3 md:items-start">
 			<!-- The default ink focus ring is too faint on forest. -->
-			<Button href={resolve('/signin')} variant="secondary" class="focus-visible:outline-surface!"
-				>Sign in</Button
-			>
+			<Button href={resolve('/signin')} variant="secondary" class="focus-visible:outline-surface!">
+				Sign in
+			</Button>
 			<p class="text-surface">Invite-only beta.</p>
 		</div>
 	</div>

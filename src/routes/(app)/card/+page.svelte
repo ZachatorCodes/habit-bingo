@@ -132,9 +132,9 @@
 			<Notice tone="success">Card started!</Notice>
 		{/if}
 		{#if planned}
-			<Notice tone="success"
-				>{data.nextMonthName} card saved. It starts {data.nextMonthName} 1.</Notice
-			>
+			<Notice tone="success">
+				{data.nextMonthName} card saved. It starts {data.nextMonthName} 1.
+			</Notice>
 		{/if}
 		{#if saved}
 			<Notice tone="success">Changes saved.</Notice>
@@ -184,9 +184,9 @@
 		<div class="mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-10 text-center">
 			<Icon name="plant" size={48} class="text-forest" />
 			<p class="text-muted">Build this month's card to start checking in.</p>
-			<Button href={resolve('/(app)/card/build')}
-				>{data.hasDraft ? 'Continue building' : 'Build your card'}</Button
-			>
+			<Button href={resolve('/(app)/card/build')}>
+				{data.hasDraft ? 'Continue building' : 'Build your card'}
+			</Button>
 		</div>
 	</section>
 {/if}

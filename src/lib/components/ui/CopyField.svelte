@@ -43,14 +43,15 @@
 				aria-label={copyLabel}
 				onclick={copy}
 				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-forest bg-forest px-4 py-2.5 font-extrabold text-white transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink motion-safe:active:scale-[0.97]"
-				><Icon name="notebook" /> Copy</button
 			>
+				<Icon name="notebook" /> Copy
+			</button>
 		{/if}
 	</div>
 	<p role="status" class="text-sm font-bold text-ink empty:hidden">
-		{#if message}<span aria-hidden="true"
-				>{#if message === 'Copied.'}✓{:else}<Icon name="warning" />{/if}</span
-			>
+		{#if message}<span aria-hidden="true">
+				{#if message === 'Copied.'}✓{:else}<Icon name="warning" />{/if}
+			</span>
 			{message}{/if}
 	</p>
 </div>

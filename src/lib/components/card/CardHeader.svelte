@@ -77,9 +77,9 @@
 						<span class="font-bold">{label}</span>
 						<span class="text-muted">{reward}</span>
 						{#if score.tiers.includes(tier)}
-							<span class="inline-flex items-center gap-1 font-extrabold text-forest"
-								><Icon name="check-circle" /> Reached</span
-							>
+							<span class="inline-flex items-center gap-1 font-extrabold text-forest">
+								<Icon name="check-circle" /> Reached
+							</span>
 						{/if}
 					</li>
 				{/each}

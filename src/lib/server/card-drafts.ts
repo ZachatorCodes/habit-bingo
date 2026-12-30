@@ -67,6 +67,7 @@ export function draftFromCard(card: Card): CardDraft {
 		rewards: { ...card.rewards },
 		// A square whose habit is gone cannot be placed again; the Board step then makes a new layout.
 		layout: hasGap ? null : card.squares.map((s) => (s.isCenter ? null : s.habitId)),
+		copiedFrom: null,
 		completed: []
 	};
 	return { ...draft, completed: stepsFor(draft) };

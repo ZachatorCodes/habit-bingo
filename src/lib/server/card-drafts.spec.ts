@@ -105,6 +105,7 @@ describe('card drafts', () => {
 			targets: { h3: 1, h1: 2, h2: 3, h4: 4, h5: 6, h6: 7, h7: 8, h8: 9 },
 			rewards: { bingo: 'a', sixty: 'b', blackout: 'c' },
 			layout,
+			copiedFrom: null,
 			completed: ['habits', 'targets', 'rewards', 'board']
 		});
 

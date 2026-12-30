@@ -22,8 +22,10 @@ export type CardDraft = {
 	/** Target overrides by habit id; a missing habit gets its prorated target. */
 	targets: Record<string, number>;
 	rewards: Rewards;
-	/** Habit ids by board position, null at the FREE square. */
+	/** Habit ids by position. Null at the center, and at a square that still needs a habit. */
 	layout: (string | null)[] | null;
+	/** The month the board was copied from; null when built from scratch. */
+	copiedFrom: string | null;
 	completed: Step[];
 };
 
@@ -36,6 +38,7 @@ export function emptyDraft(month: string): CardDraft {
 		targets: {},
 		rewards: { bingo: '', sixty: '', blackout: '' },
 		layout: null,
+		copiedFrom: null,
 		completed: []
 	};
 }
@@ -248,6 +251,8 @@ export function parseDraft(data: unknown): CardDraft | null {
 			blackout: rewards.blackout as string
 		},
 		layout: layout && [...layout],
+		// Drafts from before M16 have no copiedFrom.
+		copiedFrom: isString(data.copiedFrom) ? data.copiedFrom : null,
 		completed: [...completed] as Step[]
 	};
 }

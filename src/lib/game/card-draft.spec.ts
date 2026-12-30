@@ -216,8 +216,16 @@ describe('parseDraft', () => {
 		targets: { a: 2 },
 		rewards: { bingo: 'Pizza', sixty: '', blackout: '' },
 		layout: ['a', null, 'b'],
+		copiedFrom: '2026-09',
 		completed: ['size', 'habits']
 	};
+
+	it('reads a draft saved without copiedFrom', () => {
+		expect(parseDraft({ ...stored, copiedFrom: undefined })).toEqual({
+			...stored,
+			copiedFrom: null
+		});
+	});
 
 	it('reads a stored draft, dropping unknown keys', () => {
 		expect(parseDraft(stored)).toEqual(stored);

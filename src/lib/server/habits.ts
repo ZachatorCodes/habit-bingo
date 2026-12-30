@@ -86,7 +86,8 @@ export async function getHabit(db: Db, userId: string, habitId: string): Promise
 	return row ? toHabit(row) : null;
 }
 
-async function activeCount(db: Db, userId: string): Promise<number> {
+/** How many habits the person has, archived ones left out. */
+export async function activeCount(db: Db, userId: string): Promise<number> {
 	const [row] = await db
 		.select({ n: count() })
 		.from(habit)

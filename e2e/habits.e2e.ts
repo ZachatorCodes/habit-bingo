@@ -373,6 +373,7 @@ test('a long habit name fits a phone', async ({ page }) => {
 	expect(name).toHaveLength(40);
 	await newMember(page);
 	await addHabit(page, { icon: 'Book', name, category: /Learning/, howMany: '1', per: 'week' });
+	await expect(page).toHaveURL(/\/me\/habits\?/); // saved, before leaving
 	await page.setViewportSize({ width: 360, height: 800 });
 	await page.goto('/me/habits');
 	await expect(page.getByText(name)).toBeVisible();

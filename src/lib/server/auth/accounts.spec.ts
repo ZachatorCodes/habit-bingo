@@ -16,6 +16,7 @@ import {
 	getSignInMethods,
 	setUserPassword,
 	unlinkGoogle,
+	updateAvatar,
 	updateProfile,
 	updateSettings,
 	validateProfileInput,
@@ -184,35 +185,39 @@ describe('validators', () => {
 	});
 });
 
-describe('updateProfile', () => {
-	it('updates display name and avatar with the onboarding rules', async () => {
+describe('updateProfile and updateAvatar', () => {
+	it('change one thing each, with the onboarding rules', async () => {
 		const id = await makeUser();
-		expect(await updateProfile(db, id, { name: '  New Name ', avatarIcon: 'dog' })).toEqual({
-			ok: true
-		});
+		// Each leaves the other's latest value alone, whatever the page showed.
+		expect(await updateAvatar(db, id, 'dog')).toEqual({ ok: true });
+		expect(await updateProfile(db, id, { name: '  New Name ' })).toEqual({ ok: true });
 		expect(await row(id)).toMatchObject({ name: 'New Name', avatarIcon: 'dog' });
+		expect(await updateAvatar(db, id, 'star')).toEqual({ ok: true });
+		expect(await row(id)).toMatchObject({ name: 'New Name', avatarIcon: 'star' });
 
-		expect(await updateProfile(db, id, { name: ' ', avatarIcon: 'dog' })).toEqual({
+		expect(await updateProfile(db, id, { name: ' ' })).toEqual({
 			ok: false,
 			field: 'name',
 			message: 'Enter a display name.'
 		});
-		expect(await updateProfile(db, id, { name: 'x'.repeat(41), avatarIcon: 'dog' })).toMatchObject({
+		expect(await updateProfile(db, id, { name: 'x'.repeat(41) })).toMatchObject({
 			ok: false,
 			field: 'name'
 		});
-		expect(await updateProfile(db, id, { name: 'Fine', avatarIcon: 'nope' })).toMatchObject({
+		expect(await updateAvatar(db, id, 'nope')).toEqual({
 			ok: false,
-			field: 'avatarIcon'
+			field: 'avatarIcon',
+			message: 'Pick one of the avatars.'
 		});
-		expect(await row(id)).toMatchObject({ name: 'New Name', avatarIcon: 'dog' });
+		expect(await row(id)).toMatchObject({ name: 'New Name', avatarIcon: 'star' });
 	});
 
-	it('only changes the given user', async () => {
+	it('only change the given user', async () => {
 		const id = await makeUser();
 		const other = await makeUser();
-		await updateProfile(db, id, { name: 'Changed', avatarIcon: 'star' });
-		expect((await row(other)).name).toBe('Old');
+		await updateProfile(db, id, { name: 'Changed' });
+		await updateAvatar(db, id, 'star');
+		expect(await row(other)).toMatchObject({ name: 'Old', avatarIcon: 'smiley' });
 	});
 });
 

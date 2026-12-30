@@ -314,7 +314,7 @@ test('changing a password on Me retires outstanding reset links', async ({ page,
 	await page.getByRole('button', { name: 'Create reset link' }).click();
 	const resetUrl = await page.getByRole('textbox', { name: 'Reset link' }).inputValue();
 
-	await user.goto('/me');
+	await user.goto('/me?section=password');
 	await waitForHydration(user);
 	await user.getByLabel('Current password').fill(PASSWORD);
 	await user.getByLabel('New password').fill('a long changed password 3');

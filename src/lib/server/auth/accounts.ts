@@ -12,18 +12,30 @@ import { isUniqueViolation, USERNAME_RULES_MESSAGE, USERNAME_TAKEN_MESSAGE } fro
 export type Invalid = { ok: false; field: string; message: string };
 export type Result = { ok: true } | Invalid;
 
-/** Display name (trimmed, 1–40 characters) and avatar. */
+/** The display name, trimmed, 1–40 characters. */
+function validateName(input: string): { ok: true; name: string } | Invalid {
+	const name = input.trim();
+	if (name.length < 1) return { ok: false, field: 'name', message: 'Enter a display name.' };
+	if ([...name].length > 40)
+		return { ok: false, field: 'name', message: 'Use at most 40 characters.' };
+	return { ok: true, name };
+}
+
+function validateAvatar(avatarIcon: string): Result {
+	if (!(AVATAR_ICONS as readonly string[]).includes(avatarIcon))
+		return { ok: false, field: 'avatarIcon', message: 'Pick one of the avatars.' };
+	return { ok: true };
+}
+
+/** Display name and avatar. */
 export function validateProfileInput(input: {
 	name: string;
 	avatarIcon: string;
 }): { ok: true; name: string } | Invalid {
-	const name = input.name.trim();
-	if (name.length < 1) return { ok: false, field: 'name', message: 'Enter a display name.' };
-	if ([...name].length > 40)
-		return { ok: false, field: 'name', message: 'Use at most 40 characters.' };
-	if (!(AVATAR_ICONS as readonly string[]).includes(input.avatarIcon))
-		return { ok: false, field: 'avatarIcon', message: 'Pick one of the avatars.' };
-	return { ok: true, name };
+	const name = validateName(input.name);
+	if (!name.ok) return name;
+	const avatar = validateAvatar(input.avatarIcon);
+	return avatar.ok ? name : avatar;
 }
 
 /** Timezone and week start. */
@@ -96,18 +108,23 @@ export async function completeOnboarding(
 	return { ok: true };
 }
 
-/** Changes the display name and avatar, with the onboarding rules. */
+/** Changes the display name, with the onboarding rules. */
 export async function updateProfile(
 	db: Db,
 	userId: string,
-	input: { name: string; avatarIcon: string }
+	input: { name: string }
 ): Promise<Result> {
-	const profile = validateProfileInput(input);
-	if (!profile.ok) return profile;
-	await db
-		.update(user)
-		.set({ name: profile.name, avatarIcon: input.avatarIcon })
-		.where(eq(user.id, userId));
+	const valid = validateName(input.name);
+	if (!valid.ok) return valid;
+	await db.update(user).set({ name: valid.name }).where(eq(user.id, userId));
+	return { ok: true };
+}
+
+/** Changes the avatar, with the onboarding rules. */
+export async function updateAvatar(db: Db, userId: string, avatarIcon: string): Promise<Result> {
+	const valid = validateAvatar(avatarIcon);
+	if (!valid.ok) return valid;
+	await db.update(user).set({ avatarIcon }).where(eq(user.id, userId));
 	return { ok: true };
 }
 

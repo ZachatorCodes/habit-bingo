@@ -60,6 +60,27 @@ test('a friend sees a highlight and reacts', async ({ page, browser }) => {
 	await b.page.context().close();
 });
 
+test('making a habit private removes its name from the group feed', async ({ page, browser }) => {
+	const { a, groupPath, b } = await setup(page, browser);
+	const feed = b.page.getByRole('region', { name: 'Feed' });
+	await expect(feed.getByText(`@${a.username} completed ${GOAL}`)).toBeVisible();
+
+	await page.goto('/me/habits');
+	await waitForHydration(page);
+	await page.getByRole('link', { name: `Edit ${GOAL}` }).click();
+	await page.waitForURL(/\/me\/habits\/[^/]+$/);
+	await waitForHydration(page);
+	await page.getByRole('checkbox', { name: /Private/ }).check();
+	await page.getByRole('button', { name: 'Save habit' }).click();
+	await page.waitForURL(/\/me\/habits\?/);
+
+	await b.page.goto(groupPath);
+	await expect(feed.getByText(`@${a.username} logged a private habit`)).toBeVisible();
+	await expect(feed.getByText(`@${a.username} completed a private habit`)).toBeVisible();
+	await expect(b.page.locator('body')).not.toContainText(GOAL);
+	await b.page.context().close();
+});
+
 test('a friend sees a check-in, reacts, sees it grow, and it goes on undo', async ({
 	page,
 	browser

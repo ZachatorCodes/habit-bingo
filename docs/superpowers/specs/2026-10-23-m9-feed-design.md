@@ -11,7 +11,8 @@ without seeing every check-in. Success:
 
 - the group page opens on a Feed of real, current highlights;
 - friends react with one icon each;
-- private habits are never named;
+- private habits are never named: making a habit private also takes its name out of older posts, and
+  going public again does not bring it back (M13);
 - an undo never leaves a false highlight behind.
 
 ## 2. Decisions

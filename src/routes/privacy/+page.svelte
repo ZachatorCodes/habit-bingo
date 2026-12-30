@@ -14,15 +14,12 @@
 <article
 	class="relative mx-auto -mt-[18px] mb-8 w-[calc(100%-2rem)] max-w-2xl rounded-sheet bg-surface p-5 leading-relaxed text-ink shadow-sheet md:max-w-[720px]"
 >
-	<p class="text-sm text-muted">Last updated October 9, 2026</p>
+	<p class="text-sm text-muted">Last updated December 29, 2026</p>
 
 	<h2 class="mt-8 text-[22px] font-extrabold">What we store</h2>
 	<ul class="mt-2 list-disc space-y-1 pl-5">
 		<li>Your account: username, display name, avatar, timezone, and how you sign in.</li>
-		<li>
-			If you sign in with Google: your Google account ID and email address. If you connect Google
-			Calendar, the access tokens needed to manage the Habit Bingo calendar, stored encrypted.
-		</li>
+		<li>If you sign in with Google: your Google account ID and email address.</li>
 		<li>Your habits, bingo cards, check-ins, rewards, groups, and reactions.</li>
 	</ul>
 

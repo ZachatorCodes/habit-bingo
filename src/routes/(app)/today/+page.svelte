@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import {
@@ -22,7 +23,8 @@
 	import { newlyCompleted } from '#lib/game/celebrate.ts';
 	import { greeting, todaySummary } from '#lib/game/greeting.ts';
 	import type { CardScore, Tier } from '#lib/game/score.ts';
-	import TodayRow from '#lib/components/today/TodayRow.svelte';
+	import TodaySection from '#lib/components/today/TodaySection.svelte';
+	import { WEEKDAYS, weekday } from '#lib/game/calendar.ts';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import type { PageProps } from './$types';
@@ -103,17 +105,30 @@
 		}
 	}
 
-	const heading = 'mb-2 text-[15px] font-extrabold';
-	const list = 'flex flex-col gap-2';
+	// With nothing due, More opens itself, so a new card never looks empty. It never closes by itself.
+	const nothingDue = $derived(
+		!!data.card &&
+			data.card.day === data.card.today &&
+			data.card.sections.doToday.length + data.card.sections.dueSoon.length === 0
+	);
+	let moreOpen = $state(untrack(() => nothingDue));
+	$effect(() => {
+		if (nothingDue) moreOpen = true;
+	});
+
+	/** The section that is always shown: today's list, or everything still short on an earlier day. */
+	const first = $derived(data.card?.day === data.card?.today ? 'doToday' : 'notFinished');
+	/** What every row on the page needs. */
+	const shared = $derived({
+		day: data.card?.day ?? '',
+		keep: data.keep ?? '',
+		onerror: showError,
+		onopen: openFromRow
+	});
 	/** One outlined line: the recap notice and Heads up. */
 	const line = 'rounded-row border-2 border-ink bg-surface text-sm font-bold';
 	const lineLink =
 		'flex min-h-11 items-center gap-2.5 rounded-row px-3.5 py-2.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
-	const groups = [
-		{ key: 'thisWeek', heading: 'This week' },
-		{ key: 'anytime', heading: 'Anytime this month' },
-		{ key: 'slip', heading: 'Log a slip' }
-	] as const;
 </script>
 
 <Seo
@@ -169,7 +184,7 @@
 	<div class="max-w-2xl lg:max-w-none">
 		<PageHeader
 			title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
-			summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
+			summary={data.left === null ? 'No card yet' : todaySummary(data.left)}
 		/>
 		<div class="flex flex-col gap-5">
 			{#if data.recap}
@@ -218,48 +233,31 @@
 					</p>
 				{/if}
 
-				<section aria-labelledby="do-today" class="flex flex-col">
-					<h2 id="do-today" class={heading}>Do today</h2>
-					{#if sections.doToday.length === 0}
-						<p class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink">All done today</p>
-					{:else}
-						<ul class={list}>
-							{#each sections.doToday as row (row.squareId)}
-								<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-							{/each}
-						</ul>
-					{/if}
-					{#if sections.done.length > 0}
-						<details aria-label="Done" class="mt-2">
-							<summary
-								class="group flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden {heading}"
-							>
-								<Icon
-									name="caret-right"
-									class="group-open:rotate-90 motion-safe:transition-transform"
-								/>Done ({sections.done.length})
-							</summary>
-							<ul class={list}>
-								{#each sections.done as row (row.squareId)}
-									<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-								{/each}
-							</ul>
-						</details>
-					{/if}
-				</section>
-
-				{#each groups as group (group.key)}
-					{#if sections[group.key].length > 0}
-						<section aria-labelledby={group.key} class="flex flex-col">
-							<h2 id={group.key} class={heading}>{group.heading}</h2>
-							<ul class={list}>
-								{#each sections[group.key] as row (row.squareId)}
-									<TodayRow {row} {day} keep={data.keep} onerror={showError} onopen={openFromRow} />
-								{/each}
-							</ul>
-						</section>
-					{/if}
-				{/each}
+				{#if sections[first].length > 0}
+					<TodaySection
+						id={first}
+						heading={day === today ? 'Do today' : 'Not finished'}
+						rows={sections[first]}
+						{...shared}
+					/>
+				{:else}
+					<p class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink">
+						{day === today ? todaySummary(0) : `All done on ${WEEKDAYS[weekday(day)]}`}
+					</p>
+				{/if}
+				<TodaySection id="dueSoon" heading="Due soon" rows={sections.dueSoon} {...shared} />
+				<div class="flex flex-col">
+					<TodaySection
+						id="more"
+						heading="More you can do"
+						rows={sections.more}
+						folded
+						bind:open={moreOpen}
+						{...shared}
+					/>
+					<TodaySection id="done" heading="Done" rows={sections.done} folded {...shared} />
+					<TodaySection id="slip" heading="Log a slip" rows={sections.slip} folded {...shared} />
+				</div>
 			{/if}
 		</div>
 	</div>

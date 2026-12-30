@@ -14,7 +14,7 @@ describe('greeting', () => {
 });
 
 describe('todaySummary', () => {
-	it('when nothing is left', () => expect(todaySummary(0)).toBe('All done for today'));
+	it('when nothing is left', () => expect(todaySummary(0)).toBe("You're done for today"));
 	it('counts things', () => {
 		expect(todaySummary(1)).toBe('1 thing to do today');
 		expect(todaySummary(3)).toBe('3 things to do today');

@@ -144,7 +144,7 @@ test('today shows the board beside the list', async ({ page }, info) => {
 	const labels = () => board.getByRole('img').evaluateAll((els) => els.map((el) => el.ariaLabel));
 	const before = await labels();
 	const reload = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
-	await page.getByRole('button', { name: 'Log Go biking' }).click();
+	await page.getByRole('button', { name: 'Log Drink water' }).click();
 	await reload;
 	await expect.poll(labels).not.toEqual(before);
 });
@@ -312,7 +312,7 @@ test('today header at desktop: a 34px title and its summary, level with the cont
 	await waitForHydration(page);
 	const header = page.locator('main header').first();
 	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '34px');
-	await expect(header.getByText(/things? to do today|All done for today/)).toBeVisible();
+	await expect(header.getByText(/things? to do today|You're done for today/)).toBeVisible();
 	await expect(header.getByRole('link', { name: /See your \w+ card/ })).toBeHidden();
 	const h = (await header.boundingBox())!;
 	const list = (await page.getByRole('heading', { name: 'Do today' }).boundingBox())!;

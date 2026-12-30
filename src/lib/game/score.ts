@@ -23,6 +23,14 @@ export function completeLines(counting: boolean[], size: CardSize): number[][] {
 	return lineIndexes(size).filter((line) => line.every((index) => counting[index]));
 }
 
+/** Whether a line through `index` is complete once that square counts, and is not now. */
+export function completesLine(counting: boolean[], size: CardSize, index: number): boolean {
+	if (counting[index]) return false;
+	return lineIndexes(size).some(
+		(line) => line.includes(index) && line.every((i) => i === index || counting[i])
+	);
+}
+
 export type Tier = 'bingo' | 'sixtyPercent' | 'blackout';
 
 /** The reward tiers reached now; tiers are live and can drop (spec §3.6). */

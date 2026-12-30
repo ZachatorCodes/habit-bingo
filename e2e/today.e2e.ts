@@ -2,23 +2,26 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
 	newMember,
 	newMemberWithHabits,
+	openSection,
 	setClock,
 	startCard,
 	waitForHydration
 } from './fixtures.ts';
 
-// The first 8 Quick start habits: Finish a book, Go biking, Call an old friend (anytime this
-// month); Meditate, Power clean (2 days a week, this week); Scoop the litter box (every day); Drink water
-// (8 a day); Eat out (a slip). The card starts on Thursday Oct 15; "today" is Tuesday Oct 20.
+// The first 8 Quick start habits: Finish a book, Go biking, Call an old friend (month); Meditate, Power
+// clean (2 days a week); Scoop the litter box (every day); Drink water (8 a day); Eat out (a limit).
+// The card starts on Sunday Oct 18 and "today" is Tuesday Oct 20, so nothing is lost yet: a daily habit
+// is lost once a day more than 3 days back was missed. Weeks start on Sunday here.
+const OCT_18 = '2026-10-18T12:00:00Z';
 const OCT_15 = '2026-10-15T12:00:00Z';
 const OCT_20 = '2026-10-20T12:00:00Z';
 
-/** A member whose card started Oct 15, looking at Today on Oct 20. */
-async function onToday(page: Page): Promise<void> {
+/** A member whose card started Oct 18, looking at Today on Oct 20. */
+async function onToday(page: Page, from = OCT_18, to = OCT_20): Promise<void> {
 	await newMemberWithHabits(page, 8);
-	await setClock(page, OCT_15);
+	await setClock(page, from);
 	await startCard(page);
-	await setClock(page, OCT_20);
+	await setClock(page, to);
 	await page.goto('/today');
 	await waitForHydration(page);
 }
@@ -32,14 +35,19 @@ test('a new card fills the Today sections', async ({ page }) => {
 		page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), / })
 	).toBeVisible();
 	await expect(section(page, 'Do today')).toHaveCount(2);
-	await expect(section(page, 'This week')).toHaveCount(2);
-	await expect(section(page, 'Anytime this month')).toHaveCount(3);
+	await expect(page.locator('main header').getByText('2 things to do today')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Due soon' })).toHaveCount(0);
+	await expect(page.getByText('More you can do (5)')).toBeVisible();
+	await expect(section(page, 'More you can do')).toHaveCount(0); // folded
+	await openSection(page, 'More you can do');
+	await expect(section(page, 'More you can do')).toHaveCount(5);
+	await openSection(page, 'Log a slip');
 	await expect(section(page, 'Log a slip')).toHaveCount(1);
 	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
 		'0/8 today'
 	);
 	// Tuesday through Saturday (the week starts Sunday) is 5 days.
-	await expect(section(page, 'This week').filter({ hasText: 'Meditate' })).toContainText(
+	await expect(section(page, 'More you can do').filter({ hasText: 'Meditate' })).toContainText(
 		'2 more · 5 days left'
 	);
 	// The nav's Card tab leads to the card; the header has no card link.
@@ -62,17 +70,16 @@ test('a double tap on + logs once', async ({ page }) => {
 test('logging moves a day habit to Done and back with undo', async ({ page }) => {
 	await onToday(page);
 	await page.getByRole('button', { name: 'Log Scoop the litter box' }).click();
-	const done = page.getByRole('group', { name: /Done/ });
 	await expect(page.getByText('Done (1)')).toBeVisible();
-	await page.getByText('Done (1)').click();
-	await expect(done.getByText('1/1 today')).toBeVisible();
+	await openSection(page, 'Done');
+	await expect(section(page, 'Done')).toContainText('1/1 today');
 	await page.getByRole('button', { name: 'Undo one Scoop the litter box' }).click();
 	await expect(section(page, 'Do today').filter({ hasText: 'Scoop the litter box' })).toContainText(
 		'0/1 today'
 	);
 });
 
-test('earlier days are reachable and logging there counts', async ({ page }) => {
+test('an earlier day lists what is not finished, and logging there counts', async ({ page }) => {
 	await onToday(page);
 	await page
 		.getByRole('navigation', { name: 'Day' })
@@ -80,18 +87,25 @@ test('earlier days are reachable and logging there counts', async ({ page }) => 
 		.click();
 	await expect(page).toHaveURL(/\/today\?day=2026-10-19$/);
 	await waitForHydration(page);
+	// The summary stays about today.
+	await expect(page.locator('main header').getByText('2 things to do today')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Do today' })).toHaveCount(0);
+	const rows = section(page, 'Not finished');
+	await expect(rows).toHaveCount(7);
+	// Daily first, then weekly, then monthly; the board is shuffled within each.
+	await expect(rows.nth(0)).toContainText(/Scoop the litter box|Drink water/);
+	await expect(rows.nth(2)).toContainText(/Meditate|Power clean/);
+	await expect(rows.nth(4)).toContainText(/Finish a book|Go biking|Call an old friend/);
 	await page.getByRole('button', { name: 'Log Drink water' }).click();
 	await expect(page).toHaveURL(/\/today\?day=2026-10-19$/);
-	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
-		'1/8 on Monday'
-	);
+	await expect(rows.filter({ hasText: 'Drink water' })).toContainText('1/8 on Monday');
 });
 
 test('the 4th day back is not offered and a post before the card started is refused', async ({
 	page,
 	baseURL
 }) => {
-	await onToday(page);
+	await onToday(page, OCT_15);
 	const days = page.getByRole('navigation', { name: 'Day' }).getByRole('link');
 	await expect(days).toHaveText(['Today', 'Yesterday', 'Sun', 'Sat']);
 	await page.goto('/today?day=2026-10-16');
@@ -112,7 +126,7 @@ test('the 4th day back is not offered and a post before the card started is refu
 	expect(foreign.status()).toBe(404);
 });
 
-test('all done today', async ({ page }) => {
+test('done for today opens More, and undo in Done brings a habit back', async ({ page }) => {
 	await onToday(page);
 	await page.getByRole('button', { name: 'Log Scoop the litter box' }).click();
 	for (let i = 0; i < 8; i++) {
@@ -120,19 +134,61 @@ test('all done today', async ({ page }) => {
 		// The 8th moves it to Done.
 		if (i < 7) await expect(page.getByText(`${i + 1}/8 today`)).toBeVisible();
 	}
-	// Week habits need 2 days: today and yesterday.
-	for (const name of ['Meditate', 'Power clean']) {
-		await page.getByRole('button', { name: `Log ${name}` }).click();
-		await expect(page.getByText('1 more · 5 days left').first()).toBeVisible();
-	}
-	await page.goto('/today?day=2026-10-19');
-	await waitForHydration(page);
-	await page.getByRole('button', { name: 'Log Meditate' }).click();
-	await expect(page.getByText(/Done \(1\)/)).toBeVisible();
-	await page.getByRole('button', { name: 'Log Power clean' }).click();
-	await expect(page.getByText(/Done \(2\)/)).toBeVisible();
-	await page.goto('/today');
-	await expect(page.getByText('All done today', { exact: true })).toBeVisible();
+	// Once in the header, once where the list was.
+	await expect(page.getByText("You're done for today", { exact: true })).toHaveCount(2);
+	await expect(section(page, 'More you can do')).toHaveCount(5);
+	await openSection(page, 'Done');
+	await page.getByRole('button', { name: 'Undo one Drink water' }).click();
+	await expect(section(page, 'Do today')).toContainText('7/8 today');
+	await expect(page.locator('main header').getByText('1 thing to do today')).toBeVisible();
+	// More never closes by itself.
+	await expect(section(page, 'More you can do')).toHaveCount(5);
+});
+
+test('a weekly habit moves up as its days run out', async ({ page }) => {
+	await onToday(page);
+	const at = async (day: string) => {
+		await setClock(page, `2026-10-${day}T12:00:00Z`);
+		await page.goto('/today');
+		await waitForHydration(page);
+	};
+	const meditate = (name: string) => section(page, name).filter({ hasText: 'Meditate' });
+	const log = () => page.getByRole('button', { name: 'Log Meditate' }).click();
+
+	// The week ends on Saturday the 24th.
+	await at('22');
+	await expect(meditate('Due soon')).toContainText('2 more by Saturday, 1 day to spare');
+	await at('23');
+	await expect(meditate('Do today')).toContainText('2 more by Saturday, do it today');
+	await log();
+	await expect(meditate('Due soon')).toContainText('1 more tomorrow');
+	await at('24');
+	await expect(meditate('Do today')).toContainText('1 more today');
+	await log();
+	await expect(page.getByText(/^Done \(\d\)$/)).toBeVisible();
+	await openSection(page, 'Done');
+	await expect(meditate('Done')).toContainText('2 of 2 this week');
+});
+
+test('a lost habit waits in More and can still be logged', async ({ page }) => {
+	// Oct 18 was missed more than 3 days ago.
+	await onToday(page, OCT_18, '2026-10-22T12:00:00Z');
+	await openSection(page, 'More you can do');
+	const water = section(page, 'More you can do').filter({ hasText: 'Drink water' });
+	await expect(water.getByRole('img', { name: 'Drink water: lost' })).toBeVisible();
+	await page.getByRole('button', { name: 'Log Drink water' }).click();
+	await expect(water).toContainText('1/8 today');
+});
+
+test('folded sections open and log without JavaScript', async ({ page, browser }) => {
+	await onToday(page);
+	const noJs = await withoutJs(browser, page);
+	await noJs.goto('/today');
+	await openSection(noJs, 'Log a slip');
+	await noJs.getByRole('button', { name: 'Log Eat out' }).click();
+	await openSection(noJs, 'Log a slip');
+	await expect(section(noJs, 'Log a slip')).toContainText('1 of');
+	await noJs.context().close();
 });
 
 test("on the 1st–3rd, last month's last days can still be logged", async ({ page }) => {
@@ -147,7 +203,7 @@ test("on the 1st–3rd, last month's last days can still be logged", async ({ pa
 	const days = page.getByRole('navigation', { name: 'Day' }).getByRole('link');
 	await expect(days).toHaveText(['Yesterday', 'Fri', 'Thu']);
 	await page.getByRole('button', { name: 'Log Drink water' }).click();
-	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
+	await expect(section(page, 'Not finished').filter({ hasText: 'Drink water' })).toContainText(
 		'1/8 on Saturday'
 	);
 
@@ -318,6 +374,7 @@ test('undoing to zero keeps keyboard focus in the row', async ({ page }) => {
 test('logging and undoing keep the scroll position', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 500 });
 	await onToday(page);
+	await openSection(page, 'Log a slip');
 	const slip = page.getByRole('button', { name: 'Log Eat out' });
 	await slip.scrollIntoViewIfNeeded();
 	const before = await page.evaluate(() => window.scrollY);
@@ -345,31 +402,22 @@ test('the card header reflects check-ins', async ({ page }) => {
 	const before = await pointsOf();
 	await page.goto('/today');
 	await waitForHydration(page);
+	await openSection(page, 'More you can do');
 	await page.getByRole('button', { name: 'Log Finish a book' }).click();
-	await expect(
-		section(page, 'Anytime this month').filter({ hasText: 'Finish a book' })
-	).toContainText('1 of 1 this month');
+	await expect(page.getByText('Done (1)')).toBeVisible();
+	await openSection(page, 'Done');
+	await expect(section(page, 'Done').filter({ hasText: 'Finish a book' })).toContainText(
+		'1 of 1 this month'
+	);
 	expect(await pointsOf()).toBeGreaterThan(before);
 });
 
 test('keyboard focus stays on + after a log that leaves the row open', async ({ page }) => {
 	await onToday(page);
-	const log = page.getByRole('button', { name: 'Log Go biking' });
+	const log = page.getByRole('button', { name: 'Log Drink water' });
 	await log.focus();
 	const logged = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
 	await page.keyboard.press('Enter');
 	await logged;
 	await expect(log).toBeFocused();
-});
-
-test('focus follows the main button when a row meets its target and is undone', async ({
-	page
-}) => {
-	await onToday(page);
-	// An "anytime this month" row stays in its section when met, so the check can take focus.
-	await page.getByRole('button', { name: 'Log Call an old friend' }).focus();
-	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Undo one Call an old friend' })).toBeFocused();
-	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Log Call an old friend' })).toBeFocused();
 });

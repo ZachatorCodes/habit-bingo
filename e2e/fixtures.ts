@@ -152,3 +152,11 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** Unfolds one of Today's folded sections (More you can do, Done, Log a slip) unless it is open. */
+export async function openSection(page: Page, name: string): Promise<void> {
+	const details = page.getByRole('region', { name }).locator('details');
+	if (await details.evaluate((el: HTMLDetailsElement) => !el.open)) {
+		await details.locator('summary').click();
+	}
+}

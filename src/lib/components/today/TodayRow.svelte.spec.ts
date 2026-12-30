@@ -8,6 +8,7 @@ const row = {
 	icon: 'drop',
 	name: 'Drink water',
 	category: 'health' as const,
+	bingo: false,
 	state: 'held' as const,
 	progress: 0,
 	text: '5/8 today',
@@ -90,5 +91,16 @@ describe('TodayRow', () => {
 		draw({ state: 'held', progress: 1, text: 'Done this week', count: 1 });
 		await expect.element(page.getByRole('button', { name: 'Log Drink water' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Undo one Drink water' })).toBeVisible();
+	});
+
+	it('says when one more check-in completes a bingo', async () => {
+		const { rerender } = await render(TodayRow, {
+			row: { ...row, bingo: true },
+			day: '2026-10-20',
+			keep: ''
+		});
+		await expect.element(page.getByText('Completes a bingo')).toBeVisible();
+		await rerender({ row });
+		await expect.element(page.getByText('Completes a bingo')).not.toBeInTheDocument();
 	});
 });

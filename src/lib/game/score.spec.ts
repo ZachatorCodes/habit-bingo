@@ -3,6 +3,7 @@ import type { CardSpan } from './evaluate.ts';
 import type { HabitRule } from './habit-rules.ts';
 import {
 	completeLines,
+	completesLine,
 	counts,
 	lineIndexes,
 	reachedTiers,
@@ -295,4 +296,18 @@ describe('rewardStatus', () => {
 			expect(status(tier, lost, [tier])).toEqual({ kind: 'reached' });
 		}
 	});
+});
+
+describe('completesLine', () => {
+	// The top left two squares and the center count.
+	const counting = [true, true, false, false, true, false, false, false, false];
+	it.each([
+		[2, true],
+		[7, true],
+		[8, true],
+		[3, false],
+		[0, false]
+	])('square %i: %s', (index, expected) =>
+		expect(completesLine(counting, 3, index)).toBe(expected)
+	);
 });

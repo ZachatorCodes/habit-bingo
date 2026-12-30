@@ -143,6 +143,9 @@
 			</a>
 		</p>
 		<p class="mt-0.5 text-[13px] leading-tight">{view.text}</p>
+		{#if row.bingo && !pending}
+			<p class="mt-0.5 text-[13px] leading-tight font-extrabold">Completes a bingo</p>
+		{/if}
 	</div>
 	{#snippet undo(cls: string, ref: boolean, icon: Snippet)}
 		<form

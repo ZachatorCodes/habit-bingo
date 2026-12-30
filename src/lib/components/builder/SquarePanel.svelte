@@ -79,10 +79,12 @@
 
 {#snippet habitList()}
 	{#if logged > 0}
-		<p class="type-fitness rounded-xl bg-tint px-4 py-3 font-bold text-ink">
+		<p class="type-fitness flex items-center gap-2 rounded-xl bg-tint px-4 py-3 font-bold text-ink">
 			<Icon name="warning" />
-			{logged}
-			{logged === 1 ? 'check-in' : 'check-ins'} will be deleted when you save.
+			<span>
+				{logged}
+				{logged === 1 ? 'check-in' : 'check-ins'} will be deleted when you save.
+			</span>
 		</p>
 	{/if}
 	<form method="POST" action={`?/place${query}`} use:enhance={save} class="flex flex-col gap-4">

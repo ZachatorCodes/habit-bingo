@@ -149,27 +149,36 @@
 		</div>
 	{/if}
 	<div
-		class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8"
+		class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]"
 	>
 		<div class="flex flex-col gap-4">
-			<div>
-				<h2 class="text-2xl font-extrabold">Your board</h2>
-				<p class="mt-1 text-muted">
-					Tap a square to change it, or two squares to swap them. You can change everything for 48
-					hours after you start.
-				</p>
-				{#if data.copiedFrom}
-					<p class="mt-1 font-bold">Copied from {data.copiedFrom}.</p>
-				{/if}
-				{#if data.daysLeft !== null}
-					<p class="mt-1 font-bold">
-						Monthly targets are shortened for the {data.daysLeft}
-						{data.daysLeft === 1 ? 'day' : 'days'} left.
-					</p>
-				{/if}
+			<h2 class="sr-only">Your board</h2>
+			<!-- Kept short, so the chosen square's panel is on screen on a phone. -->
+			<div class="flex items-center justify-between gap-3">
+				<div>
+					{#if data.copiedFrom}
+						<p class="font-bold">Copied from {data.copiedFrom}.</p>
+					{/if}
+					<p class="text-muted">Tap a square to change it, or two to swap them.</p>
+				</div>
+				<form method="POST" action={`?/shuffle${data.keep}`} use:enhance={shuffle} class="shrink-0">
+					<Button type="submit" variant="secondary">
+						<Shuffle weight="bold" size={18} aria-hidden="true" />
+						Shuffle
+					</Button>
+				</form>
 			</div>
+			{#if data.daysLeft !== null}
+				<p class="font-bold">
+					Monthly targets are shortened for the {data.daysLeft}
+					{data.daysLeft === 1 ? 'day' : 'days'} left.
+				</p>
+			{/if}
 			{#if form?.message}
-				<p role="alert" class="type-fitness rounded-xl bg-tint px-4 py-3 font-bold text-ink">
+				<p
+					role="alert"
+					class="type-fitness flex items-center gap-2 rounded-xl bg-tint px-4 py-3 font-bold text-ink"
+				>
 					<Icon name="warning" />
 					{form.message}
 				</p>
@@ -182,12 +191,6 @@
 				onchoose={(position) => (selected = position)}
 				save={swap}
 			/>
-			<form method="POST" action={`?/shuffle${data.keep}`} use:enhance={shuffle}>
-				<Button type="submit" variant="secondary">
-					<Shuffle weight="bold" size={18} aria-hidden="true" />
-					Shuffle
-				</Button>
-			</form>
 		</div>
 
 		<div class="flex flex-col gap-6">
@@ -225,11 +228,18 @@
 					action={`?/rewards${data.keep}`}
 				/>
 				{#if data.losing > 0}
-					<p class="type-fitness rounded-xl bg-tint px-4 py-3 font-bold text-ink">
+					<p
+						class="type-fitness flex items-center gap-2 rounded-xl bg-tint px-4 py-3 font-bold text-ink"
+					>
 						<Icon name="warning" />
-						Saving deletes {data.losing}
-						{data.losing === 1 ? 'check-in' : 'check-ins'}.
+						<span>
+							Saving deletes {data.losing}
+							{data.losing === 1 ? 'check-in' : 'check-ins'}.
+						</span>
 					</p>
+				{/if}
+				{#if !data.editing && !data.forNext}
+					<p class="text-muted">You can change everything for 48 hours after you start.</p>
 				{/if}
 				<div>
 					<Button type="submit">

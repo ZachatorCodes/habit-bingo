@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { TodayRowData, TodayRowView } from '#lib/game/types.ts';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, type Snippet } from 'svelte';
 	import { prefersReducedMotion, Spring } from 'svelte/motion';
@@ -88,12 +88,14 @@
 				// The action redirects back to this same day (so a no-JS refresh never re-posts). With
 				// JavaScript, reload the data in place instead of following it, so the page keeps its
 				// scroll position and focus.
-				if (result.type === 'redirect') await invalidateAll();
+				if (result.type === 'redirect') await refreshAll();
 				else await update();
 				pending = null;
 				busy = false;
-				if (hadFocus && !submitter?.isConnected) {
-					await tick();
+				await tick();
+				// Only when nothing else took the focus while the save was on its way.
+				const idle = !document.activeElement || document.activeElement === document.body;
+				if (hadFocus && idle && !submitter?.isConnected) {
 					const button = rows
 						.find((el) => el?.isConnected)
 						?.querySelector<HTMLElement>('[data-primary]');

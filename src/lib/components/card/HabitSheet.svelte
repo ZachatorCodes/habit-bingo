@@ -43,6 +43,8 @@
 		return ({ submitter }) => {
 			const hadFocus = submitter === document.activeElement;
 			const before = count;
+			// Read now for a pop-up closed before the save finishes: its data is gone by then.
+			const here = `${base}${dayQuery(data.day)}`;
 			saving++;
 			pending = next();
 			if (pending > before) {
@@ -70,7 +72,7 @@
 				}
 				// The action redirects back to this sheet; refresh in place instead of navigating.
 				if (result.type === 'redirect') {
-					if (onnavigate) await onnavigate(`${base}${dayQuery(data.day)}`);
+					if (onnavigate) await onnavigate(data ? `${base}${dayQuery(data.day)}` : here);
 					else await invalidateAll();
 				} else {
 					await update();

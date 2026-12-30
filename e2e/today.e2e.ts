@@ -544,3 +544,78 @@ test('focus goes to + when an undo reaches zero', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('button', { name: 'Log Drink water' })).toBeFocused();
 });
+
+/** Holds the next request to `path` at the server's door until the returned function is called. */
+async function hold(page: Page, path: RegExp): Promise<() => void> {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		path,
+		async (route) => {
+			await released;
+			await route.continue();
+		},
+		{ times: 1 }
+	);
+	return release;
+}
+
+test('a save that finishes late leaves an open pop-up alone', async ({ page }) => {
+	await onToday(page);
+	const release = await hold(page, /\/today\?\/log/);
+	await page.getByRole('button', { name: 'Log Drink water' }).click();
+	await page.getByRole('link', { name: 'Drink water', exact: true }).click();
+	const popUp = page.getByRole('dialog', { name: 'Drink water' });
+	await expect(popUp).toBeVisible();
+	const refreshed = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
+	release();
+	await (await refreshed).finished();
+	await page.waitForTimeout(300); // long enough for the refresh to land
+	await expect(popUp).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
+		'1/8 today'
+	);
+});
+
+test('a pop-up closed before its save finishes still updates Today', async ({ page }) => {
+	await onToday(page);
+	await page.getByRole('link', { name: 'Drink water', exact: true }).click();
+	const popUp = page.getByRole('dialog', { name: 'Drink water' });
+	const release = await hold(page, /\/card\/squares\/[^/]+\?\/log/);
+	await popUp.getByRole('button', { name: 'Add one' }).click();
+	const refreshed = page.waitForResponse((r) => r.url().includes('/today/__data.json'));
+	await page.keyboard.press('Escape');
+	await expect(popUp).toBeHidden();
+	await refreshed;
+	release();
+	await expect(section(page, 'Do today').filter({ hasText: 'Drink water' })).toContainText(
+		'1/8 today'
+	);
+});
+
+test('a save that finishes late does not take the focus back', async ({ page }) => {
+	await onToday(page);
+	const release = await hold(page, /\/today\?\/log/);
+	await page.getByRole('button', { name: 'Log Scoop the litter box' }).focus();
+	await page.keyboard.press('Enter');
+	const elsewhere = page.locator('summary').filter({ hasText: 'Log a slip' });
+	await elsewhere.focus();
+	release();
+	await expect(page.getByText('Done (1)')).toBeVisible();
+	await page.waitForTimeout(300); // long enough for a late focus change
+	await expect(elsewhere).toBeFocused();
+});
+
+test('a save that finishes late keeps the day picked since', async ({ page }) => {
+	await onToday(page);
+	await page.getByRole('link', { name: 'Drink water', exact: true }).click();
+	const popUp = page.getByRole('dialog', { name: 'Drink water' });
+	const release = await hold(page, /\/card\/squares\/[^/]+\?\/log/);
+	await popUp.getByRole('button', { name: 'Add one' }).click();
+	await popUp.getByLabel('Monday October 19, not logged').click();
+	await expect(popUp.getByRole('heading', { name: /^Monday, Oct 19/ })).toBeVisible();
+	release();
+	await expect(popUp.getByLabel('Tuesday October 20, 1 logged')).toBeVisible();
+	await expect(popUp.getByRole('heading', { name: 'Monday, Oct 19: 0 logged' })).toBeVisible();
+});

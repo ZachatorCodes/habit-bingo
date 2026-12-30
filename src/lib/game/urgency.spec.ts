@@ -137,7 +137,7 @@ const CASES: Record<string, Case[]> = {
 			logged: oct(25),
 			from: '2026-10-25',
 			section: 'done',
-			text: '1 of 0 this week'
+			text: '1 this week'
 		}
 	],
 	'daily habits are due today, unless lost': [

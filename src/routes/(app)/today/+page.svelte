@@ -5,7 +5,7 @@
 	import {
 		afterNavigate,
 		goto,
-		invalidateAll,
+		refreshAll,
 		preloadData,
 		pushState,
 		replaceState
@@ -84,7 +84,8 @@
 	// Once the sheet is gone, show what it changed. If that moved the habit's row, the focus follows it,
 	// or goes to the top of the list when the row is folded away.
 	async function refreshAfter(id: string) {
-		await invalidateAll();
+		// Not invalidateAll: that would close a pop-up opened in the meantime.
+		await refreshAll();
 		await tick();
 		if (document.activeElement && document.activeElement !== document.body) return;
 		const options = { preventScroll: !byKeyboard };
@@ -108,10 +109,12 @@
 		const sheet = await preloadData(
 			`${href}${href.includes('?') ? '&' : '?'}refresh=${Date.now()}`
 		);
-		// Only the newest refresh counts, and not once the sheet has closed.
-		if (mine === refreshes && page.state.sheet && sheet.type === 'loaded' && sheet.status === 200) {
-			replaceState('', { sheet: sheet.data.sheet as App.PageState['sheet'] });
-		}
+		// Only the newest refresh counts.
+		if (mine !== refreshes || sheet.type !== 'loaded' || sheet.status !== 200) return;
+		const fresh = sheet.data.sheet as NonNullable<App.PageState['sheet']>;
+		if (page.state.sheet?.id === fresh.id) replaceState('', { sheet: fresh });
+		// Closed before its save finished: Today loaded too early, so load it again.
+		else await refreshAfter(fresh.id);
 	}
 
 	// With nothing due, More opens itself, so a new card never looks empty. It never closes by itself.
@@ -243,7 +246,7 @@
 						action="?/dismissRecap{data.keep ?? ''}"
 						use:enhance={() =>
 							async ({ result, update }) => {
-								if (result.type === 'redirect') await invalidateAll();
+								if (result.type === 'redirect') await refreshAll();
 								else await update();
 							}}
 					>

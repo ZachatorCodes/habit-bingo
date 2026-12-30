@@ -78,7 +78,8 @@ export function rowText(
 ): string {
 	if (rule.period === 'week' && rule.direction === 'atLeast') {
 		const { required, progress } = weekProgress(rule, span, counts, day);
-		if (required === 0 && progress === 0) return 'Nothing needed this week';
+		if (required === 0)
+			return progress === 0 ? 'Nothing needed this week' : `${progress} this week`;
 	}
 	if (rule.period === 'day' || (section !== 'doToday' && section !== 'dueSoon'))
 		return progressText(rule, span, counts, day, today);

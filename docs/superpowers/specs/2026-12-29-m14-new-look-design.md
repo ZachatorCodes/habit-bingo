@@ -141,7 +141,11 @@ This changes only what is drawn. States, lines, rewards, percentages and ranking
   - on track with nothing to go: "On track";
   - out of reach because of lost squares: "Not this month".
 - The separate "Next reward" line goes. "% complete" stays beside the Rewards title.
-- From 1024px the title and rewards sit beside the board.
+- From 768px a 3×3 board is at most 528px wide (168px squares, 12px gaps), with the icon and 16px name
+  the same size as in the mockup, so squares do not look empty. The same limit applies wherever a full
+  3×3 card is shown, such as a friend's card and a month's recap. A 5×5 board may stay 640px wide.
+- On a tablet the title, board and rewards share one centered column as wide as the board. From 1024px
+  the title and rewards sit beside the board.
 - The habit sheet takes the habit's color, and its icon tile fills like its square.
 
 ### Groups

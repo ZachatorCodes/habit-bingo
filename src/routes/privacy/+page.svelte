@@ -20,6 +20,10 @@
 	<ul class="mt-2 list-disc space-y-1 pl-5">
 		<li>Your account: username, display name, avatar, timezone, and how you sign in.</li>
 		<li>If you sign in with Google: your Google account ID and email address.</li>
+		<li>
+			When you sign in: your IP address and browser type, to keep your account secure. We also use
+			IP addresses to limit repeated sign-in, sign-up and password-reset attempts.
+		</li>
 		<li>Your habits, bingo cards, check-ins, rewards, groups, and reactions.</li>
 	</ul>
 

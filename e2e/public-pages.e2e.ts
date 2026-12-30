@@ -49,6 +49,11 @@ test('the privacy page does not mention Google Calendar', async ({ page }) => {
 	await expect(page.getByRole('main')).not.toContainText('Calendar');
 });
 
+test('the privacy page says sign-ins store an IP address and browser type', async ({ page }) => {
+	await page.goto('/privacy');
+	await expect(page.getByText('your IP address and browser type')).toBeVisible();
+});
+
 test('the sample card does not animate with reduced motion', async ({ browser }) => {
 	const context = await browser.newContext({ reducedMotion: 'reduce' });
 	const page = await context.newPage();

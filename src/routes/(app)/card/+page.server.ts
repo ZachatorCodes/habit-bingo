@@ -65,7 +65,9 @@ export const actions: Actions = {
 		);
 		if (!card) redirect(303, '/card/build');
 		if (!isEditable(card, now)) return fail(400, { message: 'This card is locked.' });
-		await saveDraft(db, user.id, draftFromCard(card));
+		// Keep an edit already in progress; otherwise start editing from the card as it is.
+		const draft = await getDraft(db, user.id, card.month);
+		if (draft.cardId !== card.id) await saveDraft(db, user.id, draftFromCard(card));
 		redirect(303, '/card/build/board');
 	}
 };

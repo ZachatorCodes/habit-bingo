@@ -125,8 +125,9 @@
 		<!-- novalidate: the server validates every field, as on the habit library's own form. -->
 		<form method="POST" action={`?/createHabit${query}`} novalidate class="mt-4" use:enhance={save}>
 			<input type="hidden" name="square" value={square.ref} />
-			{#key values}
-				<HabitForm {values} {errors} submitLabel="Add to card" />
+			<!-- Only a refused habit refills the form; other saves leave the typing alone. -->
+			{#key errors}
+				<HabitForm {values} {errors} submitLabel="Add to card" cancel={false} />
 			{/key}
 		</form>
 	</details>

@@ -184,6 +184,24 @@ test("an unfinished copy becomes this month's card", async ({ page }) => {
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 });
 
+test('two empty squares can be filled one after the other', async ({ page }) => {
+	await octoberCard(page, OCT_26);
+	await page.goto('/me/habits');
+	await waitForHydration(page);
+	for (const name of ['Archive Go biking', 'Archive Drink water']) {
+		await page.getByRole('button', { name, exact: true }).click();
+		await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+	}
+	await page.goto('/card/next');
+	await openCopy(page);
+	const empty = page.getByRole('button', { name: 'Pick a habit' });
+	for (const left of [1, 0]) {
+		await empty.first().click();
+		await page.getByRole('button', { name: /^Surprise me/ }).click();
+		await expect(empty).toHaveCount(left);
+	}
+});
+
 test('start fresh asks first, keeps the rewards, and can go back to the copy', async ({ page }) => {
 	await octoberCard(page, OCT_26);
 	await page.goto('/card/next');
@@ -213,7 +231,17 @@ test('start fresh asks first, keeps the rewards, and can go back to the copy', a
 	await expect(page).toHaveURL(/\/card\/build\/board\?for=next$/);
 	await expect(page.getByText('Copied from October.')).toHaveCount(0);
 	await expect(page.getByRole('definition').first()).toHaveText('Ice cream');
-	await expect(page.getByRole('button', { name: 'Copy October instead' })).toBeVisible();
+	await waitForHydration(page);
+	// Going back to the copy brings October's rewards back too, with nothing chosen.
+	await page.getByText('Edit rewards').click();
+	await page.getByLabel('First bingo').fill('Pancakes');
+	await page.getByRole('button', { name: 'Save rewards' }).click();
+	await expect(page.getByRole('status')).toHaveText('Rewards saved.');
+	await boardButtons(page).first().click();
+	await page.getByRole('button', { name: 'Copy October instead' }).click();
+	await expect(page.getByText('Copied from October.')).toBeVisible();
+	await expect(page.getByRole('definition').first()).toHaveText('Ice cream');
+	await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Save November card' }).click();
 	await expect(page).toHaveURL(/\/card\?planned=1$/);
 });

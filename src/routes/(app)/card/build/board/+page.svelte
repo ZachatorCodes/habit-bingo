@@ -2,6 +2,7 @@
 	import Shuffle from 'phosphor-svelte/lib/Shuffle';
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import BoardEditor from '#lib/components/builder/BoardEditor.svelte';
 	import BuilderSteps from '#lib/components/builder/BuilderSteps.svelte';
@@ -27,6 +28,16 @@
 	let queue: Promise<void> = Promise.resolve();
 	/** Read out after a change. */
 	let said = $state('');
+	/** A save that never reached the server, or failed there. */
+	let unsaved = $state(false);
+	let failures = 0;
+
+	// "Copy October instead" lands on this same page with another board and other rewards.
+	afterNavigate(({ type }) => {
+		if (type === 'enter') return;
+		selected = data.selected;
+		rewards = data.rewards;
+	});
 
 	const squares = $derived(swapped ?? data.squares);
 	const chosen = $derived(selected === null ? null : (squares[selected] ?? null));
@@ -40,21 +51,38 @@
 
 	/** Saves one after another, in the order they were made, and shows the saved board after each. */
 	function save(after: (result: Result) => unknown): SubmitFunction {
-		return async () => {
+		return async ({ cancel }) => {
 			const before = queue;
+			const failuresBefore = failures;
+			said = '';
+			unsaved = false;
 			let done = () => {};
 			queue = new Promise((resolve) => (done = resolve));
 			saving += 1;
+			const finish = () => {
+				saving -= 1;
+				if (saving === 0) swapped = null;
+				done();
+			};
 			await before;
+			// Made on top of a change that wasn't saved, so it no longer fits the board.
+			if (failures > failuresBefore) {
+				finish();
+				return cancel();
+			}
 			return async ({ result, update }) => {
+				if (result.type === 'error') {
+					// Stay here: the default is an error page, which loses what was typed.
+					failures += 1;
+					unsaved = true;
+					return finish();
+				}
 				const focused = document.activeElement;
 				try {
 					// A refused change means this page is out of date, so refresh then too.
 					await update({ reset: false, refreshAll: true, navigate: false });
 				} finally {
-					saving -= 1;
-					if (saving === 0) swapped = null;
-					done();
+					finish();
 				}
 				// Showing the result drops the focus; give it back unless it has moved on.
 				await tick();
@@ -92,7 +120,10 @@
 
 	async function focusProblem() {
 		await tick();
-		document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus();
+		const field = document.querySelector<HTMLElement>('main [aria-invalid="true"]');
+		// Its section may have been closed by hand; a hidden field can't take the focus.
+		field?.closest('details')?.setAttribute('open', '');
+		field?.focus();
 	}
 
 	const changeSquare: SubmitFunction = (input) => {
@@ -100,6 +131,8 @@
 		return save(async (result) => {
 			if (result.type !== 'success') return focusProblem();
 			said = result.data?.placed ? `${result.data.placed} is on the board.` : 'Target set.';
+			// Done with this square: the next tap should choose another, not move the new habit.
+			if (result.data?.placed) selected = null;
 			await focusSquare(position);
 		})(input);
 	};
@@ -108,7 +141,7 @@
 		if (result.type === 'success') said = 'Board shuffled.';
 	});
 
-	const finish = save(async (result) => {
+	const start = save(async (result) => {
 		if (result.type === 'success') {
 			rewards = data.rewards;
 			said = 'Rewards saved.';
@@ -174,13 +207,13 @@
 					{data.daysLeft === 1 ? 'day' : 'days'} left.
 				</p>
 			{/if}
-			{#if form?.message}
+			{#if unsaved || form?.message}
 				<p
 					role="alert"
 					class="type-fitness flex items-center gap-2 rounded-xl bg-tint px-4 py-3 font-bold text-ink"
 				>
 					<Icon name="warning" />
-					{form.message}
+					{unsaved ? 'Not saved. Check your connection and try again.' : form?.message}
 				</p>
 			{/if}
 			<BoardEditor
@@ -216,7 +249,7 @@
 				method="POST"
 				action={`?/start${data.keep}`}
 				novalidate
-				use:enhance={finish}
+				use:enhance={start}
 				oninput={trackTyping}
 				class="flex flex-col gap-4"
 			>

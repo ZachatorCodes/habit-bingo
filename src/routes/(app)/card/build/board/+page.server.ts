@@ -68,7 +68,7 @@ const placeIn = (ref: string, habitId: string) => (draft: CardDraft) => {
 export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 	const context = await builderContext(locals, cookies, url);
 	const { db, person, month, forNext } = context;
-	const { draft, size, habits, kept, startDate, gaps } = await openBoard(context);
+	const { draft, size, library, habits, kept, startDate, gaps } = await openBoard(context);
 	const editing = draft.cardId !== null;
 	const [logged, starters, source] = await Promise.all([
 		loggedCounts(context),
@@ -96,7 +96,11 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 		selected: squares[asked] ? asked : null,
 		choices,
 		/** What Surprise me would do: pick from the library, add a Quick start habit, or nothing. */
-		surprise: choices.length ? ('library' as const) : starters.length ? ('starter' as const) : null,
+		surprise: library.some((habit) => !onBoard.has(habit.id))
+			? ('library' as const)
+			: starters.length
+				? ('starter' as const)
+				: null,
 		rewards: draft.rewards,
 		rewardsMissing: gaps.rewards.length > 0,
 		/** Set when the days left shortened a target on a new card. */
@@ -140,14 +144,15 @@ export const actions: Actions = {
 	surprise: async ({ locals, cookies, url, request }) => {
 		const context = await builderContext(locals, cookies, url);
 		const { db, person } = context;
-		const { draft, habits } = await openBoard(context);
+		const { draft, library, habits } = await openBoard(context);
 		const square = (await readForm(request))('square');
 		const position = squareAt(draft, square);
 		if (position === null) return fail(400, { message: CHANGED });
 		// The habit about to leave doesn't count toward its category.
 		const staying = draft.habitIds.filter((id) => id !== draft.layout![position]);
 		const categories = staying.map((id) => habits.get(id)!.category);
-		const choices = [...habits.values()].filter((habit) => !draft.habitIds.includes(habit.id));
+		// The library only: an archived habit still on the started card is never brought back at random.
+		const choices = library.filter((habit) => !draft.habitIds.includes(habit.id));
 		let id = surpriseHabit(choices, categories, Math.random);
 		let name = habits.get(id ?? '')?.name;
 		if (id === null) {
@@ -173,11 +178,11 @@ export const actions: Actions = {
 		if (!result.ok) {
 			return fail(400, { at: square, values, errors: { [result.field]: result.message } });
 		}
-		return (
-			(await changeBoard(context, placeIn(square, result.habit.id))) ?? {
-				placed: result.habit.name
-			}
-		);
+		const refused = await changeBoard(context, placeIn(square, result.habit.id));
+		if (!refused) return { placed: result.habit.name };
+		return fail(400, {
+			message: `Your board changed. ${result.habit.name} is in your habits now.`
+		});
 	},
 
 	target: async ({ locals, cookies, url, request }) => {
@@ -248,6 +253,10 @@ export const actions: Actions = {
 		const typed = Object.fromEntries(
 			REWARDS.map((key) => [key, form.has(key) ? formText(form, key) : draft.rewards[key]])
 		) as CardDraft['rewards'];
+
+		// Saved even when something else is missing, so typed rewards are never lost.
+		if (REWARDS.every((key) => typed[key].trim().length <= 80))
+			await changeDraft(db, person.id, draft.month, (saved) => ({ ...saved, rewards: typed }));
 
 		const empty = board.gaps.squares;
 		if (empty.length > 0) {

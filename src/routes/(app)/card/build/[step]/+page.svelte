@@ -81,7 +81,7 @@
 <PageHeader
 	title={data.forNext
 		? `Your ${data.monthName} card · starts ${data.monthName} 1`
-		: `${data.draft.cardId ? 'Edit' : 'Build'} your ${data.monthName} card`}
+		: `Build your ${data.monthName} card`}
 	summary={data.forNext
 		? `It starts on ${data.monthName} 1, and you can change it until the end of ${data.monthName} 2.`
 		: 'Your progress is saved as you go.'}
@@ -148,11 +148,12 @@
 							class="mt-4"
 							use:enhance={({ formElement }) => trackCreated(formElement)}
 						>
-							{#key createForm?.values ?? data.values}
+							{#key createForm?.values}
 								<HabitForm
 									values={createForm?.values ?? data.values}
 									errors={createForm?.errors ?? {}}
 									submitLabel="Add habit"
+									cancel={false}
 								/>
 							{/key}
 						</form>

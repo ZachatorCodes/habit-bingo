@@ -162,8 +162,11 @@ test('a habit archived before starting leaves an empty square', async ({ page, b
 	expect(response.status()).toBe(400);
 	expect(await response.text()).toContain('Pick a habit for 1 square.');
 
+	// The rewards typed before that refusal are saved.
 	await page.goto('/card/build/board');
 	await waitForHydration(page);
+	await expect(page.getByRole('definition').first()).toHaveText('Ice cream');
+	await page.getByText('Edit rewards').click();
 	expect(await boardNames(page)).toEqual(['Pick a habit', ...before.slice(1)]);
 	await fillRewards(page);
 	await page.getByRole('button', { name: 'Start card' }).click();
@@ -312,12 +315,14 @@ test('replacing a logged habit warns first, and putting it back keeps its check-
 	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	await waitForHydration(page);
 	await expect(page.getByText(/Saving deletes/)).toHaveCount(0);
-	await page.getByRole('button', { name, exact: true }).click();
+	const position = (await boardNames(page)).indexOf(name);
+	await boardButtons(page).nth(position).click();
 	await page.getByText('Change habit').click();
 	await expect(page.getByText('1 check-in will be deleted when you save.')).toBeVisible();
 	await page.getByRole('button', { name: 'Surprise me' }).click();
 	await expect(page.getByText('Saving deletes 1 check-in.')).toBeVisible();
 
+	await boardButtons(page).nth(position).click();
 	await page.getByText('Change habit').click();
 	await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
 	await expect(page.getByText(/Saving deletes/)).toHaveCount(0);
@@ -351,6 +356,50 @@ test('cancel editing leaves the card unchanged', async ({ page }) => {
 	// The draft is gone: the builder goes straight back to the card.
 	await page.goto('/card/build/board');
 	await expect(page).toHaveURL(/\/card$/);
+});
+
+test('pressing Edit card again keeps the changes made so far', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await waitForHydration(page);
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await expect(page.getByRole('status')).toHaveText(/swapped places/);
+	const names = await boardNames(page);
+	await page.goto('/card');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	expect(await boardNames(page)).toEqual(names);
+});
+
+test('surprise me never brings back a habit archived since', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	await page.goto('/me/habits');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Archive Go biking', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Archive Go biking', exact: true })).toHaveCount(0);
+	await page.goto('/card');
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Edit card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Go biking', exact: true }).click();
+	for (let i = 0; i < 2; i++) {
+		if (i > 0) await boardButtons(page).first().click();
+		await page.getByText('Change habit').click();
+		await page.getByRole('button', { name: 'Surprise me (adds a Quick start habit)' }).click();
+		await expect(page.getByText('Change habit')).toHaveCount(0);
+		expect(await boardNames(page)).not.toContain('Go biking');
+	}
+	// It can still be put back by hand.
+	await boardButtons(page).first().click();
+	await page.getByText('Change habit').click();
+	await expect(page.getByRole('button', { name: /^Go biking/ }).first()).toBeVisible();
 });
 
 test('editing has only the board', async ({ page }) => {

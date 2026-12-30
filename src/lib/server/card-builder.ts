@@ -85,6 +85,7 @@ export async function openBoard({
 	if (!ready?.size) redirect(303, to());
 	return {
 		draft: ready,
+		library,
 		size: ready.size,
 		habits,
 		kept,

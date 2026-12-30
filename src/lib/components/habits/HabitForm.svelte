@@ -22,8 +22,10 @@
 		values: HabitInput;
 		errors?: Record<string, string>;
 		submitLabel: string;
+		/** A Cancel link back to the library; off where the form is part of another page. */
+		cancel?: boolean;
 	};
-	let { values, errors = {}, submitLabel }: Props = $props();
+	let { values, errors = {}, submitLabel, cancel = true }: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	let picked = $state(values.icon);
@@ -235,11 +237,13 @@
 
 	<div class="flex flex-wrap items-center gap-3">
 		<Button type="submit">{submitLabel}</Button>
-		<a
-			href={resolve('/(app)/me/habits')}
-			class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-		>
-			Cancel
-		</a>
+		{#if cancel}
+			<a
+				href={resolve('/(app)/me/habits')}
+				class="inline-flex min-h-11 items-center rounded-full px-4 font-extrabold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+			>
+				Cancel
+			</a>
+		{/if}
 	</div>
 </div>

@@ -266,7 +266,8 @@ test('changing a habit keeps every other square', async ({ page }) => {
 	await expect(page.getByRole('status')).toHaveText(`${picked} is on the board.`);
 	expect(await boardNames(page)).toEqual(names.with(2, picked));
 	await expect(boardButtons(page).nth(2)).toBeFocused();
-	await expect(boardButtons(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+	// Let go of, so the next tap chooses another square instead of moving the new habit.
+	await expect(boardButtons(page).nth(2)).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a new habit goes straight into the square and the library', async ({ page }) => {
@@ -395,6 +396,49 @@ test('going back to change one tick keeps the board', async ({ page }) => {
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	expect(await boardNames(page)).toEqual(names.with(3, name));
+});
+
+test('a lost connection keeps the page and what was typed', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	await page.getByLabel('First bingo').fill('Ice cream');
+	await page.context().setOffline(true);
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await expect(page.getByRole('alert')).toHaveText(
+		/Not saved\. Check your connection and try again\./
+	);
+	expect(await boardNames(page)).toEqual(names);
+	await expect(page.getByLabel('First bingo')).toHaveValue('Ice cream');
+	await page.context().setOffline(false);
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await expect(page.getByRole('status')).toHaveText(/swapped places/);
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the New habit form stays on the board and keeps its text', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	await boardButtons(page).first().click();
+	await page.getByText('Change habit').click();
+	await page.getByText('New habit', { exact: true }).click();
+	await expect(page.getByRole('link', { name: 'Cancel' })).toHaveCount(0);
+	await page.getByRole('textbox', { name: 'Name' }).fill('Stretch daily');
+	await fillRewards(page);
+	await page.getByRole('button', { name: 'Save rewards' }).click();
+	await expect(page.getByRole('status')).toHaveText('Rewards saved.');
+	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Stretch daily');
+});
+
+test('a missing reward is shown even when its fields were closed', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	await page.getByText('Write your rewards').click();
+	await expect(page.getByLabel('First bingo')).toBeHidden();
+	await page.getByRole('button', { name: 'Start card' }).click();
+	await expect(page.getByLabel('First bingo')).toBeFocused();
 });
 
 test('later steps redirect back until earlier ones are done', async ({ page }) => {

@@ -144,11 +144,27 @@ Spare days only make sense today. On an earlier day, and on last month's card on
 - **Screen readers** hear where it went: "Meditate moved to Done".
 - A check-in that is refused puts the row back with its message, as now.
 
+## The habit pop-up
+
+Asked for by the owner on 2026-12-29. Tapping a habit on Today opens the same pop-up as tapping its
+square on the card, and you stay on Today. Until now that happened only from 1024px; phones and tablets
+left for the habit's own page.
+
+- It works the same at every size: a sheet from the bottom on phones, a centered window on small
+  tablets, a side panel from 768px, as on the card.
+- It opens from a row's name, the board beside the list, and a Heads up line about one habit.
+- The address stays on Today, so a refresh or a shared link never lands on the habit's page. Back,
+  Escape, the close button and a tap outside all close it.
+- It opens on the day being viewed: from yesterday's list, it logs yesterday.
+- Closing it updates Today, and focus returns to the habit, wherever its row is now. If that section is
+  folded, focus goes to the top of the list.
+- Without JavaScript, or when opened in a new tab, the habit's own page opens as now.
+
 ## How it is built
 
 - The spare-day rule, sections, order and words live in `src/lib/game` beside today's rules, with
   tests first and full coverage. The page only draws what it is given. M18's reminders reuse the rule.
-- The habit panel, the card and check-in saving do not change.
+- The habit pop-up's contents, the card and check-in saving do not change.
 - §4.5 and §4.8 of the v2 design get a note pointing here.
 
 ## Tests
@@ -157,7 +173,7 @@ Spare days only make sense today. On an earlier day, and on last month's card on
   the start or end of the month, the last day, times and days, targets above the days left.
 - **Browser:** the full week in the example above using the test clock; first-week warning; a lost
   habit in More; Heads up not repeating a row; an earlier day; logging without JavaScript; focus after
-  a row moves; three screen sizes with no sideways scrolling.
+  a row moves; the pop-up on a phone, tablet and computer; three screen sizes with no sideways scrolling.
 
 ## Calls made while writing this
 

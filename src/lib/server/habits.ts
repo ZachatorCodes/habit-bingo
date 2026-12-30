@@ -4,7 +4,7 @@ import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-or
 import { CATEGORIES, isCategoryId, type CategoryId } from '#lib/game/categories.ts';
 import { normalizeRule } from '#lib/game/habit-rules.ts';
 import { isPickableIcon, type IconName } from '#lib/game/icons.ts';
-import { STARTERS } from '#lib/game/starters.ts';
+import { STARTERS, type Starter } from '#lib/game/starters.ts';
 import type { Habit, HabitInput } from '#lib/game/types.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { card, cardSquare, habit } from '#lib/server/db/schema.ts';
@@ -214,6 +214,16 @@ export function addedStarterIds(habits: readonly Habit[]): string[] {
 	);
 }
 
+/** Quick start habits for random picks: none the person has, or has archived. */
+export async function unusedStarters(db: Db, userId: string): Promise<Starter[]> {
+	const [active, archived] = await Promise.all([
+		listHabits(db, userId),
+		listHabits(db, userId, { archived: true })
+	]);
+	const used = addedStarterIds([...active, ...archived]);
+	return STARTERS.filter((starter) => !used.includes(starter.id));
+}
+
 /**
  * Adds a suggestion to the library unless an active habit already has its name. Runs under a
  * per-user lock so a double tap can't insert it twice.
@@ -222,19 +232,21 @@ export async function addStarter(
 	db: Db,
 	userId: string,
 	starterId: string
-): Promise<{ ok: true; added: boolean } | { ok: false; message: string }> {
+): Promise<{ ok: true; added: boolean; habitId: string } | { ok: false; message: string }> {
 	const starter = STARTERS.find((s) => s.id === starterId);
 	if (!starter) return { ok: false, message: 'Unknown suggestion.' };
 	return db.transaction(async (tx) => {
 		await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'starter:' + userId}))`);
 		const active = await tx
-			.select({ name: habit.name })
+			.select({ id: habit.id, name: habit.name })
 			.from(habit)
 			.where(and(eq(habit.userId, userId), isNull(habit.archivedAt)));
-		if (active.some((row) => sameName(row.name, starter.name))) return { ok: true, added: false };
+		const same = active.find((row) => sameName(row.name, starter.name));
+		if (same) return { ok: true, added: false, habitId: same.id };
 		if (active.length >= MAX_ACTIVE_HABITS) return { ok: false, message: CAP_MESSAGE };
+		const habitId = crypto.randomUUID();
 		await tx.insert(habit).values({
-			id: crypto.randomUUID(),
+			id: habitId,
 			userId,
 			icon: starter.icon,
 			name: starter.name,
@@ -242,6 +254,6 @@ export async function addStarter(
 			isPrivate: false,
 			...starter.rule
 		});
-		return { ok: true, added: true };
+		return { ok: true, added: true, habitId };
 	});
 }

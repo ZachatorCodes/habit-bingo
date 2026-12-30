@@ -66,6 +66,6 @@ export const actions: Actions = {
 		if (!card) redirect(303, '/card/build');
 		if (!isEditable(card, now)) return fail(400, { message: 'This card is locked.' });
 		await saveDraft(db, user.id, draftFromCard(card));
-		redirect(303, '/card/build/habits');
+		redirect(303, '/card/build/board');
 	}
 };

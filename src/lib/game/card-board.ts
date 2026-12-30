@@ -1,7 +1,7 @@
 // Changing the board of a card being built: copy, place, swap, shuffle. Every function returns a new
 // draft whose `habitIds` and `targets` follow its layout.
 import { CARD_SIZES, shuffleLayout, type CardSize } from './card-layout.ts';
-import { emptyDraft, type CardDraft } from './card-draft.ts';
+import { emptyDraft, squareRef, type CardDraft } from './card-draft.ts';
 import type { Rewards } from './types.ts';
 
 type Layout = (string | null)[];
@@ -54,6 +54,14 @@ export function startFresh(draft: CardDraft): CardDraft {
 	return { ...emptyDraft(draft.month), rewards: draft.rewards };
 }
 
+/** The position a `squareRef` names, or null when that square has changed since or can't be used. */
+export function squareAt(draft: CardDraft, ref: string): number | null {
+	const position = Number.parseInt(ref);
+	const { layout } = draft;
+	if (!layout || !isSeat(layout, position)) return null;
+	return squareRef(position, layout[position]) === ref ? position : null;
+}
+
 /** Puts a habit in one square; nothing else moves. Null when it can't go there. */
 export function placeHabit(draft: CardDraft, position: number, habitId: string): CardDraft | null {
 	const { layout } = draft;
@@ -76,14 +84,17 @@ export function shuffleBoard(draft: CardDraft, random: () => number): CardDraft 
 }
 
 /**
- * Seats a full set of picked habits. Habits already on the board stay where they are and new ones
- * take the freed squares; without a board yet, everything is shuffled. The draft must have a size.
+ * Seats the picked habits. Habits already on the board stay where they are and new ones
+ * take the freed squares; without a board yet, everything is shuffled. Squares without a pick stay
+ * empty. The draft must have a size.
  */
 export function seatHabits(draft: CardDraft, habitIds: string[], random: () => number): CardDraft {
 	const { layout } = draft;
 	const size = draft.size!;
-	if (layout?.length !== CARD_SIZES[size].squares)
-		return withLayout(draft, shuffleLayout(habitIds, size, random));
+	if (layout?.length !== CARD_SIZES[size].squares) {
+		const seats = Array.from({ length: CARD_SIZES[size].habits }, (_, i) => habitIds[i] ?? null);
+		return withLayout(draft, shuffleLayout(seats, size, random));
+	}
 	const waiting = habitIds.filter((id) => !layout.includes(id));
 	const picked = new Set(habitIds);
 	return withLayout(

@@ -5,11 +5,12 @@ import {
 	placeHabit,
 	seatHabits,
 	shuffleBoard,
+	squareAt,
 	startFresh,
 	swapSquares,
 	withoutMissing
 } from './card-board.ts';
-import { emptyDraft, type CardDraft } from './card-draft.ts';
+import { emptyDraft, squareRef, type CardDraft } from './card-draft.ts';
 
 const LAYOUT = ['a', 'b', 'c', 'd', null, 'e', 'f', 'g', 'h'];
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -123,6 +124,21 @@ describe('swapSquares', () => {
 	});
 });
 
+describe('squareAt', () => {
+	it('finds a square only while it still holds what the page showed', () => {
+		expect(squareAt(draft, squareRef(5, 'e'))).toBe(5);
+		expect(squareAt(draft, squareRef(5, 'f'))).toBeNull();
+		expect(squareAt(draft, squareRef(5, null))).toBeNull();
+		const empty = withoutMissing(draft, new Set(IDS.slice(1)));
+		expect(squareAt(empty, squareRef(0, null))).toBe(0);
+	});
+
+	it.each(['', 'x', '4:', '9:', ':a', '0'])('refuses "%s"', (ref) => {
+		expect(squareAt(draft, ref)).toBeNull();
+		expect(squareAt({ ...draft, layout: null }, ref)).toBeNull();
+	});
+});
+
 describe('shuffleBoard', () => {
 	it('shuffles empty squares along and keeps the center', () => {
 		const empty = withoutMissing(draft, new Set(IDS.slice(1)));
@@ -158,6 +174,12 @@ describe('seatHabits', () => {
 describe('withoutMissing', () => {
 	it('returns the same draft when nothing is missing', () => {
 		expect(withoutMissing(draft, new Set(IDS))).toBe(draft);
+	});
+
+	it('seats a draft that has fewer picks than squares, or more', () => {
+		expect(gaps(seatHabits({ ...draft, layout: null }, ['a', 'b'], zero)).squares).toHaveLength(6);
+		const many = seatHabits({ ...draft, layout: null }, [...IDS, 'x'], zero);
+		expect(many.habitIds.toSorted()).toEqual(IDS);
 	});
 
 	it('drops picks before there is a board', () => {

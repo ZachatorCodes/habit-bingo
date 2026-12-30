@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newMember, newMemberWithHabits, waitForHydration } from './fixtures.ts';
+import {
+	boardButtons,
+	boardNames,
+	buildToBoard,
+	fillRewards,
+	newMember,
+	newMemberWithHabits,
+	waitForHydration
+} from './fixtures.ts';
 
 /** Picks a size by clicking its visible label (the radio itself is visually hidden). */
 async function chooseSize(page: Page, name: RegExp): Promise<void> {
@@ -59,12 +67,12 @@ test('the builder starts at Size and moves to Habits', async ({ page }) => {
 	await pickHabits(page, 8);
 	await expect(page.getByText('8 of 8 picked')).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	await expect(page.getByRole('link', { name: 'Habits' })).toBeVisible();
 
 	// Progress is saved: coming back later resumes at the first open step.
 	await page.goto('/card/build');
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
 	await page.goto('/card/build/habits');
 	await expect(page.getByText('8 of 8 picked')).toBeVisible();
 });
@@ -123,96 +131,201 @@ test("another person's habit id is refused", async ({ browser, page }) => {
 	await other.close();
 });
 
-async function startAtTargets(page: Page): Promise<void> {
-	await startAtHabits(page);
-	await pickHabits(page, 8);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await waitForHydration(page);
-}
-
-test('targets show the days left and accept an override', async ({ page }) => {
+test('swapping two squares moves only those two, and survives a reload', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
-	await startAtTargets(page);
-	await expect(page.getByRole('heading', { name: /\d+ days? left in \w+/ })).toBeVisible();
-	const first = page.getByRole('spinbutton').first();
-	await first.fill('2');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
-
-	// The override is saved with the draft.
-	await page.goto('/card/build/targets');
-	await expect(page.getByRole('spinbutton').first()).toHaveValue('2');
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	const squares = boardButtons(page);
+	await squares.first().click();
+	await expect(squares.first()).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('heading', { name: names[0] })).toBeVisible();
+	await squares.last().click();
+	const swapped = [names[7], ...names.slice(1, 7), names[0]];
+	await expect.poll(() => boardNames(page)).toEqual(swapped);
+	await expect(page.getByRole('status')).toHaveText(`${names[0]} and ${names[7]} swapped places.`);
+	await expect(squares.last()).toBeFocused();
+	await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
+	await page.reload();
+	expect(await boardNames(page)).toEqual(swapped);
 });
 
-test('an out-of-range target is explained on that row', async ({ page }) => {
+test('tapping the chosen square again lets go', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
-	await startAtTargets(page);
-	const first = page.getByRole('spinbutton').first();
-	await first.fill('0');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
-	await expect(page.getByText(/Pick a number from 1 to \d+\./)).toBeVisible();
-	await expect(first).toHaveAttribute('aria-invalid', 'true');
-	await expect(first).toHaveAccessibleDescription(/Pick a number from 1 to \d+\./);
-	// What was typed is kept.
-	await expect(first).toHaveValue('0');
+	await buildToBoard(page);
+	const first = boardButtons(page).first();
+	await first.click();
+	await expect(page.getByText('Change habit')).toBeVisible();
+	await first.click();
+	await expect(first).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByText('Change habit')).toHaveCount(0);
 });
 
-test('rewards are required', async ({ page }) => {
+test('quick swaps all count, in order', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
-	await startAtTargets(page);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/rewards$/);
+	await buildToBoard(page);
+	const [a, b, c, ...rest] = await boardNames(page);
+	// The second swap moves a square the first is still saving.
+	for (const i of [0, 1, 1, 2]) await boardButtons(page).nth(i).click({ noWaitAfter: true });
+	await expect(page.getByRole('status')).toHaveText(`${a} and ${c} swapped places.`);
+	await page.reload();
+	expect(await boardNames(page)).toEqual([b, c, a, ...rest]);
+});
+
+test('a stale tab cannot change the wrong square', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	const stale = await page.context().newPage();
+	await stale.goto('/card/build/board');
+	await waitForHydration(stale);
+
+	await boardButtons(page).first().click();
+	await boardButtons(page).nth(1).click();
+	await expect(page.getByRole('status')).toHaveText(/swapped places/);
+
+	await boardButtons(stale).first().click();
+	await stale.getByText('Change habit').click();
+	await stale.getByRole('button', { name: /^Surprise me/ }).click();
+	await expect(stale.getByRole('alert')).toHaveText(/Your board changed\. Try again\./);
+	const now = [names[1], names[0], ...names.slice(2)];
+	await expect.poll(() => boardNames(stale)).toEqual(now);
+});
+
+test('a target can be adjusted and set back to normal', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	await boardButtons(page).first().click();
+	await page.getByText('Adjust target').click();
+	const target = page.getByRole('spinbutton', { name: 'Target' });
+	const normal = await target.inputValue();
+	const changed = normal === '1' ? '2' : '1';
+	await target.fill(changed);
+	await page.getByRole('button', { name: 'Set target' }).click();
+	await expect(page.getByRole('status')).toHaveText('Target set.');
+	await expect(boardButtons(page).first()).toBeFocused();
+	await page.reload();
 	await waitForHydration(page);
+	await boardButtons(page).first().click();
+	await page.getByText('Adjust target').click();
+	await expect(target).toHaveValue(changed);
+	await page.getByRole('button', { name: `Back to ${normal}` }).click();
+	await expect(target).toHaveValue(normal);
+	await expect(page.getByRole('button', { name: /^Back to/ })).toHaveCount(0);
+});
+
+test('an out-of-range target is explained beside the field', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	await boardButtons(page).first().click();
+	await page.getByText('Adjust target').click();
+	const target = page.getByRole('spinbutton', { name: 'Target' });
+	await target.fill('999');
+	await page.getByRole('button', { name: 'Set target' }).click();
+	await expect(target).toHaveAttribute('aria-invalid', 'true');
+	await expect(target).toHaveAccessibleDescription(/Pick a number from \d+ to \d+\./);
+	await expect(target).toHaveValue('999');
+	await expect(target).toBeFocused();
+	// The problem belongs to that square, not the next one chosen.
+	await boardButtons(page).first().click();
+	await boardButtons(page).nth(1).click();
+	await expect(page.getByText(/Pick a number from/)).toHaveCount(0);
+});
+
+test('the rewards are asked for before the card starts, and typed ones are kept', async ({
+	page
+}) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
 	await page.getByLabel('Blackout').fill('A weekend away');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByText('Write a reward (up to 80 characters).')).toBeVisible();
-	await expect(page.getByLabel('First bingo')).toHaveAttribute('aria-invalid', 'true');
+	await page.getByRole('button', { name: 'Start card' }).click();
+	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await expect(page.getByText('Write a reward (up to 80 characters).')).toHaveCount(2);
+	await expect(page.getByLabel('First bingo')).toBeFocused();
+	// Changing the board doesn't lose what was typed.
+	await boardButtons(page).first().click();
+	await boardButtons(page).last().click();
+	await expect(page.getByRole('status')).toHaveText(/swapped places/);
 	await expect(page.getByLabel('Blackout')).toHaveValue('A weekend away');
 
-	await page.getByLabel('First bingo').fill('Ice cream');
-	await page.getByLabel('5 squares').fill('Movie night');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/board$/);
+	await fillRewards(page);
+	await page.getByRole('button', { name: 'Start card' }).click();
+	await expect(page).toHaveURL(/\/card\?started=1$/);
 });
 
-test('a habit archived after picking sends the person back to Habits', async ({ page }) => {
+test('changing a habit keeps every other square', async ({ page }) => {
 	await newMemberWithHabits(page, 9);
-	await startAtHabits(page);
-	const name = (
-		await page
-			.locator('label')
-			.filter({ has: page.getByRole('checkbox') })
-			.first()
-			.locator('.font-extrabold')
-			.innerText()
-	).trim();
-	await pickHabits(page, 8);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	await boardButtons(page).nth(2).click();
+	await page.getByText('Change habit').click();
+	const choice = page.locator('button[name="habitId"]');
+	await expect(choice).toHaveCount(1);
+	const picked = (await choice.locator('.font-extrabold').innerText()).trim();
+	await choice.click();
+	await expect(page.getByRole('status')).toHaveText(`${picked} is on the board.`);
+	expect(await boardNames(page)).toEqual(names.with(2, picked));
+	await expect(boardButtons(page).nth(2)).toBeFocused();
+	await expect(boardButtons(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+});
 
+test('a new habit goes straight into the square and the library', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	await boardButtons(page).nth(5).click();
+	await page.getByText('Change habit').click();
+	await page.getByText('New habit', { exact: true }).click();
+	// Refused first: what was typed stays.
+	await page.getByRole('textbox', { name: 'Name' }).fill('Stretch daily');
+	await page.getByRole('spinbutton', { name: /./ }).first().fill('999');
+	await page.getByRole('button', { name: 'Add to card' }).click();
+	await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Stretch daily');
+	await page.locator('input[type="number"][aria-invalid="true"]').fill('3');
+	await page.getByRole('button', { name: 'Add to card' }).click();
+	await expect(page.getByRole('status')).toHaveText('Stretch daily is on the board.');
+	expect(await boardNames(page)).toEqual(names.with(5, 'Stretch daily'));
 	await page.goto('/me/habits');
-	await waitForHydration(page);
-	await page.getByRole('button', { name: `Archive ${name}`, exact: true }).click();
-	await expect(page.getByRole('button', { name: `Archive ${name}`, exact: true })).toHaveCount(0);
+	await expect(page.getByText('Stretch daily', { exact: true }).first()).toBeVisible();
+});
 
-	await page.goto('/card/build/targets');
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await page.goto('/card/build/rewards');
-	await expect(page).toHaveURL(/\/card\/build\/habits$/);
-	await waitForHydration(page);
-	await expect(page.getByText('7 of 8 picked')).toBeVisible();
+test("another person's habit cannot be put on the board", async ({ browser, page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	const names = await boardNames(page);
+	const mine = await boardButtons(page)
+		.first()
+		.evaluate((el) => (el as HTMLButtonElement).value);
+	const other = await browser.newContext();
+	const otherPage = await other.newPage();
+	await newMemberWithHabits(otherPage, 9);
+	await buildToBoard(otherPage);
+	await boardButtons(otherPage).first().click();
+	const foreign = await otherPage
+		.locator('button[name="habitId"]')
+		.evaluate((el) => (el as HTMLButtonElement).value);
+	await other.close();
 
-	// Another habit takes its place and the builder carries on.
-	const unpicked = page
-		.locator('label')
-		.filter({ has: page.getByRole('checkbox', { checked: false }) })
-		.first();
-	await unpicked.click();
-	await expect(page.getByText('8 of 8 picked')).toBeVisible();
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/card\/build\/targets$/);
+	await boardButtons(page).nth(1).click();
+	const from = await page.locator('input[name="from"]').inputValue();
+	expect(mine).toBe('0');
+	const response = await page.request.post('/card/build/board?/place', {
+		headers: { origin: new URL(page.url()).origin, accept: 'text/html' },
+		form: { square: from, habitId: foreign }
+	});
+	expect(response.status()).toBe(400);
+	expect(await response.text()).toContain('Pick from your habits.');
+	await page.reload();
+	expect(await boardNames(page)).toEqual(names);
+});
+
+test('the old Targets and Rewards addresses lead to the board', async ({ page }) => {
+	await newMemberWithHabits(page, 8);
+	await buildToBoard(page);
+	for (const step of ['targets', 'rewards']) {
+		await page.goto(`/card/build/${step}`);
+		await expect(page).toHaveURL(/\/card\/build\/board$/);
+	}
 });
 
 test('later steps redirect back until earlier ones are done', async ({ page }) => {

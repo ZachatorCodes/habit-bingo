@@ -14,15 +14,13 @@
 	const LABELS: Record<Step, string> = {
 		size: 'Size',
 		habits: 'Habits',
-		targets: 'Targets',
-		rewards: 'Rewards',
 		board: 'Board'
 	};
 	const position = $derived(steps.indexOf(current) + 1);
 </script>
 
 <!-- A slim bar: one segment per step, names below. -->
-<ol aria-label="Card builder steps" class="grid grid-cols-5 gap-1.5 text-[12px] font-semibold">
+<ol aria-label="Card builder steps" class="grid grid-cols-3 gap-1.5 text-[12px] font-semibold">
 	{#each steps as step (step)}
 		{@const done = completed.includes(step) && step !== current}
 		<li aria-current={step === current ? 'step' : undefined} class="relative flex flex-col gap-1.5">

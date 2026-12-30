@@ -4,9 +4,9 @@ import type { Db } from '#lib/server/db/client.ts';
 import type { Card } from '#lib/server/cards.ts';
 import { cardDraft, user } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
+import { swapSquares } from '#lib/game/card-board.ts';
 import { emptyDraft } from '#lib/game/card-draft.ts';
-import { archiveHabit, createHabit } from './habits';
-import { discardDraft, draftFromCard, getDraft, pickedHabits, saveDraft } from './card-drafts';
+import { changeDraft, discardDraft, draftFromCard, getDraft, saveDraft } from './card-drafts';
 
 let db: Db;
 let userId: string;
@@ -101,12 +101,11 @@ describe('card drafts', () => {
 			cardId: 'card-1',
 			size: 3,
 			habitIds: ids,
-			// The card's own targets, so editing shows them as they are.
-			targets: { h3: 1, h1: 2, h2: 3, h4: 4, h5: 6, h6: 7, h7: 8, h8: 9 },
+			targets: {},
 			rewards: { bingo: 'a', sixty: 'b', blackout: 'c' },
 			layout,
 			copiedFrom: null,
-			completed: ['habits', 'targets', 'rewards', 'board']
+			completed: []
 		});
 
 		const big: Card = {
@@ -120,29 +119,53 @@ describe('card drafts', () => {
 		expect(bigDraft.layout).toHaveLength(25);
 		expect(bigDraft.layout![12]).toBeNull();
 		expect(bigDraft.habitIds).toHaveLength(24);
-		expect(Object.keys(bigDraft.targets)).toHaveLength(24);
 	});
 
-	it('pickedHabits gives the picks in order, or null once one is archived', async () => {
-		const ids: string[] = [];
-		for (let i = 0; i < 8; i++) {
-			const made = await createHabit(db, userId, {
-				icon: 'bicycle',
-				name: `Habit ${i}`,
-				category: 'fitness',
-				direction: 'atLeast',
-				period: 'week',
-				countMode: 'days',
-				target: 3,
-				isPrivate: false
-			});
-			if (!made.ok) throw new Error(made.message);
-			ids.push(made.habit.id);
-		}
-		const draft = { ...emptyDraft('2026-10'), size: 3 as const, habitIds: [...ids].reverse() };
-		const picked = await pickedHabits(db, userId, draft, 3, new Map());
-		expect(picked?.map((h) => h.id)).toEqual([...ids].reverse());
-		await archiveHabit(db, userId, ids[0], new Date());
-		expect(await pickedHabits(db, userId, draft, 3, new Map())).toBeNull();
+	it('draftFromCard leaves the square of a deleted habit empty', () => {
+		const squares = Array.from({ length: 9 }, (_, position) =>
+			position === 4
+				? { id: 'center', position, isCenter: true as const }
+				: {
+						id: `s${position}`,
+						position,
+						isCenter: false as const,
+						habitId: position ? `h${position}` : null
+					}
+		);
+		const card = {
+			id: 'card-1',
+			month: '2026-10',
+			size: 3,
+			rewards: { bingo: '', sixty: '', blackout: '' },
+			squares
+		};
+		const draft = draftFromCard(card as unknown as Card);
+		expect(draft.layout).toEqual([null, 'h1', 'h2', 'h3', null, 'h5', 'h6', 'h7', 'h8']);
+	});
+
+	describe('changeDraft', () => {
+		const board = {
+			...emptyDraft('2026-10'),
+			size: 3 as const,
+			habitIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+			layout: ['a', 'b', 'c', 'd', null, 'e', 'f', 'g', 'h']
+		};
+
+		it('keeps both of two changes made at once', async () => {
+			await saveDraft(db, userId, board);
+			await Promise.all([
+				changeDraft(db, userId, '2026-10', (draft) => swapSquares(draft, 0, 1)),
+				changeDraft(db, userId, '2026-10', (draft) => swapSquares(draft, 2, 3))
+			]);
+			const { layout } = await getDraft(db, userId, '2026-10');
+			expect(layout).toEqual(['b', 'a', 'd', 'c', null, 'e', 'f', 'g', 'h']);
+		});
+
+		it('saves nothing when the change is refused, or there is no draft', async () => {
+			await saveDraft(db, userId, board);
+			expect(await changeDraft(db, userId, '2026-10', () => null)).toBeNull();
+			expect(await getDraft(db, userId, '2026-10')).toEqual(board);
+			expect(await changeDraft(db, userId, '2026-11', (draft) => draft)).toBeNull();
+		});
 	});
 });

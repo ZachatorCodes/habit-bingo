@@ -1,6 +1,6 @@
 # M15: Today by urgency
 
-Draft for approval, 2026-12-29. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
+Approved 2026-12-29. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
 Replaces the Today sections in §4.5 of the [v2 design](2026-10-09-habit-bingo-v2-design.md), and part
 of Heads up (§4.8).
 

@@ -1,6 +1,6 @@
 # M18 part 1: Friends on Today
 
-Waiting for approval. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md). M18 is split in
+Approved 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md). M18 is split in
 two releases: this one, then **part 2, Notifications** (nudges and reminders), which gets its own design.
 
 ## Why
@@ -22,7 +22,7 @@ comments; new reactions; anything that compares or ranks friends.
 | B. Latest check-ins          | React right there, but it repeats the group feed and one busy friend can fill it |
 | C. One line                  | Smallest, but easy to overlook, and reacting means leaving the page              |
 
-The owner chose A, and splitting M18. Everything below is a proposal until approved.
+The owner chose A, and splitting M18.
 
 ## The row
 

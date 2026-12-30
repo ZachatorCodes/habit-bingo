@@ -18,7 +18,7 @@
 			Habit Bingo
 		</span>
 	</div>
-	<a href={resolve('/(app)/today')} aria-current={current('/today')} class="tab">
+	<a href={resolve('/(app)/today')} aria-current={current('/today', true)} class="tab">
 		<span class="pill"><Icon name="sun-horizon" size={26} /></span><span
 			class="label md:sr-only lg:not-sr-only"
 		>

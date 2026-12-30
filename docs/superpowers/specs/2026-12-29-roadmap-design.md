@@ -73,6 +73,9 @@ remaining day is needed, and not at all until its first full week has been met.
 
 ### M18 Cheering
 
+Split in two releases: [friends on Today](2026-12-30-m18-friends-on-today-design.md) first, then
+notifications (nudges and reminders), which gets its own design.
+
 - **Friends on Today:** who has logged today, with reactions. Someone who has not logged looks
   neutral, never behind.
 - **Nudges:** one per friend per day, from a few preset messages. No free text.

@@ -17,6 +17,8 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import FriendDay from '#lib/components/today/FriendDay.svelte';
+	import FriendsRow from '#lib/components/today/FriendsRow.svelte';
 	import DaySwitcher from '#lib/components/today/DaySwitcher.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import BingoCelebration from '#lib/components/card/BingoCelebration.svelte';
@@ -54,22 +56,25 @@
 		lastCardId = data.card?.id ?? null;
 	});
 
-	// Rows, the board and Heads up open the habit pop-up over Today, on the day being viewed. The address
-	// stays Today's, so a reload stays here; without JavaScript the link opens the pop-up's own page.
+	// Rows, the board and Heads up open the habit pop-up over Today, on the day being viewed, and a face
+	// opens that friend's day. The address stays Today's, so a reload stays here; without JavaScript the
+	// link opens the pop-up's own page.
 	let opening = false;
 	let byKeyboard = false;
 	async function openSheet(event: MouseEvent, href: string) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
 		event.preventDefault();
-		if (page.state.sheet || opening) return;
+		if (page.state.sheet || page.state.friend || opening) return;
 		opening = true;
 		byKeyboard = event.detail === 0;
 		if (data.card && data.card.day !== data.card.today && !href.includes('?'))
 			href += `?day=${data.card.day}`;
 		const result = await preloadData(href).finally(() => (opening = false));
 		if (result.type === 'loaded' && result.status === 200) {
-			pushState('', { sheet: result.data.sheet as App.PageState['sheet'] });
+			// One or the other, depending on what the link leads to.
+			const { sheet, friend } = result.data as App.PageState;
+			pushState('', sheet ? { sheet } : { friend });
 		} else {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
 			await goto(href);
@@ -77,26 +82,31 @@
 	}
 	let closing = false;
 	function closeSheet() {
-		if (!page.state.sheet || closing) return;
+		if (!(page.state.sheet || page.state.friend) || closing) return;
 		closing = true;
 		history.back();
 	}
 	// Once the sheet is gone, show what it changed. If that moved the habit's row, the focus follows it,
-	// or goes to the top of the list when the row is folded away.
+	// or goes to the top of the list when the row is folded away. A friend's face may move too.
 	async function refreshAfter(id: string) {
 		// Not invalidateAll: that would close a pop-up opened in the meantime.
 		await refreshAll();
 		await tick();
 		if (document.activeElement && document.activeElement !== document.body) return;
 		const options = { preventScroll: !byKeyboard };
-		const link = document.querySelector<HTMLElement>(`[data-square="${id}"] a`);
+		const link = document.querySelector<HTMLElement>(
+			`[data-square="${id}"] a, [data-friend="${id}"]`
+		);
 		link?.focus(options);
-		if (!link || document.activeElement !== link)
-			document.querySelector<HTMLElement>('[data-today-top]')?.focus(options);
+		if (link && document.activeElement === link) return;
+		const top =
+			document.querySelector<HTMLElement>('[data-today-top]') ?? document.querySelector('h1');
+		if (top && !top.hasAttribute('tabindex')) top.tabIndex = -1;
+		top?.focus(options);
 	}
 	let openId: string | null = null;
 	$effect(() => {
-		const id = page.state.sheet?.id ?? null;
+		const id = page.state.sheet?.id ?? page.state.friend?.userId ?? null;
 		closing = false;
 		if (openId && !id) void refreshAfter(openId);
 		openId = id;
@@ -115,6 +125,24 @@
 		if (page.state.sheet?.id === fresh.id) replaceState('', { sheet: fresh });
 		// Closed before its save finished: Today loaded too early, so load it again.
 		else await refreshAfter(fresh.id);
+	}
+
+	// After a reaction: reload the friend's day, unless it was closed or another one opened meanwhile.
+	async function refreshFriend(userId: string): Promise<boolean> {
+		const mine = ++refreshes;
+		const href = resolve('/(app)/today/friends/[userId]', { userId });
+		const result = await preloadData(`${href}?refresh=${Date.now()}`);
+		if (mine !== refreshes || page.state.friend?.userId !== userId) return true;
+		if (result.type === 'loaded' && result.status === 200) {
+			replaceState('', { friend: result.data.friend as App.PageState['friend'] });
+			return true;
+		}
+		if (result.status === 404) {
+			// They no longer share a group; closing loads Today again, without them.
+			closeSheet();
+			return true;
+		}
+		return false;
 	}
 
 	// With nothing due, More opens itself, so a new card never looks empty. It never closes by itself.
@@ -161,7 +189,7 @@
 	/** What every row on the page needs. */
 	const shared = $derived({
 		day: data.card?.day ?? '',
-		keep: data.keep ?? '',
+		keep: data.keep,
 		onerror: showError,
 		onopen: openSheet
 	});
@@ -243,7 +271,7 @@
 					</a>
 					<form
 						method="POST"
-						action="?/dismissRecap{data.keep ?? ''}"
+						action="?/dismissRecap{data.keep}"
 						use:enhance={() =>
 							async ({ result, update }) => {
 								if (result.type === 'redirect') await refreshAll();
@@ -295,6 +323,7 @@
 					</p>
 				{/if}
 				<TodaySection id="dueSoon" heading={HEADINGS.dueSoon} rows={sections.dueSoon} {...shared} />
+				<FriendsRow friends={data.friends} onopen={openSheet} />
 				<div class="flex flex-col">
 					<TodaySection
 						id="more"
@@ -307,6 +336,8 @@
 					<TodaySection id="done" heading={HEADINGS.done} rows={sections.done} folded {...shared} />
 					<TodaySection id="slip" heading={HEADINGS.slip} rows={sections.slip} folded {...shared} />
 				</div>
+			{:else}
+				<FriendsRow friends={data.friends} onopen={openSheet} />
 			{/if}
 		</div>
 	</div>
@@ -340,6 +371,13 @@
 {#if page.state.sheet}
 	<Sheet title={page.state.sheet.name} onclose={closeSheet}>
 		<HabitSheet data={page.state.sheet} onnavigate={refreshSheet} />
+	</Sheet>
+{/if}
+
+{#if page.state.friend}
+	{@const friend = page.state.friend}
+	<Sheet title={friend.name} onclose={closeSheet}>
+		<FriendDay day={friend} onrefresh={() => refreshFriend(friend.userId)} />
 	</Sheet>
 {/if}
 

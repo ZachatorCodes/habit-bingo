@@ -74,6 +74,26 @@ export type FeedItem = {
 	mine: ReactionIcon | null;
 };
 
+/** Someone who shares a group with you, in Today's row of faces. */
+export type FriendFace = {
+	userId: string;
+	name: string;
+	avatarIcon: string;
+	photo: string | null;
+	/** Logged a habit on their own today; slips and filled-in days don't count. */
+	logged: boolean;
+};
+
+/** What a friend did today. */
+export type FriendDay = {
+	userId: string;
+	name: string;
+	/** The shared group the viewer joined first, for the link to their card. */
+	groupId: string;
+	items: FeedItem[];
+	now: Date;
+};
+
 /** One habit square as the habit sheet shows it (spec §4.6). */
 export type SheetData = {
 	id: string;

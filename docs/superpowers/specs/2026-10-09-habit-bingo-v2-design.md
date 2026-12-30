@@ -303,6 +303,8 @@ same sections; Today and Card side-by-side where width allows.
 
 **Update 2026-12-29 (M15):** replaced by [Today by urgency](2026-12-29-m15-today-design.md).
 
+**Update 2026-12-30 (M18):** a row of [friends](2026-12-30-m18-friends-on-today-design.md) sits after Due soon.
+
 Sections: **Do today** (day habits not yet met today), **This week** (week habits still short
 this week), **Anytime this month** (earn squares), **Log a slip** (`atMost` habits); met day and
 week habits collapse into **Done (n)**. Each row: emoji, name, progress text ("5/8 today"; earn

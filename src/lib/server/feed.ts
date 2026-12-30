@@ -154,23 +154,9 @@ export async function hideSquares(tx: Db, cardIds: string[], squareIds: string[]
 		);
 }
 
-/** Up to 30 events from the group's current members, newest first; null when not a member. */
-export async function groupFeed(
-	db: Db,
-	viewerId: string,
-	groupId: string,
-	before?: string
-): Promise<{ items: FeedItem[]; olderCursor: string | null } | null> {
-	const [member] = await db
-		.select({ userId: groupMember.userId })
-		.from(groupMember)
-		.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, viewerId)));
-	if (!member) return null;
-
-	// Cursor is `<ISO createdAt>|<id>`; a malformed one is ignored (first page).
-	const [at, id] = before?.split('|') ?? [];
-	const cursor = at && id && !Number.isNaN(Date.parse(at)) ? { at: new Date(at), id } : null;
-	const rows = await db
+/** Feed posts with their authors, before any filter. */
+export const feedRows = (db: Db) =>
+	db
 		.select({
 			id: feedEvent.id,
 			type: feedEvent.type,
@@ -183,25 +169,14 @@ export async function groupFeed(
 			photo: userPhoto.version
 		})
 		.from(feedEvent)
-		.innerJoin(groupMember, eq(groupMember.userId, feedEvent.userId))
 		.innerJoin(user, eq(user.id, feedEvent.userId))
-		.leftJoin(userPhoto, eq(userPhoto.userId, feedEvent.userId))
-		.where(
-			and(
-				eq(groupMember.groupId, groupId),
-				cursor
-					? or(
-							lt(feedEvent.createdAt, cursor.at),
-							and(eq(feedEvent.createdAt, cursor.at), lt(feedEvent.id, cursor.id))
-						)
-					: undefined
-			)
-		)
-		.orderBy(desc(feedEvent.createdAt), desc(feedEvent.id))
-		.limit(FEED_PAGE + 1);
+		.leftJoin(userPhoto, eq(userPhoto.userId, feedEvent.userId));
 
-	const page = rows.slice(0, FEED_PAGE);
-	const marks = page.length
+type FeedRow = Awaited<ReturnType<typeof feedRows>>[number];
+
+/** Adds each post's reactions, as the viewer sees them, and its habit type. */
+export async function feedItems(db: Db, viewerId: string, rows: FeedRow[]): Promise<FeedItem[]> {
+	const marks = rows.length
 		? await db
 				.select({
 					feedEventId: reaction.feedEventId,
@@ -212,14 +187,14 @@ export async function groupFeed(
 				.where(
 					inArray(
 						reaction.feedEventId,
-						page.map((r) => r.id)
+						rows.map((r) => r.id)
 					)
 				)
 		: [];
 	// The type comes from the square a post is about; a private square or post gives none.
-	const squareOf = (r: (typeof page)[number]) =>
+	const squareOf = (r: FeedRow) =>
 		r.payload.private ? undefined : /^(?:square|checkin):([^:]+)/.exec(r.key)?.[1];
-	const squareIds = page.flatMap((r) => squareOf(r) ?? []);
+	const squareIds = rows.flatMap((r) => squareOf(r) ?? []);
 	const types = squareIds.length
 		? await db
 				.select({ id: cardSquare.id, category: cardSquare.category })
@@ -227,7 +202,7 @@ export async function groupFeed(
 				.where(and(inArray(cardSquare.id, squareIds), eq(cardSquare.isPrivate, false)))
 		: [];
 	const typeOfSquare = new Map(types.map((t) => [t.id, t.category as CategoryId]));
-	const items = page.map((r): FeedItem => {
+	return rows.map((r): FeedItem => {
 		const counts = Object.fromEntries(REACTIONS.map((i) => [i, 0])) as Record<ReactionIcon, number>;
 		let mine: ReactionIcon | null = null;
 		for (const m of marks) {
@@ -251,9 +226,44 @@ export async function groupFeed(
 			mine
 		};
 	});
+}
+
+/** Up to 30 events from the group's current members, newest first; null when not a member. */
+export async function groupFeed(
+	db: Db,
+	viewerId: string,
+	groupId: string,
+	before?: string
+): Promise<{ items: FeedItem[]; olderCursor: string | null } | null> {
+	const [member] = await db
+		.select({ userId: groupMember.userId })
+		.from(groupMember)
+		.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, viewerId)));
+	if (!member) return null;
+
+	// Cursor is `<ISO createdAt>|<id>`; a malformed one is ignored (first page).
+	const [at, id] = before?.split('|') ?? [];
+	const cursor = at && id && !Number.isNaN(Date.parse(at)) ? { at: new Date(at), id } : null;
+	const rows = await feedRows(db)
+		.innerJoin(groupMember, eq(groupMember.userId, feedEvent.userId))
+		.where(
+			and(
+				eq(groupMember.groupId, groupId),
+				cursor
+					? or(
+							lt(feedEvent.createdAt, cursor.at),
+							and(eq(feedEvent.createdAt, cursor.at), lt(feedEvent.id, cursor.id))
+						)
+					: undefined
+			)
+		)
+		.orderBy(desc(feedEvent.createdAt), desc(feedEvent.id))
+		.limit(FEED_PAGE + 1);
+
+	const page = rows.slice(0, FEED_PAGE);
 	const last = page.at(-1);
 	return {
-		items,
+		items: await feedItems(db, viewerId, page),
 		olderCursor:
 			rows.length > FEED_PAGE && last ? `${last.createdAt.toISOString()}|${last.id}` : null
 	};

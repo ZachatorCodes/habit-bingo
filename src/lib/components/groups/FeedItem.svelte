@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type ActionResult } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -10,7 +10,16 @@
 	import { REACTIONS, type ReactionIcon } from '#lib/game/feed.ts';
 	import type { FeedItem } from '#lib/game/types.ts';
 
-	let { item, groupId, now }: { item: FeedItem; groupId: string; now: Date } = $props();
+	type Props = {
+		item: FeedItem;
+		groupId: string;
+		now: Date;
+		/** Where reactions are sent; the page's own `react` unless told otherwise. */
+		action?: string;
+		/** Handles a finished reaction in place of the form's usual update. */
+		onreact?: (result: ActionResult) => Promise<void>;
+	};
+	let { item, groupId, now, action: reactAction = '?/react', onreact }: Props = $props();
 
 	// Optimistic choice while the POST is in flight; undefined means "use the server's".
 	let pending = $state<ReactionIcon | null | undefined>();
@@ -60,7 +69,8 @@
 			? 'Add a reaction'
 			: `${total} ${total === 1 ? 'reaction' : 'reactions'}, ${mine ? 'you reacted' : 'add yours'}`
 	);
-	let details: HTMLDetailsElement;
+	/** Null once the post, or the pop-up around it, has gone. */
+	let details = $state<HTMLDetailsElement | null>(null);
 
 	const ago = $derived.by(() => {
 		const s = (now.getTime() - new Date(item.createdAt).getTime()) / 1000;
@@ -127,17 +137,19 @@
 			{@const n = count(icon)}
 			<form
 				method="POST"
-				action="?/react"
+				action={reactAction}
 				use:enhance={() => {
 					pending = mine === icon ? null : icon;
-					details.open = false;
-					details.querySelector('summary')?.focus();
-					return async ({ update }) => {
-						await update({ reset: false });
+					if (details) details.open = false;
+					details?.querySelector('summary')?.focus();
+					return async ({ result, update }) => {
+						if (onreact) await onreact(result);
+						else await update({ reset: false });
 						pending = undefined;
 						// A finished save resets focus to the page; give it back, unless it has moved on.
 						await tick();
-						if (document.activeElement === document.body) details.querySelector('summary')?.focus();
+						if (document.activeElement === document.body)
+							details?.querySelector('summary')?.focus();
 					};
 				}}
 			>

@@ -202,6 +202,7 @@
 			type="checkbox"
 			name="isPrivate"
 			bind:checked={isPrivate}
+			aria-describedby={`${ids}-private-hint`}
 			class="mt-0.5 size-6 accent-forest"
 		/>
 		<span class="min-w-0 flex-1">
@@ -210,6 +211,10 @@
 			</span><span class="sr-only"> a lock</span> instead of the name
 		</span>
 	</label>
+	<p id={`${ids}-private-hint`} class="-mt-4 text-sm text-muted">
+		This also hides it on your current cards and in older posts, for good. Making it public again
+		only affects new cards.
+	</p>
 
 	<section aria-label="Preview" class="flex items-center gap-4 rounded-row bg-page p-4">
 		<div class="w-24 shrink-0">

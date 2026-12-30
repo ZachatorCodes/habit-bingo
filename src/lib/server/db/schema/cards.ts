@@ -1,5 +1,5 @@
 // A person's monthly card (spec §5.3). Squares snapshot their habit, so library edits never change
-// a card; `habit_id` only remembers where a square came from.
+// a card, except that making a habit private hides its squares (found through `habit_id`).
 import { sql } from 'drizzle-orm';
 import type { Tier } from '#lib/game/score.ts';
 import {

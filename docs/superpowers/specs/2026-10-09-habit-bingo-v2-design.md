@@ -109,7 +109,8 @@ per-category breakdown. They are not shown on card squares.
 - Sizes: **3×3** (8 habits + the **center square** at index 4) and **5×5** (24 habits + the center
   square at index 12).
 - When a card is created, each square **snapshots** its habit (emoji, name, category, direction,
-  period, countMode, target after proration and user overrides, isPrivate). Later library edits never affect it.
+  period, countMode, target after proration and user overrides, isPrivate). Later library edits never affect it,
+  except that making a habit private hides it on every card (M13).
 - Habits are placed in random positions; the builder offers re-shuffle before the card starts.
 - Three rewards (free text): **first bingo**, **~60% of squares**, **blackout**.
   Middle-tier thresholds: 3×3 → 5, 5×5 → 15 squares. The center square counts as a square whenever

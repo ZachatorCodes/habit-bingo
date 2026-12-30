@@ -284,7 +284,7 @@ describe('startCard', () => {
 		).toMatchObject({ ok: false, field: 'blackout' });
 	});
 
-	it('later library edits never change the card', async () => {
+	it('later library edits only change whether a square is private', async () => {
 		const me = await makeUser();
 		const habits = await makeHabits(me.id, 8);
 		const before = await started(me, habits);
@@ -298,7 +298,12 @@ describe('startCard', () => {
 			isPrivate: true
 		});
 		await archiveHabit(db, me.id, habits[1].id, OCT_19);
-		expect(await getCard(db, me.id, '2026-10')).toEqual(before);
+		expect(await getCard(db, me.id, '2026-10')).toEqual({
+			...before,
+			squares: before.squares.map((s) =>
+				!s.isCenter && s.habitId === habits[0].id ? { ...s, isPrivate: true } : s
+			)
+		});
 	});
 });
 

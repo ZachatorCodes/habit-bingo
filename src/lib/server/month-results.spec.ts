@@ -1,16 +1,32 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD_SIZES } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { feedEvent, monthResult, user } from '#lib/server/db/schema.ts';
+import { feedEvent, habit, monthResult, user } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import { cardView } from './card-view.ts';
 import { startCard, type Card, type CardPlan } from './cards.ts';
 import { logCheckIn } from './check-ins.ts';
 import { localDate } from './clock.ts';
-import { createHabit } from './habits.ts';
+import { createHabit, updateHabit } from './habits.ts';
 import type { Habit } from '#lib/game/types.ts';
 import { finalizeMonths, getResult, listResults, markSeen, newestUnseen } from './month-results.ts';
+
+/** Runs once, right after the squares are read and before their highlights are posted. */
+let afterRead: (() => Promise<void>) | undefined;
+vi.mock('#lib/server/card-view.ts', async (original) => {
+	const real = await original<typeof import('./card-view.ts')>();
+	return {
+		...real,
+		highlightState: async (...args: Parameters<typeof real.highlightState>) => {
+			const state = await real.highlightState(...args);
+			const hook = afterRead;
+			afterRead = undefined;
+			await hook?.();
+			return state;
+		}
+	};
+});
 
 let db: Db;
 
@@ -152,6 +168,29 @@ describe('finalizeMonths', () => {
 		expect(posted.map((e) => e.key)).toEqual(
 			expect.arrayContaining(['tier:bingo', 'tier:sixtyPercent'])
 		);
+	});
+
+	it('never names a habit made private while the month is being finalized', async () => {
+		const me = await makeUser();
+		const card = await cardFor(me, OCT_1, { period: 'month' });
+		const square = habitSquares(card)[0];
+		// A complete square with no post yet, as after a card edit lowers its target.
+		await logCheckIn(db, me, square.id, '2026-10-20', 1, new Date('2026-10-20T12:00:00Z'));
+		await db.delete(feedEvent).where(eq(feedEvent.key, `square:${square.id}`));
+		const [h] = await db.select().from(habit).where(eq(habit.id, square.habitId!));
+		let save: Promise<unknown> | undefined;
+		afterRead = async () => {
+			save = updateHabit(db, me.id, h.id, { ...h, isPrivate: true });
+			// Not awaited: with the card locked, the save waits for the posts to commit.
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		};
+		await finalizeMonths(db, me.id, '2026-11-04');
+		await save;
+		const [post] = await db
+			.select({ payload: feedEvent.payload })
+			.from(feedEvent)
+			.where(eq(feedEvent.key, `square:${square.id}`));
+		expect(post.payload).toEqual({ private: true });
 	});
 
 	it('two at once save one result', async () => {

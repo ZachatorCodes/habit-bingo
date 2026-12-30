@@ -3,12 +3,12 @@ import { and, eq } from 'drizzle-orm';
 import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
 import { evaluateSquare } from '#lib/game/evaluate.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { checkIn, feedEvent, reaction, user } from '#lib/server/db/schema.ts';
+import { cardSquare, checkIn, feedEvent, reaction, user } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import type { Rewards } from '#lib/game/types.ts';
 import { startCard, updateCard, type Card, type CardPlan } from './cards';
 import { getCheckIns, logCheckIn, MAX_COUNT, setCheckIn } from './check-ins';
-import { createHabit, updateHabit } from './habits';
+import { archiveHabit, createHabit, deleteHabit, updateHabit } from './habits';
 import type { Habit } from '#lib/game/types.ts';
 
 let db: Db;
@@ -66,6 +66,13 @@ async function cardFor(u: TestUser, habits: Habit[], now: Date): Promise<Card> {
 	const result = await startCard(db, u, plan(habits), now);
 	if (!result.ok) throw new Error(result.message);
 	return result.card;
+}
+
+/** Saves the habit unchanged except for `isPrivate`. */
+async function setPrivate(userId: string, habit: Habit, isPrivate: boolean) {
+	const { icon, name, category, direction, period, countMode, target } = habit;
+	const input = { icon, name, category, direction, period, countMode, target, isPrivate };
+	expect((await updateHabit(db, userId, habit.id, input))?.ok).toBe(true);
 }
 
 const habitSquare = (card: Card, index = 0) => card.squares.filter((s) => !s.isCenter)[index];
@@ -422,18 +429,11 @@ describe('check-in feed items', () => {
 		const habits = await makeHabits(me.id, 8);
 		const card = await cardFor(me, habits, OCT_1);
 		const square = habitSquare(card);
-		const habit = habits.find((h) => h.id === square.habitId)!;
-		const made = await updateHabit(db, me.id, habit.id, {
-			icon: habit.icon,
-			name: habit.name,
-			category: habit.category,
-			direction: habit.direction,
-			period: habit.period,
-			countMode: habit.countMode,
-			target: habit.target,
-			isPrivate: true
-		});
-		expect(made?.ok).toBe(true);
+		await setPrivate(
+			me.id,
+			habits.find((h) => h.id === square.habitId)!,
+			true
+		);
 		await logCheckIn(db, me, square.id, '2026-10-20', 1, OCT_20);
 		const [item] = await items(card.id);
 		expect(item.payload).toEqual({
@@ -442,6 +442,107 @@ describe('check-in feed items', () => {
 			count: 1,
 			backfilled: false
 		});
+	});
+
+	it('making a habit private strips its older posts', async () => {
+		const me = await makeUser();
+		const habits = await makeHabits(me.id, 8, { period: 'month' });
+		const card = await cardFor(me, habits, OCT_1);
+		const square = habitSquare(card);
+		await logCheckIn(db, me, square.id, '2026-10-20', 1, OCT_20);
+		const posts = async () => {
+			const rows = await db.select().from(feedEvent).where(eq(feedEvent.cardId, card.id));
+			const find = (key: string) => rows.find((r) => r.key === key)!;
+			return [find(`checkin:${square.id}:2026-10-20`), find(`square:${square.id}`)];
+		};
+		const before = await posts();
+		expect(before.map((p) => p.payload.name)).toEqual(['Habit 0', 'Habit 0']);
+		await db.insert(reaction).values({ feedEventId: before[0].id, userId: me.id, icon: 'heart' });
+
+		await setPrivate(
+			me.id,
+			habits.find((h) => h.id === square.habitId)!,
+			true
+		);
+		const after = await posts();
+		expect(after[0].payload).toEqual({
+			private: true,
+			date: '2026-10-20',
+			count: 1,
+			backfilled: false
+		});
+		expect(after[1].payload).toEqual({ private: true });
+		expect(after.map((p) => p.createdAt)).toEqual(before.map((p) => p.createdAt));
+		expect(await db.select().from(reaction)).toHaveLength(1);
+	});
+
+	it('a deleted private habit stays private', async () => {
+		const me = await makeUser();
+		const habits = await makeHabits(me.id, 8);
+		const card = await cardFor(me, habits, OCT_1);
+		const square = habitSquare(card);
+		const habit = habits.find((h) => h.id === square.habitId)!;
+		await setPrivate(me.id, habit, true);
+		await archiveHabit(db, me.id, habit.id, OCT_20);
+		expect(await deleteHabit(db, me.id, habit.id)).toBe(true);
+		await logCheckIn(db, me, square.id, '2026-10-20', 1, OCT_20);
+		const [item] = await items(card.id);
+		expect(item.payload).toEqual({
+			private: true,
+			date: '2026-10-20',
+			count: 1,
+			backfilled: false
+		});
+	});
+
+	it('going public again does not name the habit on this card', async () => {
+		const me = await makeUser();
+		const habits = await makeHabits(me.id, 8);
+		const card = await cardFor(me, habits, OCT_1);
+		const square = habitSquare(card);
+		const habit = habits.find((h) => h.id === square.habitId)!;
+		await setPrivate(me.id, habit, true);
+		await setPrivate(me.id, habit, false);
+		await logCheckIn(db, me, square.id, '2026-10-20', 1, OCT_20);
+		const [item] = await items(card.id);
+		expect(item.payload).toMatchObject({ private: true });
+		expect(item.payload).not.toHaveProperty('name');
+	});
+
+	it("only that habit's posts are stripped", async () => {
+		const [me, other] = [await makeUser(), await makeUser()];
+		const habits = await makeHabits(me.id, 8, { name: 'Same name' });
+		const mine = await cardFor(me, habits, OCT_1);
+		const theirs = await cardFor(
+			other,
+			await makeHabits(other.id, 8, { name: 'Same name' }),
+			OCT_1
+		);
+		const [hidden, kept] = [habitSquare(mine, 0), habitSquare(mine, 1)];
+		for (const s of [hidden, kept]) await logCheckIn(db, me, s.id, '2026-10-20', 1, OCT_20);
+		await logCheckIn(db, other, habitSquare(theirs).id, '2026-10-20', 1, OCT_20);
+		await setPrivate(
+			me.id,
+			habits.find((h) => h.id === hidden.habitId)!,
+			true
+		);
+		const post = (await items(mine.id)).find((i) => i.key.startsWith(`checkin:${kept.id}:`))!;
+		expect(post.payload).toMatchObject({ name: 'Same name' });
+		expect((await items(theirs.id))[0].payload).toMatchObject({ name: 'Same name' });
+	});
+
+	it('a refused save hides nothing', async () => {
+		const me = await makeUser();
+		const habits = await makeHabits(me.id, 8);
+		const card = await cardFor(me, habits, OCT_1);
+		const square = habitSquare(card);
+		await logCheckIn(db, me, square.id, '2026-10-20', 1, OCT_20);
+		const habit = habits.find((h) => h.id === square.habitId)!;
+		const result = await updateHabit(db, me.id, habit.id, { ...habit, name: '', isPrivate: true });
+		expect(result?.ok).toBe(false);
+		expect((await items(card.id))[0].payload).toMatchObject({ name: habit.name });
+		const [row] = await db.select().from(cardSquare).where(eq(cardSquare.id, square.id));
+		expect(row.isPrivate).toBe(false);
 	});
 
 	it('a refused write leaves the feed alone', async () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import { describeRule } from '#lib/game/habit-rules.ts';
 	import { STARTERS } from '#lib/game/starters.ts';
 
@@ -45,9 +45,9 @@
 							type="submit"
 							disabled={added || pending.includes(starter.id)}
 							aria-label={added ? `${starter.name} added` : `Add ${starter.name}`}
-							class="type-home flex min-h-11 w-full items-center gap-3 rounded-row border border-control bg-surface p-3 text-left transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-tint motion-safe:active:scale-[0.98]"
+							class="type-{starter.category} flex min-h-11 w-full items-center gap-3 rounded-row border border-control bg-surface p-3 text-left transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-tint motion-safe:active:scale-[0.98]"
 						>
-							<ProgressRing icon={starter.icon} variant={added ? 'earned' : 'open'} size="sm" />
+							<HabitTile icon={starter.icon} category={starter.category} size={40} />
 							<span class="min-w-0 flex-1">
 								<span class="block font-bold">{starter.name}</span>
 								<span class="block text-sm text-muted">{describeRule(starter.rule)}</span>

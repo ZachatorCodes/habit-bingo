@@ -4,7 +4,7 @@
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import type { PageProps } from './$types';
@@ -51,12 +51,7 @@
 					<ul class="flex flex-col gap-2">
 						{#each data.rewards as { label, reward } (label)}
 							<li class={row}>
-								<span
-									aria-hidden="true"
-									class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
-								>
-									<Icon name="trophy" />
-								</span>
+								<HabitTile icon="trophy" category="learning" size={40} />
 								<span class="min-w-0 flex-1 break-words">
 									<span class="font-extrabold">{label}:</span>
 									{reward}
@@ -73,7 +68,7 @@
 				<div class={inner}>
 					<h2 id="highlight" class={heading}>Most logged</h2>
 					<p class={row}>
-						<ProgressRing icon={data.highlight.icon} variant="earned" />
+						<HabitTile icon={data.highlight.icon} category={data.highlight.category} size={40} />
 						<span class="min-w-0 flex-1 break-words">
 							<span class="font-extrabold">{data.highlight.name}:</span>
 							{plural(data.highlight.total, 'check-in')}
@@ -89,9 +84,13 @@
 				<ul class="flex flex-col gap-2">
 					{#each data.categories as category (category.id)}
 						<li class="{row} tabular-nums">
-							<span aria-hidden="true" class="text-2xl text-ink">
-								<Icon name={category.icon} />
-							</span>
+							<!-- Fills by how many of the category's squares counted. -->
+							<HabitTile
+								icon={category.icon}
+								category={category.id}
+								size={40}
+								progress={category.counting / category.total}
+							/>
 							<span class="min-w-0 flex-1 font-bold">{category.label}</span>
 							<span>{category.counting} of {category.total}</span>
 						</li>

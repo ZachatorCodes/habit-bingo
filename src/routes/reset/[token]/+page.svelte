@@ -4,7 +4,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import type { PageProps } from './$types';
@@ -86,7 +86,7 @@
 	<div class="mx-auto max-w-[480px] px-4">
 		<section class="panel">
 			<div class="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-6 text-center">
-				<ProgressRing icon="lock" variant="open" size="lg" />
+				<HabitTile icon="lock" category="learning" size={64} />
 				<p class="text-muted">Ask an admin for a fresh link.</p>
 				<Button href={resolve('/signin')} variant="secondary">Go to sign in</Button>
 			</div>

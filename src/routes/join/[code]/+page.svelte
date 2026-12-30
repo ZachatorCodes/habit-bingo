@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import type { Snippet } from 'svelte';
@@ -53,7 +54,7 @@
 	{/if}
 	{#snippet groupSheet()}
 		<div class="flex justify-center">
-			<ProgressRing icon={data.group.icon} variant="open" size="lg" />
+			<Avatar icon={data.group.icon} size={64} />
 		</div>
 		{#if data.member}
 			<Button
@@ -146,7 +147,7 @@
 	/>
 	{#snippet deadSheet()}
 		<div class="flex justify-center">
-			<ProgressRing icon="envelope" variant="open" size="lg" />
+			<HabitTile icon="envelope" category="learning" size={64} />
 		</div>
 		<p class="text-center text-muted">Ask the friend who invited you for a fresh link.</p>
 		<Button href={resolve('/')} variant="secondary" class="w-full">Go to the home page</Button>

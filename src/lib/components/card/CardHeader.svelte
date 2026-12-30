@@ -56,6 +56,12 @@
 					? 'on track for a bingo'
 					: `${toLine} ${toLine === 1 ? 'square' : 'squares'} from a line`
 	);
+	const rows = $derived(
+		tiers.map((row) => ({
+			...row,
+			status: rewardStatus(row.tier, size, states, onTrack, score.tiers)
+		}))
+	);
 	const statusText = (status: RewardStatus, tier: Tier) =>
 		status.kind === 'reached'
 			? 'Reached'
@@ -94,8 +100,7 @@
 			<p class="text-[13px] text-muted">{score.percent}% complete</p>
 		</div>
 		<ul aria-label="Rewards" class="flex flex-col divide-y divide-line">
-			{#each tiers as { tier, icon, label, reward } (tier)}
-				{@const status = rewardStatus(tier, size, states, onTrack, score.tiers)}
+			{#each rows as { tier, icon, label, reward, status } (tier)}
 				<li class="flex items-center gap-3 py-2.5">
 					<Icon name={icon} size={24} class="shrink-0" />
 					<div class="min-w-0 flex-1">

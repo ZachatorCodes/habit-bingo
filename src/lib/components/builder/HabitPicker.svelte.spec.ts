@@ -36,6 +36,16 @@ describe('HabitPicker', () => {
 		expect(page.getByText('3 times a month').elements()).toHaveLength(3);
 	});
 
+	it("shows each habit on a tile of its type's color", () => {
+		const { container } = render(HabitPicker, { habits, selected: [], need: 9 });
+		const tiles = [...container.querySelectorAll('[data-fill]')].map((el) => el.parentElement!);
+		expect(tiles.map((el) => el.className.match(/type-\w+/)![0])).toEqual([
+			'type-fitness',
+			'type-fitness',
+			'type-learning'
+		]);
+	});
+
 	it('counts picks live', async () => {
 		render(HabitPicker, { habits, selected: ['a', 'b'], need: 9 });
 		const counter = page.getByText(/of 9 picked/);

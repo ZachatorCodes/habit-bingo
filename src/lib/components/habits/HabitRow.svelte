@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
+	import HabitTile from '#lib/components/ui/HabitTile.svelte';
 	import { describeRule } from '#lib/game/habit-rules.ts';
 	import type { Habit } from '#lib/game/types.ts';
 
@@ -33,7 +33,7 @@
 </script>
 
 <li class="flex items-center gap-2 rounded-row border border-line bg-surface p-2 pl-3">
-	<ProgressRing icon={habit.icon} variant="open" size="sm" />
+	<HabitTile icon={habit.icon} category={habit.category} size={40} />
 	<div class="min-w-0 flex-1 px-1">
 		<p class="flex items-center gap-1.5 font-bold">
 			<span class="min-w-0 break-words">{habit.name}</span>

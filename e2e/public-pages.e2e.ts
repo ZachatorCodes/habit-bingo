@@ -74,15 +74,16 @@ for (const [label, width, height] of [
 	['phone', 390, 844],
 	['computer', 1280, 800]
 ] as const) {
-	test(`landing headline sits on the forest band at ${label} width`, async ({ page }) => {
+	test(`landing headline and sample card share the page at ${label} width`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await page.goto('/');
-		const band = await page.getByTestId('landing-band').boundingBox();
-		const h1 = await page.getByRole('heading', { level: 1 }).boundingBox();
-		expect(band!.width).toBe(width);
-		expect(h1!.x).toBeGreaterThanOrEqual(band!.x);
-		expect(h1!.x + h1!.width).toBeLessThanOrEqual(band!.x + band!.width);
-		expect(h1!.y).toBeGreaterThanOrEqual(band!.y);
-		expect(h1!.y + h1!.height).toBeLessThanOrEqual(band!.y + band!.height);
+		const heading = page.getByRole('heading', { level: 1 });
+		await expect(heading).toHaveCSS('color', 'rgb(31, 43, 35)');
+		const h1 = (await heading.boundingBox())!;
+		const card = (await page.getByTestId('sample-card').boundingBox())!;
+		// Below the headline on a phone, beside it on a computer; never on top of it.
+		if (label === 'phone') expect(card.y).toBeGreaterThanOrEqual(h1.y + h1.height);
+		else expect(card.x).toBeGreaterThanOrEqual(h1.x + h1.width);
+		expect(card.x + card.width).toBeLessThanOrEqual(width);
 	});
 }

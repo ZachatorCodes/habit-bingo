@@ -56,13 +56,15 @@ describe.each(CATEGORIES.map(({ id }) => id))('%s colors', (type) => {
 	});
 });
 
-describe('alias tokens', () => {
+describe('old colors', () => {
 	const files = (readdirSync('src', { recursive: true, encoding: 'utf8' }) as string[])
-		.filter((f) => f.endsWith('.svelte'))
+		.filter((f) => /\.(svelte|ts|css)$/.test(f) && !f.endsWith('tokens.spec.ts'))
 		.map((f) => join('src', f));
-	const alias =
-		/\b(?:bg|text|border|ring|outline|fill|stroke|shadow|from|to)-(?:cream|accent(?:-edge)?|earn(?:-edge|-shadow)?|protect(?:-edge|-shadow)?|risk(?:-edge|-shadow)?|lost)\b(?!-)/;
-	it('no alias token classes remain', () =>
-		expect(files.filter((f) => alias.test(readFileSync(f, 'utf8')))).toEqual([]));
-	it('layout.css drops the alias colours', () => expect(css).not.toContain('--color-cream'));
+	const names =
+		'cream|accent(?:-edge)?|earn(?:-edge|-shadow)?|protect(?:-edge|-shadow)?|risk(?:-edge|-shadow)?|lost|forest|leaf(?:-2)?|terracotta|earned-tile|protected-(?:tile|ring)|risk-tile|lost-ring';
+	const old = new RegExp(
+		`(?:\\b(?:bg|text|border|ring|outline|fill|stroke|shadow|from|to)|--color)-(?:${names})\\b(?!-)`
+	);
+	it('are used nowhere', () =>
+		expect(files.filter((f) => old.test(readFileSync(f, 'utf8')))).toEqual([]));
 });

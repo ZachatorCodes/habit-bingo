@@ -1,6 +1,6 @@
 # M17: Profile photos
 
-Drafted 2026-12-30, waiting for approval. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
+Approved 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
 
 ## Why
 

@@ -7,6 +7,7 @@ const row = {
 	squareId: 'sq-1',
 	icon: 'drop',
 	name: 'Drink water',
+	category: 'health' as const,
 	state: 'held' as const,
 	progress: 0,
 	text: '5/8 today',

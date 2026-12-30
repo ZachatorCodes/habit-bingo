@@ -11,14 +11,14 @@ export function isFinal(month: string, today: string): boolean {
 
 /** The recap's highlight (spec §4.11): the most check-ins in total; a tie goes to the earlier square. */
 export function mostLogged(
-	squares: { id: string; icon: string; name: string }[],
+	squares: { id: string; icon: string; name: string; category: CategoryId }[],
 	checkIns: ReadonlyMap<string, ReadonlyMap<string, number>>
-): { icon: string; name: string; total: number } | null {
-	let best: { icon: string; name: string; total: number } | null = null;
-	for (const { id, icon, name } of squares) {
+): { icon: string; name: string; category: CategoryId; total: number } | null {
+	let best: ReturnType<typeof mostLogged> = null;
+	for (const { id, icon, name, category } of squares) {
 		let total = 0;
 		for (const count of checkIns.get(id)?.values() ?? []) total += count;
-		if (total > (best?.total ?? 0)) best = { icon, name, total };
+		if (total > (best?.total ?? 0)) best = { icon, name, category, total };
 	}
 	return best;
 }

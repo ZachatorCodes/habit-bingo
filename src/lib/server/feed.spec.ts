@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { Db } from '#lib/server/db/client.ts';
-import { card, feedEvent, group, groupMember, reaction, user } from '#lib/server/db/schema.ts';
+import {
+	card,
+	cardSquare,
+	feedEvent,
+	group,
+	groupMember,
+	reaction,
+	user
+} from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import { groupFeed, postCardStarted, react, syncHighlights } from './feed.ts';
 
@@ -180,5 +188,63 @@ describe('groupFeed', () => {
 		expect(second?.items).toHaveLength(5);
 		expect(second?.olderCursor).toBeNull();
 		expect(second?.items[0].id).toBe('e04');
+	});
+});
+
+describe('habit types in the feed', () => {
+	const square = (cardId: string, position: number, over: object = {}) => ({
+		id: crypto.randomUUID(),
+		cardId,
+		position,
+		isCenter: false,
+		icon: 'bicycle',
+		name: 'Run',
+		category: 'fitness',
+		direction: 'atLeast',
+		period: 'month',
+		countMode: 'days',
+		target: 1,
+		isPrivate: false,
+		...over
+	});
+
+	it('come from the card square, and never for a private habit or a post about the card', async () => {
+		const me = await makeUser();
+		const c = await makeCard(me);
+		const g = await makeGroup(me);
+		const [pub, secret, stale] = [
+			square(c.id, 0),
+			square(c.id, 1, { isPrivate: true }),
+			// The payload still names it, but its square is private.
+			square(c.id, 2, { isPrivate: true })
+		];
+		await db.insert(cardSquare).values([pub, secret, stale]);
+		const day = { date: '2026-10-20', count: 1, backfilled: false };
+		const post = (type: 'squareComplete' | 'checkIn' | 'bingo', key: string, payload: object) => ({
+			id: key,
+			userId: me,
+			cardId: c.id,
+			type,
+			key,
+			payload: payload as Record<string, unknown>
+		});
+		await db
+			.insert(feedEvent)
+			.values([
+				post('squareComplete', `square:${pub.id}`, { name: 'Run', icon: 'bicycle' }),
+				post('checkIn', `checkin:${pub.id}:2026-10-20`, { name: 'Run', icon: 'bicycle', ...day }),
+				post('squareComplete', `square:${secret.id}`, { private: true }),
+				post('squareComplete', `square:${stale.id}`, { name: 'Run', icon: 'bicycle' }),
+				post('bingo', 'tier:bingo', { rules: 2 })
+			]);
+		const { items } = (await groupFeed(db, me, g))!;
+		expect(Object.fromEntries(items.map((i) => [i.id, i.category]))).toEqual({
+			[`square:${pub.id}`]: 'fitness',
+			[`checkin:${pub.id}:2026-10-20`]: 'fitness',
+			[`square:${secret.id}`]: null,
+			[`square:${stale.id}`]: null,
+			'tier:bingo': null
+		});
+		expect(items.some((i) => 'key' in i)).toBe(false);
 	});
 });

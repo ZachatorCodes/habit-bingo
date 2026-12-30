@@ -117,6 +117,7 @@ describe('todayRows', () => {
 		isCenter: false as const,
 		icon: 'person-simple-walk' as const,
 		name: 'Walk',
+		category: 'fitness' as const,
 		...rule('atLeast', 'day', 'times', 2)
 	};
 	const read = {
@@ -124,6 +125,7 @@ describe('todayRows', () => {
 		isCenter: false as const,
 		icon: 'book-open' as const,
 		name: 'Read',
+		category: 'learning' as const,
 		...rule('atLeast', 'month', 'days', 4)
 	};
 	const card = { ...span, squares: [walk, { id: 'sq-free', isCenter: true as const }, read] };
@@ -138,6 +140,7 @@ describe('todayRows', () => {
 			squareId: 'sq-walk',
 			icon: 'person-simple-walk',
 			name: 'Walk',
+			category: 'fitness',
 			count: 1
 		});
 		expect(row.text).toBe(progressText(walk, span, counts({ [TODAY]: 1 }), TODAY, TODAY));

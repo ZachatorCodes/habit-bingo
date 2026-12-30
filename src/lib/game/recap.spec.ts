@@ -12,8 +12,8 @@ describe('isFinal', () => {
 });
 
 describe('mostLogged', () => {
-	const bike = { id: 'a', icon: 'bicycle', name: 'Go biking' };
-	const water = { id: 'b', icon: 'drop', name: 'Drink water' };
+	const bike = { id: 'a', icon: 'bicycle', name: 'Go biking', category: 'fitness' as const };
+	const water = { id: 'b', icon: 'drop', name: 'Drink water', category: 'health' as const };
 	const days = (entries: Record<string, number>) => new Map(Object.entries(entries));
 
 	it('sums every day and picks the highest total', () => {
@@ -24,6 +24,7 @@ describe('mostLogged', () => {
 		expect(mostLogged([water, bike], checkIns)).toEqual({
 			icon: 'bicycle',
 			name: 'Go biking',
+			category: 'fitness',
 			total: 14
 		});
 	});

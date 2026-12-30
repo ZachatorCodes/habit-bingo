@@ -49,7 +49,13 @@ export const load: PageServerLoad = async ({ locals, cookies, params }) => {
 		monthName: monthName(params.month),
 		size: card.size,
 		// Read-only: no habit sheet, no link to next month.
-		board: squares.map(({ icon, name, state, progress }) => ({ icon, name, state, progress })),
+		board: squares.map(({ icon, name, category, state, progress }) => ({
+			icon,
+			name,
+			category,
+			state,
+			progress
+		})),
 		result,
 		squares: card.size ** 2,
 		rewards: result.tiers.map((tier) => ({ label: labels[tier], reward: rewards[tier] })),

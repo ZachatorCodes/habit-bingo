@@ -1,3 +1,4 @@
+import type { CategoryId } from './categories.ts';
 import { addDays, lastDayOf, monthOf, weekday } from './calendar.ts';
 import {
 	evaluateSquare,
@@ -99,7 +100,13 @@ function rowProgress(
 
 type TodaySquare =
 	| { id: string; isCenter: true }
-	| ({ id: string; isCenter: false; icon: string; name: string } & HabitRule);
+	| ({
+			id: string;
+			isCenter: false;
+			icon: string;
+			name: string;
+			category: CategoryId;
+	  } & HabitRule);
 
 /**
  * Today's rows by section. Each row is the square as it is on `day`, and as it will be after one
@@ -140,6 +147,7 @@ export function todayRows(
 			squareId: square.id,
 			icon: square.icon,
 			name: square.name,
+			category: square.category,
 			...view(count),
 			ifLogged: view(Math.min(count + 1, maxCount)),
 			ifUndone: count > 0 ? view(count - 1) : null

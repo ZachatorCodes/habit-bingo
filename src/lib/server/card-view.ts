@@ -9,6 +9,7 @@ import { getCheckIns } from '#lib/server/check-ins.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { card as cardTable } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
+import type { CategoryId } from '#lib/game/categories.ts';
 import type { IconName } from '#lib/game/icons.ts';
 
 export type ViewSquare = {
@@ -16,6 +17,8 @@ export type ViewSquare = {
 	id?: string;
 	icon: IconName;
 	name: string;
+	/** Habit squares only: the type, which colors the square. */
+	category?: CategoryId;
 	state: SquareState;
 	progress?: number;
 	/** The center square, which leads to next month's card. */
@@ -65,6 +68,7 @@ export async function cardView(
 			id: square.id,
 			icon: square.icon,
 			name: square.name,
+			category: square.category,
 			...evaluation,
 			completion: squareCompletion(square, card, counts, today, evaluation.state)
 		};

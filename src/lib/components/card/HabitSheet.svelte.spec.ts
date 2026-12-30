@@ -9,6 +9,7 @@ const data: SheetData = {
 	icon: 'drop',
 	name: 'Drink water',
 	category: 'Health',
+	categoryId: 'health' as const,
 	rule: '8 times a day',
 	countMode: 'times',
 	period: 'day',

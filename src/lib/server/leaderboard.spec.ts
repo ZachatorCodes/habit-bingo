@@ -157,6 +157,8 @@ describe('memberCard', () => {
 			1
 		);
 		expect(view.card!.squares.some((s) => 'id' in s || 'link' in s)).toBe(false);
+		// A private habit's type stays private too.
+		expect(habits.filter((s) => 'category' in s).map((s) => s.name)).toEqual(['Public one']);
 		expect(view.card).not.toHaveProperty('rewards');
 		expect(view).not.toHaveProperty('rewards');
 	});

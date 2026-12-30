@@ -357,7 +357,7 @@ describe('how full a square is', () => {
 	});
 
 	it('a lost square is empty', () => {
-		const gap = { ...met, [TODAY]: 5 };
+		const gap: Record<string, number> = { ...met, [TODAY]: 5 };
 		delete gap['2026-10-05'];
 		expect(evaluateSquare(water, span, counts(gap), TODAY)).toMatchObject({
 			state: 'lost',

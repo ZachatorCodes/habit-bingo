@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import type { CategoryId } from '#lib/game/categories.ts';
 import {
 	REACTIONS,
 	type HighlightState,
@@ -7,7 +8,7 @@ import {
 } from '#lib/game/feed.ts';
 import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { feedEvent, groupMember, reaction, user } from '#lib/server/db/schema.ts';
+import { cardSquare, feedEvent, groupMember, reaction, user } from '#lib/server/db/schema.ts';
 import type { FeedEventType, FeedItem } from '#lib/game/types.ts';
 
 export const FEED_PAGE = 30;
@@ -165,6 +166,7 @@ export async function groupFeed(
 		.select({
 			id: feedEvent.id,
 			type: feedEvent.type,
+			key: feedEvent.key,
 			payload: feedEvent.payload,
 			createdAt: feedEvent.createdAt,
 			userId: user.id,
@@ -204,6 +206,17 @@ export async function groupFeed(
 					)
 				)
 		: [];
+	// The type comes from the square a post is about; a private square or post gives none.
+	const squareOf = (r: (typeof page)[number]) =>
+		r.payload.private ? undefined : /^(?:square|checkin):([^:]+)/.exec(r.key)?.[1];
+	const squareIds = page.flatMap((r) => squareOf(r) ?? []);
+	const types = squareIds.length
+		? await db
+				.select({ id: cardSquare.id, category: cardSquare.category })
+				.from(cardSquare)
+				.where(and(inArray(cardSquare.id, squareIds), eq(cardSquare.isPrivate, false)))
+		: [];
+	const typeOfSquare = new Map(types.map((t) => [t.id, t.category as CategoryId]));
 	const items = page.map((r): FeedItem => {
 		const counts = Object.fromEntries(REACTIONS.map((i) => [i, 0])) as Record<ReactionIcon, number>;
 		let mine: ReactionIcon | null = null;
@@ -216,6 +229,7 @@ export async function groupFeed(
 			id: r.id,
 			type: r.type,
 			payload: r.payload,
+			category: typeOfSquare.get(squareOf(r) ?? '') ?? null,
 			createdAt: r.createdAt,
 			author: { userId: r.userId, displayUsername: r.displayUsername, avatarIcon: r.avatarIcon },
 			reactions: counts,

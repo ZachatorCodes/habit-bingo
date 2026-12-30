@@ -15,7 +15,7 @@
 		resolve('/(app)/today/friends/[userId]', { userId: friend.userId });
 
 	const SHOWN = 10;
-	const grid = 'grid grid-cols-[repeat(auto-fill,minmax(60px,1fr))] gap-x-1 gap-y-2';
+	const grid = 'grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-x-1 gap-y-2';
 </script>
 
 {#snippet faces(list: FriendFace[])}

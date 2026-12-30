@@ -6,3 +6,18 @@ export type SquareState =
 export function counts(state: SquareState): boolean {
 	return state === 'complete' || state === 'free' || state === 'held' || state === 'atRisk';
 }
+
+/** What a screen reader says for a square or Today row: its name and state in words. */
+export function squareLabel(name: string, state: SquareState, progress: number): string {
+	if (state === 'free') return name;
+	const words = {
+		empty: 'not started',
+		inProgress: `in progress, ${Math.round(progress * 100)}%`,
+		complete: 'complete',
+		held: 'protected',
+		atRisk: 'at risk',
+		lost: 'lost',
+		buildNext: "build next month's card"
+	};
+	return `${name}: ${words[state]}`;
+}

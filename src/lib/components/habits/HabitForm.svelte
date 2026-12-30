@@ -221,7 +221,12 @@
 		class="flex items-center gap-4 rounded-row border border-line bg-surface p-4"
 	>
 		<div class="w-24 shrink-0">
-			<BingoSquare {icon} label={name.trim() || 'Your habit'} state="empty" showLabel />
+			<BingoSquare
+				{icon}
+				label={name.trim() || 'Your habit'}
+				category={category as CategoryId}
+				state="empty"
+			/>
 		</div>
 		<p class="font-bold">
 			{preview.ok ? describeRule(preview.rule) : 'Finish the details to see how it reads.'}

@@ -66,6 +66,7 @@ const read: PickedHabit = {
 	id: 'read',
 	icon: 'book-open',
 	name: 'Read',
+	category: 'learning',
 	direction: 'atLeast',
 	period: 'month',
 	countMode: 'days',
@@ -75,6 +76,7 @@ const walk: PickedHabit = {
 	id: 'walk',
 	icon: 'person-simple-walk',
 	name: 'Walk',
+	category: 'fitness',
 	direction: 'atLeast',
 	period: 'week',
 	countMode: 'days',
@@ -198,9 +200,9 @@ describe('boardPreview', () => {
 	it('shows each square as it starts, with the free square in the middle', () => {
 		const squares = boardPreview([read, walk], ['read', null, 'walk'], '2026-10-19', 'monday');
 		expect(squares).toEqual([
-			{ icon: 'book-open', name: 'Read', state: 'empty' },
+			{ icon: 'book-open', name: 'Read', category: 'learning', state: 'empty' },
 			{ icon: 'star', name: 'Free', state: 'free' },
-			{ icon: 'person-simple-walk', name: 'Walk', state: expect.any(String) }
+			{ icon: 'person-simple-walk', name: 'Walk', category: 'fitness', state: expect.any(String) }
 		]);
 	});
 });

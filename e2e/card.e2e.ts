@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	buildAndStartCard,
 	expectNoHorizontalScroll,
 	newMember,
 	newMemberWithHabits,
@@ -430,19 +431,34 @@ test('5×5 names show on a phone', async ({ page, baseURL }) => {
 	}));
 	expect(spaced).toEqual({ wrap: 'anywhere', brk: 'normal' });
 	await expectNoHorizontalScroll(page);
+
+	// The same long name on Today's rows.
+	await page.goto('/today');
+	await expectNoHorizontalScroll(page);
 });
 
-test('the free square is solid forest', async ({ page }) => {
+test('a 3×3 card keeps 168px squares with 46px icons on wide screens', async ({ page }, info) => {
+	test.skip(info.project.name === 'phone');
+	await newMemberWithHabits(page, 8);
+	await buildAndStartCard(page);
+	const square = page.locator('main [role="img"][data-state]').first();
+	const { width } = (await square.boundingBox())!;
+	expect(width).toBeGreaterThanOrEqual(160);
+	expect(width).toBeLessThanOrEqual(172);
+	expect((await square.locator('svg').first().boundingBox())!.width).toBe(46);
+});
+
+test('the free square is solid ink', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await setClock(page, '2026-10-15T12:00:00Z'); // the center is Free before the last week
 	await buildToBoard(page);
 	const free = page.locator('main [role="img"][data-state="free"]');
 	await expect(free).toHaveCount(1);
-	await expect(free).toHaveCSS('background-color', 'rgb(47, 93, 70)');
+	await expect(free).toHaveCSS('background-color', 'rgb(31, 43, 35)');
 	await page.getByRole('button', { name: 'Start card' }).click();
 	await expect(page).toHaveURL(/\/card\?started=1$/);
 	await expect(page.locator('main [role="img"][data-state="free"]')).toHaveCSS(
 		'background-color',
-		'rgb(47, 93, 70)'
+		'rgb(31, 43, 35)'
 	);
 });

@@ -31,7 +31,7 @@
 	--radius-tile: 18px;
 	--radius-row: 16px;
 	--radius-input: 14px;
-	--radius-square: 18px;
+	--radius-square: 20px;
 
 	--shadow-sheet: 0 1px 2px rgb(36 51 42 / 6%), 0 14px 30px -16px rgb(36 51 42 / 30%);
 }
@@ -120,7 +120,7 @@
 	}
 }
 .ripple {
-	border-radius: var(--radius-square, 18px);
+	border-radius: var(--radius-square);
 	animation: ripple 0.6s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {

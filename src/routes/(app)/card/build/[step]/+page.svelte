@@ -12,6 +12,7 @@
 	import SizePicker from '#lib/components/builder/SizePicker.svelte';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
+	import type { CategoryId } from '#lib/game/categories.ts';
 	import type { SquareState } from '#lib/game/square-state.ts';
 	import type { PageProps } from './$types';
 
@@ -27,20 +28,23 @@
 	);
 	let creating = $state(false);
 
+	type PreviewSquare = { icon: string; name: string; category?: CategoryId; state: SquareState };
 	/** The wide preview: picks in pick order, then placeholders, with the free centre in place. */
 	const preview = $derived.by(() => {
 		const size = data.draft.size;
 		if (!size || data.need === null) return null;
 		const chosen = picked.flatMap((id) => data.habits.find((h) => h.id === id) ?? []);
-		const squares = Array.from<unknown, { icon: string; name: string; state: SquareState }>(
-			{ length: data.need },
-			(_, i) => {
-				const habit = chosen[i];
-				return habit
-					? { icon: habit.icon, name: habit.name, state: 'empty' as const }
-					: { icon: 'star', name: 'Empty', state: 'empty' as const };
-			}
-		);
+		const squares = Array.from<unknown, PreviewSquare>({ length: data.need }, (_, i) => {
+			const habit = chosen[i];
+			return habit
+				? {
+						icon: habit.icon,
+						name: habit.name,
+						category: habit.category,
+						state: 'empty' as const
+					}
+				: { icon: 'star', name: 'Empty', state: 'empty' as const };
+		});
 		const centre = Math.floor((size * size) / 2);
 		squares.splice(centre, 0, { icon: 'star', name: 'Free', state: 'free' });
 		return { size, squares };

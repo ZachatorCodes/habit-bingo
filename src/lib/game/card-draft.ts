@@ -1,5 +1,6 @@
 // The card builder's draft and its step rules. Saving and loading drafts lives in
 // lib/server/card-drafts.ts.
+import type { CategoryId } from './categories.ts';
 import type { IconName } from '#lib/game/icons.ts';
 import { monthOf } from './calendar.ts';
 import type { CardSize } from './card-layout.ts';
@@ -87,12 +88,23 @@ export function nextStep(draft: CardDraft, step: Step): Step {
 }
 
 /** What the builder needs of a habit: its icon, name and rule. */
-export type PickedHabit = { id: string; icon: IconName; name: string } & HabitRule;
+export type PickedHabit = {
+	id: string;
+	icon: IconName;
+	name: string;
+	category: CategoryId;
+} & HabitRule;
 
 /** A square of the card being edited, as far as the builder reads it. */
 type EditedSquare =
 	| { isCenter: true }
-	| ({ isCenter: false; habitId: string | null; icon: IconName; name: string } & HabitRule);
+	| ({
+			isCenter: false;
+			habitId: string | null;
+			icon: IconName;
+			name: string;
+			category: CategoryId;
+	  } & HabitRule);
 
 /** The day the card starts: the existing card's when changing it, otherwise today. */
 export function startDateOf(
@@ -183,7 +195,7 @@ export function boardPreview(
 	layout: (string | null)[],
 	startDate: string,
 	weekStartsOn: 'monday' | 'sunday'
-): { icon: string; name: string; state: SquareState }[] {
+): { icon: string; name: string; category?: CategoryId; state: SquareState }[] {
 	const byId = new Map(picked.map((h) => [h.id, h]));
 	const span = { startDate, weekStartsOn };
 	return layout.map((id) => {
@@ -192,6 +204,7 @@ export function boardPreview(
 			? {
 					icon: habit.icon,
 					name: habit.name,
+					category: habit.category,
 					state: evaluateSquare(habit, span, new Map(), startDate).state
 				}
 			: { icon: 'star', name: 'Free', state: 'free' as const };

@@ -377,4 +377,14 @@ describe('how full a square is', () => {
 		expect(evaluateSquare(eatOut, span, counts({}), '2026-11-01').progress).toBe(1);
 		expect(evaluateSquare(eatOut, span, all, '2026-11-01').progress).toBe(0);
 	});
+
+	it("a card that hasn't started yet is empty, for every kind of habit", () => {
+		for (const habit of [water, gym, rule('atLeast', 'month', 'days', 4)]) {
+			expect(evaluateSquare(habit, span, counts({}), '2026-09-28')).toEqual({
+				state: 'empty',
+				progress: 0,
+				counting: false
+			});
+		}
+	});
 });

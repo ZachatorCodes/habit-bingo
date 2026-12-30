@@ -127,7 +127,8 @@ export function periodProgress(
 	today: string
 ): number {
 	if (rule.period === 'day') return Math.min(checkIns.get(day) ?? 0, rule.target) / rule.target;
-	const week = weekOf(clippedWeeks(rule, span.startDate, span.weekStartsOn), day)!;
+	const week = weekOf(clippedWeeks(rule, span.startDate, span.weekStartsOn), day);
+	if (!week) return 0; // the card hasn't started yet
 	const need = Math.max(week.required, 1);
 	const done = progressBetween(rule, checkIns, week.start, minDate(week.end, today));
 	return Math.min(done, need) / need;

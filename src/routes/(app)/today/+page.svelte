@@ -118,6 +118,34 @@
 
 	/** The section that is always shown: today's list, or everything still short on an earlier day. */
 	const first = $derived(data.card?.day === data.card?.today ? 'doToday' : 'notFinished');
+	const HEADINGS = {
+		doToday: 'Do today',
+		dueSoon: 'Due soon',
+		more: 'More you can do',
+		notFinished: 'Not finished',
+		done: 'Done',
+		slip: 'Log a slip'
+	};
+	// Screen readers hear where a habit went; another day or card is a new list, not a move.
+	let moves = $state('');
+	let last: { list: string; at: Map<string, string> } | null = null;
+	$effect(() => {
+		if (!data.card) return;
+		const list = `${data.card.id} ${data.card.day}`;
+		const at = new Map<string, string>();
+		const moved: string[] = [];
+		for (const [key, rows] of Object.entries(data.card.sections)) {
+			const heading = HEADINGS[key as keyof typeof HEADINGS];
+			for (const { squareId, name } of rows) {
+				at.set(squareId, heading);
+				if (last?.list === list && last.at.get(squareId) !== heading)
+					moved.push(`${name} moved to ${heading}`);
+			}
+		}
+		if (moved.length > 0 || last?.list !== list) moves = moved.join('. ');
+		last = { list, at };
+	});
+
 	/** What every row on the page needs. */
 	const shared = $derived({
 		day: data.card?.day ?? '',
@@ -236,27 +264,32 @@
 				{#if sections[first].length > 0}
 					<TodaySection
 						id={first}
-						heading={day === today ? 'Do today' : 'Not finished'}
+						heading={HEADINGS[first]}
 						rows={sections[first]}
+						top
 						{...shared}
 					/>
 				{:else}
-					<p class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink">
+					<p
+						data-today-top
+						tabindex="-1"
+						class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink"
+					>
 						{day === today ? todaySummary(0) : `All done on ${WEEKDAYS[weekday(day)]}`}
 					</p>
 				{/if}
-				<TodaySection id="dueSoon" heading="Due soon" rows={sections.dueSoon} {...shared} />
+				<TodaySection id="dueSoon" heading={HEADINGS.dueSoon} rows={sections.dueSoon} {...shared} />
 				<div class="flex flex-col">
 					<TodaySection
 						id="more"
-						heading="More you can do"
+						heading={HEADINGS.more}
 						rows={sections.more}
 						folded
 						bind:open={moreOpen}
 						{...shared}
 					/>
-					<TodaySection id="done" heading="Done" rows={sections.done} folded {...shared} />
-					<TodaySection id="slip" heading="Log a slip" rows={sections.slip} folded {...shared} />
+					<TodaySection id="done" heading={HEADINGS.done} rows={sections.done} folded {...shared} />
+					<TodaySection id="slip" heading={HEADINGS.slip} rows={sections.slip} folded {...shared} />
 				</div>
 			{/if}
 		</div>
@@ -284,6 +317,8 @@
 	</section>
 </div>
 
+<!-- No role="status": the toast owns that one. -->
+<div data-moves aria-live="polite" class="sr-only">{moves}</div>
 <Toast message={toast} />
 
 {#if page.state.sheet}

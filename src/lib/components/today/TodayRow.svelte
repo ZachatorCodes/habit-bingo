@@ -49,7 +49,10 @@
 				busy = true;
 			}
 			// A button that goes away (− at zero, + once met, the check on undo) hands focus to the row's main button.
+			// When the row itself moves to another section, its neighbour in the list takes the focus.
 			const hadFocus = submitter === document.activeElement;
+			const keyboard = submitter?.matches(':focus-visible');
+			const rows = [li, li?.nextElementSibling, li?.previousElementSibling];
 			const view = next();
 			if (view) pending = view;
 			if (celebrate) {
@@ -89,7 +92,12 @@
 				busy = false;
 				if (hadFocus && !submitter?.isConnected) {
 					await tick();
-					li?.querySelector<HTMLElement>('[data-primary]')?.focus();
+					const button = rows
+						.find((el) => el?.isConnected)
+						?.querySelector<HTMLElement>('[data-primary]');
+					(button ?? document.querySelector<HTMLElement>('[data-today-top]'))?.focus({
+						preventScroll: !keyboard
+					});
 				}
 			};
 		};

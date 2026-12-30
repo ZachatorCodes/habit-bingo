@@ -11,9 +11,19 @@
 		/** A closed list with its count, opened with a tap (also without JavaScript). */
 		folded?: boolean;
 		open?: boolean;
+		/** The page's first section: its heading takes focus when a row leaves nothing beside it. */
+		top?: boolean;
 	};
 
-	let { id, heading, rows, folded = false, open = $bindable(false), ...row }: Props = $props();
+	let {
+		id,
+		heading,
+		rows,
+		folded = false,
+		open = $bindable(false),
+		top = false,
+		...row
+	}: Props = $props();
 
 	const title = 'text-[15px] font-extrabold';
 </script>
@@ -39,7 +49,9 @@
 				{@render list()}
 			</details>
 		{:else}
-			<h2 {id} class={['mb-2', title]}>{heading}</h2>
+			<h2 {id} {...top ? { 'data-today-top': true, tabindex: -1 } : {}} class={['mb-2', title]}>
+				{heading}
+			</h2>
 			{@render list()}
 		{/if}
 	</section>

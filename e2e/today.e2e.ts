@@ -421,3 +421,53 @@ test('keyboard focus stays on + after a log that leaves the row open', async ({ 
 	await logged;
 	await expect(log).toBeFocused();
 });
+
+test('focus goes to the next row when a logged row moves away', async ({ page }) => {
+	await onToday(page);
+	await openSection(page, 'More you can do');
+	const links = section(page, 'More you can do').getByRole('link');
+	const names = await links.allInnerTexts();
+	// The board is shuffled, so the row can be last: then the one before it takes focus.
+	const at = names.indexOf('Call an old friend');
+	const neighbour = names[at + 1] ?? names[at - 1];
+	await page.getByRole('button', { name: 'Log Call an old friend' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('Done (1)')).toBeVisible();
+	await expect(page.getByRole('button', { name: `Log ${neighbour}` })).toBeFocused();
+});
+
+test('focus goes to the done message when nothing is left', async ({ page }) => {
+	await onToday(page);
+	for (let i = 1; i <= 8; i++) {
+		await page.getByRole('button', { name: 'Log Drink water' }).click();
+		if (i < 8) await expect(page.getByText(`${i}/8 today`)).toBeVisible();
+	}
+	await expect(section(page, 'Do today')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Log Scoop the litter box' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('[data-today-top]')).toHaveText("You're done for today");
+	await expect(page.locator('[data-today-top]')).toBeFocused();
+});
+
+test('a move is announced', async ({ page }) => {
+	await onToday(page);
+	await page.getByRole('button', { name: 'Log Scoop the litter box' }).click();
+	await expect(page.locator('[data-moves]')).toHaveText('Scoop the litter box moved to Done');
+	// Another day's list is not a move.
+	await page.getByRole('link', { name: 'Yesterday', exact: true }).click();
+	await expect(section(page, 'Not finished')).toHaveCount(7);
+	await expect(page.locator('[data-moves]')).toHaveText('');
+});
+
+test('a tap far down the page does not jump it', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 500 });
+	await onToday(page);
+	await openSection(page, 'More you can do');
+	const log = page.getByRole('button', { name: 'Log Call an old friend' });
+	await log.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	const before = await page.evaluate(() => window.scrollY);
+	expect(before).toBeGreaterThan(100);
+	await log.click();
+	await expect(page.getByText('Done (1)')).toBeVisible();
+	expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(100);
+});

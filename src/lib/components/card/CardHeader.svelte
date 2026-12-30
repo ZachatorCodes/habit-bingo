@@ -4,7 +4,7 @@
 	import { nextTier, squaresToLine, type CardScore, type Tier } from '#lib/game/score.ts';
 	import type { SquareState } from '#lib/game/square-state.ts';
 	import type { Rewards } from '#lib/game/types.ts';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 
 	type Props = {
@@ -52,11 +52,11 @@
 	);
 </script>
 
-<Hero title="{monthName} Bingo" summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left" />
+<PageHeader title="{monthName} Bingo" summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left" />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
+<section>
 	<div
-		class="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,640px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-8"
+		class="flex max-w-2xl flex-col gap-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,640px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-8"
 	>
 		<div class="flex items-end justify-end gap-4 lg:col-start-2 lg:row-start-1">
 			<div class="text-right text-[13px] font-semibold">
@@ -77,7 +77,7 @@
 						<span class="font-bold">{label}</span>
 						<span class="text-muted">{reward}</span>
 						{#if score.tiers.includes(tier)}
-							<span class="inline-flex items-center gap-1 font-extrabold text-forest">
+							<span class="inline-flex items-center gap-1 font-extrabold text-ink">
 								<Icon name="check-circle" /> Reached
 							</span>
 						{/if}

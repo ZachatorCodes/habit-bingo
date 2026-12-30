@@ -286,7 +286,7 @@ test('the cookie notice is centred on pages without the sidebar', async ({ page 
 	expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(4);
 });
 
-test('landing band pads for the notch', async ({ page }, info) => {
+test('the landing page pads for the notch', async ({ page }, info) => {
 	test.skip(info.project.name === 'phone');
 	await page.goto('/');
 	await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '40px'));
@@ -301,7 +301,7 @@ async function headerAndPanel(page: Page) {
 	return { header, panel };
 }
 
-test('today header at desktop: a 40px title, no summary or card link, as wide as the content', async ({
+test('today header at desktop: a 34px title and its summary, level with the content', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
@@ -311,12 +311,11 @@ test('today header at desktop: a 40px title, no summary or card link, as wide as
 	await page.goto('/today');
 	await waitForHydration(page);
 	const header = page.locator('main header').first();
-	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '40px');
-	await expect(header.getByText(/things to do today|All done for today/)).toBeHidden();
+	await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '34px');
+	await expect(header.getByText(/things? to do today|All done for today/)).toBeVisible();
 	await expect(header.getByRole('link', { name: /See your \w+ card/ })).toBeHidden();
 	const { header: h, panel } = await headerAndPanel(page);
 	expect(Math.abs(h.x - panel.x)).toBeLessThanOrEqual(1);
-	expect(Math.abs(h.width - panel.width)).toBeLessThanOrEqual(1);
 });
 
 test('today board column at desktop: level with the list, card link under it', async ({
@@ -340,18 +339,16 @@ test('today board column at desktop: level with the list, card link under it', a
 	expect((await link.boundingBox())!.y).toBeGreaterThan(bottom);
 });
 
-test('the shared header is 40px and as wide as a full-width panel at desktop', async ({
+test('the shared header is 34px and lines up with the content at desktop', async ({
 	page
 }, info) => {
 	test.skip(info.project.name !== 'desktop');
 	await newMember(page);
-	// Pages whose content is a narrower grid (Me) line up in their own page PR.
-	for (const path of ['/groups']) {
+	for (const path of ['/groups', '/groups/new', '/me/habits', '/me/history']) {
 		await page.goto(path);
-		await expect(page.locator('main header h1')).toHaveCSS('font-size', '40px');
+		await expect(page.locator('main header h1')).toHaveCSS('font-size', '34px');
 		const { header, panel } = await headerAndPanel(page);
 		expect(Math.abs(header.x - panel.x)).toBeLessThanOrEqual(1);
-		expect(Math.abs(header.width - panel.width)).toBeLessThanOrEqual(1);
 	}
 });
 

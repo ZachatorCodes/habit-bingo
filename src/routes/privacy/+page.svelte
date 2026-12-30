@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 </script>
 
@@ -9,10 +9,10 @@
 	path="/privacy"
 />
 
-<Hero title="Privacy" />
+<PageHeader class="mx-auto w-[calc(100%-2rem)] max-w-2xl md:max-w-[720px]" title="Privacy" />
 
 <article
-	class="relative mx-auto -mt-[18px] mb-8 w-[calc(100%-2rem)] max-w-2xl rounded-sheet bg-surface p-5 leading-relaxed text-ink shadow-sheet md:max-w-[720px]"
+	class="mx-auto mb-8 w-[calc(100%-2rem)] max-w-2xl panel p-5 leading-relaxed text-ink md:max-w-[720px]"
 >
 	<p class="text-sm text-muted">Last updated December 29, 2026</p>
 

@@ -35,14 +35,14 @@
 			{value}
 			readonly
 			onfocus={(event) => event.currentTarget.select()}
-			class="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 font-mono text-sm text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+			class="min-w-0 flex-1 rounded-full border border-control bg-surface px-4 py-2.5 font-mono text-sm text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 		/>
 		{#if canCopy}
 			<button
 				type="button"
 				aria-label={copyLabel}
 				onclick={copy}
-				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-forest bg-forest px-4 py-2.5 font-extrabold text-white transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink motion-safe:active:scale-[0.97]"
+				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-ink bg-ink px-4 py-2.5 font-extrabold text-white transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink motion-safe:active:scale-[0.97]"
 			>
 				<Icon name="notebook" /> Copy
 			</button>

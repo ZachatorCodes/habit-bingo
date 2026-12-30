@@ -63,7 +63,7 @@
 		>
 			<span
 				aria-hidden="true"
-				class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
+				class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
 			>
 				<Icon name={item.author.avatarIcon} />
 			</span>
@@ -97,7 +97,7 @@
 					aria-label={`React with ${icon.replace('-', ' ')}, ${n}${mine === icon ? ', you reacted' : ''}`}
 					class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink {mine ===
 					icon
-						? 'border-forest bg-earned-tile text-forest ring-2 ring-forest'
+						? 'type-home border-ink bg-tint text-ink ring-2 ring-ink'
 						: 'border-line bg-surface text-muted'}"
 				>
 					<Icon name={icon} />{#if n > 0}<span class="text-sm font-bold tabular-nums">

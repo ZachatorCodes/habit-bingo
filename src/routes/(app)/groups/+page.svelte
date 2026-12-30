@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
 	import type { PageProps } from './$types';
@@ -17,14 +17,14 @@
 
 <Seo title="Groups" description="Your Habit Bingo groups." path="/groups" noindex />
 
-<Hero title="Groups" {summary} />
+<PageHeader title="Groups" {summary} />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-5 lg:max-w-5xl">
+<section>
+	<div class="flex max-w-5xl flex-col gap-4">
 		{#if data.groups.length === 0}
 			<div class="flex flex-col items-start gap-3 rounded-row border border-dashed border-line p-5">
 				<p class="flex items-center gap-2 font-bold">
-					<Icon name="users-three" class="text-forest" /> No groups yet. Create one, or ask a friend for
+					<Icon name="users-three" class="text-ink" /> No groups yet. Create one, or ask a friend for
 					their invite link.
 				</p>
 			</div>
@@ -34,11 +34,11 @@
 					<li>
 						<a
 							href={resolve('/(app)/groups/[id]', { id: group.id })}
-							class="flex min-h-14 items-center gap-3 rounded-row bg-page p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+							class="flex min-h-14 items-center gap-3 rounded-row border border-line bg-surface p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 						>
 							<span
 								aria-hidden="true"
-								class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
+								class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
 							>
 								<Icon name={group.icon} />
 							</span>

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
-/* Playful design tokens (spec §4). Text on state colors is always ink for WCAG AA contrast. */
+/* Design tokens (M14 design). Text on a habit color is always ink, for WCAG AA contrast. */
 :root {
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -10,11 +10,12 @@
 @theme {
 	--font-sans: 'Inter Variable', system-ui, sans-serif;
 
-	--color-page: #f5f1e8;
-	--color-surface: #fffdf8;
+	--color-page: #f6f8f5;
+	--color-surface: #ffffff;
 	--color-ink: #1f2b23;
-	--color-muted: #5c6a60;
-	--color-line: #e4ddcd;
+	--color-muted: #56635a;
+	--color-line: #e3e8e1;
+	--color-control: #7c877e;
 	--color-forest: #2f5d46;
 	--color-leaf: #3e7258;
 	--color-leaf-2: #4e7e62;
@@ -25,6 +26,7 @@
 	--color-risk-tile: #faede4;
 	--color-lost-ring: #8a8373;
 
+	--radius-panel: 22px;
 	--radius-sheet: 24px;
 	--radius-tile: 18px;
 	--radius-row: 16px;
@@ -32,6 +34,68 @@
 	--radius-square: 18px;
 
 	--shadow-sheet: 0 1px 2px rgb(36 51 42 / 6%), 0 14px 30px -16px rgb(36 51 42 / 30%);
+}
+
+/* The colors of the nearest .type-* class, as bg-fill, bg-tint, border-edge and so on. */
+@theme inline {
+	--color-fill: var(--fill);
+	--color-tint: var(--tint);
+	--color-edge: var(--edge);
+}
+
+/* One color per habit type: fill for progress, tint behind it, edge for outlines and badges. */
+@layer components {
+	.type-fitness {
+		--fill: #f5977a;
+		--tint: #fde9e2;
+		--edge: #b4452a;
+	}
+	.type-health {
+		--fill: #7fbfea;
+		--tint: #e3f2fc;
+		--edge: #21699b;
+	}
+	.type-mind {
+		--fill: #b9a2ee;
+		--tint: #efeafc;
+		--edge: #6a4bb8;
+	}
+	.type-home {
+		--fill: #77c99a;
+		--tint: #e0f5e8;
+		--edge: #23744a;
+	}
+	.type-social {
+		--fill: #f09dbe;
+		--tint: #fce7f0;
+		--edge: #af3a6d;
+	}
+	.type-learning {
+		--fill: #f5c04e;
+		--tint: #fdf1d2;
+		--edge: #8a6100;
+	}
+	.type-creative {
+		--fill: #5fc7c4;
+		--tint: #dcf4f3;
+		--edge: #14706e;
+	}
+	.type-money {
+		--fill: #b5cc5a;
+		--tint: #f0f5d8;
+		--edge: #5e7013;
+	}
+	.type-other {
+		--fill: #b9bfb9;
+		--tint: #edefec;
+		--edge: #5a635b;
+	}
+}
+
+@utility panel {
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-panel);
+	background: var(--color-surface);
 }
 
 @layer base {
@@ -44,15 +108,15 @@
 @keyframes ripple {
 	0% {
 		transform: scale(1);
-		box-shadow: 0 0 0 0 var(--color-forest);
+		box-shadow: 0 0 0 0 var(--color-ink);
 	}
 	50% {
 		transform: scale(1.08);
-		box-shadow: 0 0 0 6px var(--color-forest);
+		box-shadow: 0 0 0 6px var(--color-ink);
 	}
 	100% {
 		transform: scale(1);
-		box-shadow: 0 0 0 3px var(--color-forest);
+		box-shadow: 0 0 0 3px var(--color-ink);
 	}
 }
 .ripple {
@@ -62,7 +126,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.ripple {
 		animation: none;
-		box-shadow: 0 0 0 3px var(--color-forest);
+		box-shadow: 0 0 0 3px var(--color-ink);
 	}
 }
 

@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
@@ -37,10 +37,14 @@
 	noindex
 />
 
-<Hero title="Welcome to Habit Bingo" summary="A few quick things so your card feels like yours." />
+<PageHeader
+	class="mx-auto max-w-[480px] px-4"
+	title="Welcome to Habit Bingo"
+	summary="A few quick things so your card feels like yours."
+/>
 
-<div class="relative -mt-[18px] pb-4">
-	<section class="rounded-[24px] bg-surface shadow-sheet md:mx-auto md:max-w-[480px]">
+<div class="mx-auto max-w-[480px] px-4">
+	<section class="panel">
 		<form
 			method="POST"
 			class="mx-auto flex max-w-md flex-col gap-5 px-4 py-5"

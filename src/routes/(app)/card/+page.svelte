@@ -11,7 +11,7 @@
 	import { CARD_SIZES } from '#lib/game/card-layout.ts';
 	import { newlyCompleted } from '#lib/game/celebrate.ts';
 	import type { CardScore, Tier } from '#lib/game/score.ts';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import CardHeader from '#lib/components/card/CardHeader.svelte';
@@ -171,7 +171,7 @@
 	{/if}
 
 	{#if data.editable && data.deadline}
-		<div class="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-6">
+		<div class="flex max-w-2xl flex-col gap-3">
 			<p class="text-muted">{data.deadline}.</p>
 			<form method="POST" action="?/edit" use:enhance>
 				<Button type="submit" variant="secondary">Edit card</Button>
@@ -179,10 +179,10 @@
 		</div>
 	{/if}
 {:else}
-	<Hero title="Your card" summary="No card for {data.monthName} yet." />
-	<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-		<div class="mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-10 text-center">
-			<Icon name="plant" size={48} class="text-forest" />
+	<PageHeader title="Your card" summary="No card for {data.monthName} yet." />
+	<section>
+		<div class="flex max-w-2xl flex-col items-center gap-4 py-8 text-center">
+			<Icon name="plant" size={48} class="text-ink" />
 			<p class="text-muted">Build this month's card to start checking in.</p>
 			<Button href={resolve('/(app)/card/build')}>
 				{data.hasDraft ? 'Continue building' : 'Build your card'}

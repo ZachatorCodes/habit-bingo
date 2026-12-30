@@ -169,7 +169,7 @@
 					type="submit"
 					data-primary
 					aria-label="Add one"
-					class={[round, 'bg-terracotta text-white']}
+					class={[round, 'type-fitness bg-edge text-white']}
 				>
 					<Plus weight="bold" aria-hidden="true" />
 				</button>
@@ -184,7 +184,7 @@
 				aria-pressed={count > 0}
 				class={[
 					'rounded-2xl px-4 py-2.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
-					count > 0 ? 'bg-earned-tile text-forest' : 'bg-terracotta text-white'
+					count > 0 ? 'type-home bg-tint text-ink' : 'type-fitness bg-edge text-white'
 				]}
 			>
 				<span aria-hidden="true">{count > 0 ? '✓' : '○'}</span> Done that day

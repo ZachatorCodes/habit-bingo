@@ -146,7 +146,7 @@
 	{#snippet checkIcon()}<Check weight="bold" aria-hidden="true" />{/snippet}
 	{#snippet minusIcon()}−{/snippet}
 	{#if met}
-		{@render undo('bg-earned-tile text-forest', true, checkIcon)}
+		{@render undo('type-home bg-tint text-ink', true, checkIcon)}
 	{:else}
 		{#if view.count > 0}
 			{@render undo('bg-page text-muted', false, minusIcon)}
@@ -160,7 +160,11 @@
 				aria-label="Log {row.name}"
 				aria-busy={busy}
 				aria-disabled={busy}
-				class={[button, 'bg-terracotta text-white', busy && 'opacity-70 motion-safe:scale-95']}
+				class={[
+					button,
+					'type-fitness bg-edge text-white',
+					busy && 'opacity-70 motion-safe:scale-95'
+				]}
 			>
 				<Plus weight="bold" aria-hidden="true" />
 			</button>

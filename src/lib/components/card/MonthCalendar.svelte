@@ -34,11 +34,11 @@
 		return [
 			'relative flex min-h-11 w-full min-w-11 flex-col items-center justify-center rounded-xl text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
 			date === selected
-				? 'bg-forest text-white'
+				? 'bg-ink text-white'
 				: loggable
 					? 'text-ink'
 					: 'text-muted disabled:opacity-60',
-			date === today && 'ring-2 ring-forest ring-inset',
+			date === today && 'ring-2 ring-ink ring-inset',
 			count > 0 && 'logged'
 		];
 	};
@@ -119,7 +119,7 @@
 				aria-hidden="true"
 				class={[
 					'size-1.5 rounded-full',
-					slip ? 'bg-terracotta' : 'bg-forest',
+					slip ? 'type-fitness bg-edge' : 'bg-ink',
 					date === selected && 'bg-white'
 				]}
 			></span>

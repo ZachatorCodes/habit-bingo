@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CATEGORIES } from '#lib/game/categories.ts';
 
-// Text is WCAG AA 4.5:1 and state rings or icons are 3:1 (WCAG 1.4.11), so the state cues stand out
-// from the page and from their own fill.
+// Text is WCAG AA 4.5:1; outlines, badges and control edges are 3:1 (WCAG 1.4.11).
 const css = readFileSync('src/routes/layout.css', 'utf8');
 const token = (name: string) => {
 	const match = css.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`));
@@ -22,31 +22,38 @@ const contrast = (a: string, b: string) => {
 	return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('garden colour tokens', () => {
+/** A habit type's color: `fill`, `tint` or `edge`. */
+const typeColor = (type: string, name: string) => {
+	const block = css.match(new RegExp(`\\.type-${type} \\{([^}]*)\\}`))?.[1];
+	const match = block?.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+	if (!match) throw new Error(`no --${name} for ${type}`);
+	return match[1];
+};
+
+describe('base colors', () => {
 	it.each([
 		['ink', 'page'],
 		['ink', 'surface'],
 		['muted', 'page'],
 		['muted', 'surface'],
-		['ink', 'earned-tile'],
-		['ink', 'protected-tile'],
-		['ink', 'risk-tile']
+		['surface', 'ink']
 	])('%s text on %s meets 4.5:1', (fg, bg) =>
 		expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5)
 	);
-	it('white on forest meets 4.5:1', () =>
-		expect(contrast('#ffffff', token('forest'))).toBeGreaterThanOrEqual(4.5));
-	it.each([
-		['forest', 'earned-tile'],
-		['protected-ring', 'protected-tile'],
-		['terracotta', 'risk-tile'],
-		['lost-ring', 'page'],
-		['forest', 'surface']
-	])('%s ring on %s meets 3:1', (ring, bg) =>
-		expect(contrast(token(ring), token(bg))).toBeGreaterThanOrEqual(3)
+	it.each(['page', 'surface'])('control edges on %s meet 3:1', (bg) =>
+		expect(contrast(token('control'), token(bg))).toBeGreaterThanOrEqual(3)
 	);
-	it('white icon on terracotta meets 3:1', () =>
-		expect(contrast('#ffffff', token('terracotta'))).toBeGreaterThanOrEqual(3));
+});
+
+describe.each(CATEGORIES.map(({ id }) => id))('%s colors', (type) => {
+	it.each(['fill', 'tint'])('ink text on the %s meets 4.5:1', (bg) =>
+		expect(contrast(token('ink'), typeColor(type, bg))).toBeGreaterThanOrEqual(4.5)
+	);
+	it('the edge meets 3:1 on its tint and on the page', () => {
+		const edge = typeColor(type, 'edge');
+		expect(contrast(edge, typeColor(type, 'tint'))).toBeGreaterThanOrEqual(3);
+		expect(contrast(edge, token('page'))).toBeGreaterThanOrEqual(3);
+	});
 });
 
 describe('alias tokens', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { page } from '$app/state';
 	import Seo from '#lib/components/ui/Seo.svelte';
@@ -16,14 +16,14 @@
 	noindex
 />
 
-<Hero title="Delete {data.habit.name}?" />
+<PageHeader title="Delete {data.habit.name}?" />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
-		<div class="text-4xl text-forest"><Icon name={data.habit.icon} /></div>
+<section>
+	<div class="flex max-w-md flex-col gap-4">
+		<div class="text-4xl text-ink"><Icon name={data.habit.icon} /></div>
 		<p class="text-muted">Your cards keep their copy of it. This can't be undone.</p>
 		{#if form?.message}
-			<p role="alert" class="rounded-row bg-risk-tile px-4 py-3 font-bold">
+			<p role="alert" class="type-fitness rounded-row bg-tint px-4 py-3 font-bold">
 				<Icon name="warning" />
 				{form.message}
 			</p>
@@ -31,7 +31,7 @@
 		<form method="POST" class="flex flex-wrap items-center gap-3">
 			<button
 				type="submit"
-				class="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-terracotta bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+				class="type-fitness inline-flex min-h-11 items-center justify-center rounded-full border-2 border-edge bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 			>
 				Delete forever
 			</button>

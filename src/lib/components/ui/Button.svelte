@@ -19,8 +19,8 @@
 	}: Props = $props();
 
 	const styles = {
-		primary: 'bg-forest text-white border-forest',
-		secondary: 'bg-surface text-ink border-line'
+		primary: 'bg-ink text-white border-ink',
+		secondary: 'bg-surface text-ink border-control'
 	};
 	const base =
 		'inline-flex items-center justify-center gap-2 min-h-11 rounded-full border px-5 py-2.5 font-extrabold transition-transform motion-safe:active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';

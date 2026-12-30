@@ -50,14 +50,14 @@
 		/>
 		<span
 			aria-hidden="true"
-			class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-row bg-surface py-2.5 text-2xl text-forest ring-1 ring-line peer-checked:bg-earned-tile peer-checked:ring-2 peer-checked:ring-forest peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-forest"
+			class="type-home flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-row bg-surface py-2.5 text-2xl text-ink ring-1 ring-line peer-checked:bg-tint peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
 		>
 			<Icon name={icon.name} />
 		</span>
 		<!-- Selection is shown by a mark as well as the ring. -->
 		<span
 			aria-hidden="true"
-			class="pointer-events-none absolute -top-1 -right-1 hidden size-5 items-center justify-center rounded-full bg-forest text-xs font-bold text-surface peer-checked:flex"
+			class="pointer-events-none absolute -top-1 -right-1 hidden size-5 items-center justify-center rounded-full bg-ink text-xs font-bold text-surface peer-checked:flex"
 		>
 			✓
 		</span>

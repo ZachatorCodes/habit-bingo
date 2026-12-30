@@ -16,7 +16,7 @@
 	import Warning from 'phosphor-svelte/lib/Warning';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import DaySwitcher from '#lib/components/today/DaySwitcher.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import BingoCelebration from '#lib/components/card/BingoCelebration.svelte';
@@ -120,30 +120,25 @@
 	noindex
 />
 
-<Hero
+<PageHeader
 	title={data.name ? `${greeting(data.hour)}, ${data.name}` : greeting(data.hour)}
 	summary={data.card ? todaySummary(data.card.sections.doToday.length) : 'No card yet'}
-	wideSummary={false}
 />
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto max-w-2xl px-4 py-6 lg:grid lg:max-w-6xl lg:grid-cols-[1fr_420px] lg:gap-6">
+<section>
+	<div class="max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[1fr_420px] lg:gap-6">
 		<div class="flex flex-col gap-5">
 			{#if data.recap}
 				<div
-					class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-earned-tile px-4 py-3"
+					class="type-home flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tint px-4 py-3"
 				>
 					<a
 						href={resolve('/(app)/me/history/[month]', { month: data.recap.month })}
 						data-sveltekit-preload-data="off"
 						class="flex items-center gap-2 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 					>
-						<Confetti
-							weight="duotone"
-							size={22}
-							class="shrink-0 text-forest"
-							aria-hidden="true"
-						/>Your {data.recap.monthName} recap is ready
+						<Confetti weight="duotone" size={22} class="shrink-0 text-ink" aria-hidden="true" />Your {data
+							.recap.monthName} recap is ready
 					</a>
 					<form
 						method="POST"
@@ -171,10 +166,14 @@
 				</div>
 			{/if}
 			{#if data.headsUp?.length}
-				<section aria-labelledby="heads-up" class="rounded-2xl bg-risk-tile px-4 py-3">
+				<section aria-labelledby="heads-up" class="type-fitness rounded-2xl bg-tint px-4 py-3">
 					<h2 id="heads-up" class="flex items-center gap-2 {heading}">
-						<Warning weight="duotone" size={18} class="text-terracotta" aria-hidden="true" />Heads
-						up
+						<Warning
+							weight="duotone"
+							size={18}
+							class="type-fitness text-edge"
+							aria-hidden="true"
+						/>Heads up
 					</h2>
 					<ul class="flex flex-col gap-1">
 						{#each data.headsUp as nudge (nudge.text)}
@@ -203,7 +202,7 @@
 				{@const { day, days, today, sections } = data.card}
 				<DaySwitcher {days} selected={day} {today} />
 				{#if message}
-					<p role="alert" class="rounded-2xl bg-risk-tile px-4 py-3 font-bold text-ink">
+					<p role="alert" class="type-fitness rounded-2xl bg-tint px-4 py-3 font-bold text-ink">
 						<Icon name="warning" />
 						{message}
 					</p>
@@ -212,7 +211,7 @@
 				<section aria-labelledby="do-today" class="flex flex-col">
 					<h2 id="do-today" class={heading}>Do today</h2>
 					{#if sections.doToday.length === 0}
-						<p class="rounded-2xl bg-earned-tile px-4 py-3 font-bold text-ink">All done today</p>
+						<p class="type-home rounded-2xl bg-tint px-4 py-3 font-bold text-ink">All done today</p>
 					{:else}
 						<ul class={list}>
 							{#each sections.doToday as row (row.squareId)}
@@ -260,7 +259,7 @@
 				<div class="mt-3 flex justify-end">
 					<a
 						href={resolve('/(app)/card')}
-						class="inline-flex min-h-11 items-center font-bold text-forest underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+						class="inline-flex min-h-11 items-center font-bold text-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 					>
 						See your {data.monthName} card
 					</a>

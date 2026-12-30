@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
 	import { page } from '$app/state';
@@ -12,7 +12,7 @@
 	let { data }: PageProps = $props();
 
 	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-	const sheet = 'relative rounded-[24px] bg-surface shadow-sheet';
+	const sheet = 'relative panel';
 	const inner = 'mx-auto flex max-w-2xl flex-col gap-3 px-4 py-5';
 	const heading = 'text-xs font-extrabold tracking-wide text-muted uppercase';
 	const row = 'flex min-h-14 items-center gap-3 rounded-row bg-page p-3';
@@ -25,17 +25,17 @@
 	noindex
 />
 
-<Hero
+<PageHeader
 	title={`${data.monthName} recap`}
 	summary={`${plural(data.result.lines, 'line')} · ${data.result.squaresCounting} of ${data.squares} squares counting`}
 />
 
-<div class="lg:mx-auto lg:-mt-[18px] lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-4">
-	<section class="{sheet} -mt-[18px] lg:mt-0">
+<div class="flex flex-col gap-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-4">
+	<section class={sheet}>
 		<div class={inner}>
 			<a
 				href={resolve('/(app)/me/history')}
-				class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
+				class="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline-offset-4 hover:underline"
 			>
 				<Icon name="arrow-left" /> History
 			</a>
@@ -53,7 +53,7 @@
 							<li class={row}>
 								<span
 									aria-hidden="true"
-									class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
+									class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
 								>
 									<Icon name="trophy" />
 								</span>
@@ -89,7 +89,7 @@
 				<ul class="flex flex-col gap-2">
 					{#each data.categories as category (category.id)}
 						<li class="{row} tabular-nums">
-							<span aria-hidden="true" class="text-2xl text-forest">
+							<span aria-hidden="true" class="text-2xl text-ink">
 								<Icon name={category.icon} />
 							</span>
 							<span class="min-w-0 flex-1 font-bold">{category.label}</span>
@@ -103,7 +103,7 @@
 </div>
 
 {#if data.buildCard}
-	<div class="mx-auto mt-4 max-w-2xl px-4 pb-4">
+	<div class="mt-4 max-w-5xl">
 		<Button href={resolve('/(app)/card/build')} class="w-full">
 			Build {data.buildMonthName}'s card
 		</Button>

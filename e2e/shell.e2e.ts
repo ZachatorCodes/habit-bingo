@@ -74,13 +74,9 @@ test('every signed-in page has its own title', async ({ page }) => {
 	}
 });
 
-test('on phones every page header is the same height, with the avatar beside the name', async ({
-	page
-}, info) => {
-	test.skip(info.project.name !== 'phone');
+test('page headers sit on the page, with no banner, and fit a phone', async ({ page }) => {
 	await newMemberWithHabits(page, 8);
 	await buildAndStartCard(page);
-	const heights: number[] = [];
 	for (const path of [
 		'/today',
 		'/card',
@@ -91,16 +87,14 @@ test('on phones every page header is the same height, with the avatar beside the
 		'/privacy'
 	]) {
 		await page.goto(path);
-		heights.push(Math.round((await page.locator('main header').first().boundingBox())!.height));
+		const header = page.locator('main header').first();
+		await expect(header.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		for (const text of await header.locator('h1, p').all()) {
+			const box = (await text.boundingBox())!;
+			expect(box.x).toBeGreaterThanOrEqual(16);
+			expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
+			expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		}
 	}
-	expect(new Set(heights).size).toBe(1);
-
-	await page.goto('/me');
-	const header = page.locator('main header').first();
-	const name = (await header.getByRole('heading', { level: 1 }).boundingBox())!;
-	const avatar = (await header.locator('span[aria-hidden="true"]').boundingBox())!;
-	expect(avatar.x + avatar.width).toBeLessThanOrEqual(name.x);
-	expect(Math.abs(avatar.y + avatar.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(
-		2
-	);
 });

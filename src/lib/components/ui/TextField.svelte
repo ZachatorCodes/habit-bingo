@@ -53,8 +53,8 @@
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={describedBy}
 		class={[
-			'w-full rounded-[14px] border bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest',
-			error ? 'border-terracotta' : 'border-line',
+			'w-full rounded-[14px] border bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
+			error ? 'type-fitness border-edge' : 'border-control',
 			inputClass
 		]}
 	/>

@@ -3,7 +3,7 @@
 	import ConfirmAction from '#lib/components/ui/ConfirmAction.svelte';
 	import CopyField from '#lib/components/ui/CopyField.svelte';
 	import FeedItem from '#lib/components/groups/FeedItem.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
@@ -15,7 +15,7 @@
 	const linkClass =
 		'inline-flex min-h-11 items-center px-4 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 	const tabClass = (on: boolean) =>
-		`${linkClass} border-b-2 ${on ? 'border-forest text-forest' : 'border-transparent text-muted'}`;
+		`${linkClass} border-b-2 ${on ? 'border-ink text-ink' : 'border-transparent text-muted'}`;
 	const leaveText = $derived(
 		!data.isOwner
 			? 'You can rejoin with the invite link.'
@@ -30,7 +30,7 @@
 {#snippet avatar(icon: string, username: string, you = false)}
 	<span
 		aria-hidden="true"
-		class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
+		class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
 	>
 		<Icon name={icon} />
 	</span>
@@ -39,25 +39,25 @@
 	</span>
 {/snippet}
 
-<Hero
+<PageHeader
 	title={data.group.name}
 	summary={`${data.members.length} ${data.members.length === 1 ? 'member' : 'members'}`}
 >
-	{#snippet avatar()}
+	{#snippet leading()}
 		<span
 			aria-hidden="true"
-			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
+			class="type-home grid size-12 shrink-0 place-items-center rounded-full bg-tint text-3xl text-ink"
 		>
 			<Icon name={data.group.icon} />
 		</span>
 	{/snippet}
-</Hero>
+</PageHeader>
 
-<section class="relative -mt-[18px] rounded-[24px] bg-surface shadow-sheet">
-	<div class="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-5 lg:max-w-5xl">
+<section>
+	<div class="flex max-w-5xl flex-col gap-5">
 		<a
 			href={resolve('/(app)/groups')}
-			class="inline-flex min-h-11 items-center gap-1 font-bold text-forest underline-offset-4 hover:underline"
+			class="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline-offset-4 hover:underline"
 		>
 			<Icon name="arrow-left" /> Groups
 		</a>
@@ -126,12 +126,12 @@
 										id: data.group.id,
 										userId: row.userId
 									})}
-									class="relative flex min-h-14 items-center gap-3 rounded-row bg-page p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+									class="relative flex min-h-14 items-center gap-3 rounded-row border border-line bg-surface p-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 								>
 									{#if row.isViewer}
 										<span
 											aria-hidden="true"
-											class="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-forest"
+											class="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-ink"
 										></span>
 									{/if}
 									<span class="w-6 text-center font-extrabold tabular-nums">{row.rank ?? ''}</span>
@@ -156,11 +156,13 @@
 				>
 					<ul class="flex flex-col gap-2">
 						{#each data.members as member (member.userId)}
-							<li class="flex min-h-14 items-center gap-3 rounded-row bg-page p-3">
+							<li
+								class="flex min-h-14 items-center gap-3 rounded-row border border-line bg-surface p-3"
+							>
 								{@render avatar(member.avatarIcon, member.displayUsername)}
 								{#if member.role === 'owner'}
 									<span
-										class="rounded-full bg-earned-tile px-2 py-0.5 text-xs font-bold text-forest"
+										class="type-home rounded-full bg-tint px-2 py-0.5 text-xs font-bold text-ink"
 									>
 										Owner
 									</span>
@@ -184,12 +186,7 @@
 	</div>
 </section>
 
-<section
-	class="mx-auto mt-4 max-w-2xl flex-col gap-4 rounded-[24px] bg-surface px-4 py-5 shadow-sheet lg:flex lg:max-w-5xl {data.tab ===
-	'members'
-		? 'flex'
-		: 'hidden'}"
->
+<section class="mt-6 max-w-5xl flex-col gap-4 lg:flex {data.tab === 'members' ? 'flex' : 'hidden'}">
 	{#if data.inviteLink}
 		<CopyField label="Invite link" value={data.inviteLink} copyLabel="Copy invite link" />
 	{:else}
@@ -199,7 +196,7 @@
 		{#if data.isOwner}
 			<a
 				href={resolve('/(app)/groups/[id]/edit', { id: data.group.id })}
-				class="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3 py-1.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+				class="inline-flex min-h-11 items-center rounded-full border border-control bg-surface px-3 py-1.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 			>
 				Edit group
 			</a>

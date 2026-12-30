@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import ProgressRing from '#lib/components/ui/ProgressRing.svelte';
 	import Seo from '#lib/components/ui/Seo.svelte';
@@ -37,12 +37,13 @@
 />
 
 {#if status === 'valid'}
-	<Hero
+	<PageHeader
+		class="mx-auto max-w-[480px] px-4"
 		title="Choose a new password"
 		summary="This signs you out on every device. Then sign in with the new password."
 	/>
-	<div class="relative -mt-[18px] pb-4">
-		<section class="rounded-[24px] bg-surface shadow-sheet md:mx-auto md:max-w-[480px]">
+	<div class="mx-auto max-w-[480px] px-4">
+		<section class="panel">
 			<form
 				method="POST"
 				class="mx-auto flex max-w-md flex-col gap-4 px-4 py-5"
@@ -81,9 +82,9 @@
 		</section>
 	</div>
 {:else}
-	<Hero title={problems[status]} />
-	<div class="relative -mt-[18px] pb-4">
-		<section class="rounded-[24px] bg-surface shadow-sheet md:mx-auto md:max-w-[480px]">
+	<PageHeader class="mx-auto max-w-[480px] px-4" title={problems[status]} />
+	<div class="mx-auto max-w-[480px] px-4">
+		<section class="panel">
 			<div class="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-6 text-center">
 				<ProgressRing icon="lock" variant="open" size="lg" />
 				<p class="text-muted">Ask an admin for a fresh link.</p>

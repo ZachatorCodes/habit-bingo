@@ -4,7 +4,7 @@
 	import BuilderSteps from '#lib/components/builder/BuilderSteps.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import CardBoard from '#lib/components/card/CardBoard.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import HabitForm from '#lib/components/habits/HabitForm.svelte';
 	import HabitPicker from '#lib/components/builder/HabitPicker.svelte';
 	import TargetList from '#lib/components/builder/TargetList.svelte';
@@ -94,31 +94,34 @@
 	noindex
 />
 
-<Hero
+<PageHeader
 	title={data.forNext
 		? `Your ${data.monthName} card · starts ${data.monthName} 1`
 		: `${data.draft.cardId ? 'Edit' : 'Build'} your ${data.monthName} card`}
 	summary={data.forNext
 		? `It starts on ${data.monthName} 1, and you can change it until the end of ${data.monthName} 2.`
 		: 'Your progress is saved as you go.'}
->
-	<BuilderSteps
-		steps={data.steps}
-		current={data.step}
-		completed={data.draft.completed}
-		forNext={data.forNext}
-	/>
-</Hero>
+/>
 
-<section class="relative -mt-[18px] flex flex-col rounded-[24px] bg-surface shadow-sheet">
+<section class="flex flex-col">
 	<div
 		class={[
-			'mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6',
+			'flex w-full max-w-2xl flex-col gap-6',
 			data.step === 'habits' ? 'lg:max-w-5xl' : 'md:max-w-[640px]'
 		]}
 	>
+		<BuilderSteps
+			steps={data.steps}
+			current={data.step}
+			completed={data.draft.completed}
+			forNext={data.forNext}
+		/>
 		{#if message}
-			<p id="step-error" role="alert" class="rounded-xl bg-risk-tile px-4 py-3 font-bold text-ink">
+			<p
+				id="step-error"
+				role="alert"
+				class="type-fitness rounded-xl bg-tint px-4 py-3 font-bold text-ink"
+			>
 				<Icon name="warning" />
 				{message}
 			</p>

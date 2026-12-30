@@ -2,7 +2,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Hero from '#lib/components/ui/Hero.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
@@ -48,11 +48,11 @@
 				?.focus();
 		};
 
-	const sheet = 'rounded-[24px] bg-surface shadow-sheet';
+	const sheet = 'panel';
 	const inner = 'mx-auto flex max-w-xl flex-col gap-4 px-4 py-5';
 	const heading = 'text-xs font-extrabold tracking-wide text-muted uppercase';
 	const select =
-		'w-full rounded-[14px] border border-line bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest';
+		'w-full rounded-[14px] border border-control bg-surface px-4 py-2.5 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 	const links = [
 		{
 			href: resolve('/(app)/me/habits'),
@@ -77,8 +77,8 @@
 />
 
 {#snippet saved(message: string)}
-	<p role="status" tabindex="-1" class="rounded-row bg-earned-tile px-4 py-3 font-bold text-ink">
-		<Icon name="check-circle" class="text-forest" />
+	<p role="status" tabindex="-1" class="type-home rounded-row bg-tint px-4 py-3 font-bold text-ink">
+		<Icon name="check-circle" class="text-ink" />
 		{message}
 	</p>
 {/snippet}
@@ -89,20 +89,18 @@
 	{/if}
 {/snippet}
 
-<Hero title={data.profile.name}>
-	{#snippet avatar()}
+<PageHeader title={data.profile.name}>
+	{#snippet leading()}
 		<span
 			aria-hidden="true"
-			class="grid size-12 shrink-0 place-items-center rounded-full bg-earned-tile text-3xl text-forest"
+			class="type-home grid size-12 shrink-0 place-items-center rounded-full bg-tint text-3xl text-ink"
 		>
 			<Icon name={data.profile.avatarIcon} />
 		</span>
 	{/snippet}
-</Hero>
+</PageHeader>
 
-<div
-	class="relative -mt-[18px] flex flex-col gap-4 pb-4 lg:mx-auto lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start"
->
+<div class="flex flex-col gap-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start">
 	<div class="contents lg:flex lg:flex-col lg:gap-4">
 		<section class={sheet}>
 			<ul class="{inner} gap-2">
@@ -114,7 +112,7 @@
 						>
 							<span
 								aria-hidden="true"
-								class="grid size-10 shrink-0 place-items-center rounded-full bg-earned-tile text-2xl text-forest"
+								class="type-home grid size-10 shrink-0 place-items-center rounded-full bg-tint text-2xl text-ink"
 							>
 								<Icon name={row.icon} />
 							</span>
@@ -196,14 +194,14 @@
 					<div class="flex flex-wrap gap-3">
 						{#each [{ value: 'monday', label: 'Monday' }, { value: 'sunday', label: 'Sunday' }] as option (option.value)}
 							<label
-								class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 font-bold has-checked:border-forest has-checked:bg-earned-tile has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
+								class="type-home flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-control bg-surface px-4 py-2 font-bold has-checked:border-ink has-checked:bg-tint has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
 							>
 								<input
 									type="radio"
 									name="weekStartsOn"
 									value={option.value}
 									bind:group={weekStartsOn}
-									class="size-4 accent-forest"
+									class="size-4 accent-ink"
 								/>
 								{option.label}
 							</label>
@@ -329,7 +327,7 @@
 				<Button
 					type="submit"
 					variant="secondary"
-					class="self-start border-terracotta! bg-risk-tile!"
+					class="type-fitness self-start border-edge! bg-tint!"
 				>
 					Delete my account
 				</Button>

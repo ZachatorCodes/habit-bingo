@@ -22,7 +22,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	const dialogTitle = $props.id();
 	const buttonClass =
-		'min-h-11 rounded-full border border-line bg-surface px-3 py-1.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
+		'min-h-11 rounded-full border border-control bg-surface px-3 py-1.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
 </script>
 
 {#snippet hidden()}
@@ -58,7 +58,7 @@
 			</button>
 			<button
 				type="submit"
-				class="min-h-11 rounded-full border border-terracotta bg-risk-tile px-4 py-1.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+				class="type-fitness min-h-11 rounded-full border border-edge bg-tint px-4 py-1.5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 			>
 				{confirm}
 			</button>

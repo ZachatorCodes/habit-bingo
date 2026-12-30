@@ -85,7 +85,7 @@
 					</button>
 					<button
 						type="submit"
-						class="min-h-11 rounded-full border-2 border-terracotta bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+						class="type-fitness min-h-11 rounded-full border-2 border-edge bg-surface px-5 font-extrabold text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 					>
 						Delete forever
 					</button>

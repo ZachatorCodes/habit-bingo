@@ -71,7 +71,7 @@
 		<p
 			class={earned.length > 0
 				? 'sr-only'
-				: 'flex flex-col items-center gap-2 rounded-3xl bg-surface px-10 py-6 text-4xl font-extrabold text-forest shadow-sheet motion-safe:animate-bounce'}
+				: 'flex flex-col items-center gap-2 rounded-3xl bg-surface px-10 py-6 text-4xl font-extrabold text-ink shadow-sheet motion-safe:animate-bounce'}
 		>
 			{#if earned.length === 0}
 				<ProgressRing icon="trophy" variant="earned" size="lg" />
@@ -92,7 +92,7 @@
 		class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-surface p-6 text-center text-ink shadow-sheet backdrop:bg-ink/50"
 	>
 		<div class="flex justify-center"><ProgressRing icon="trophy" variant="earned" size="lg" /></div>
-		<h2 id={revealId} class="mt-3 text-4xl font-extrabold text-forest">{title}</h2>
+		<h2 id={revealId} class="mt-3 text-4xl font-extrabold text-ink">{title}</h2>
 		<ul class="mt-3 flex flex-col gap-2">
 			{#each earned as { label, reward } (label)}
 				<li>{label} — {reward}</li>
@@ -101,7 +101,7 @@
 		<button
 			type="button"
 			onclick={finish}
-			class="mt-5 rounded-2xl border-2 border-forest bg-forest px-5 py-2.5 font-extrabold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
+			class="mt-5 rounded-2xl border-2 border-ink bg-ink px-5 py-2.5 font-extrabold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 		>
 			Nice!
 		</button>

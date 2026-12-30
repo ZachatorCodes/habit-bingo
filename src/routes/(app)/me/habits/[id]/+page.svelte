@@ -15,7 +15,7 @@
 	action="?/save"
 >
 	{#snippet footer()}
-		<section class="relative mt-4 rounded-[24px] bg-surface shadow-sheet">
+		<section class="relative mt-4 panel">
 			<form
 				method="POST"
 				action="?/archive"
@@ -26,7 +26,7 @@
 				</p>
 				<button
 					type="submit"
-					class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest"
+					class="inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-surface px-5 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
 				>
 					<Icon name="archive" /> Archive
 				</button>

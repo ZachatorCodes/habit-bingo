@@ -16,7 +16,7 @@
 		day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : WEEKDAYS[weekday(day)];
 	const linkClass = (day: string) => [
 		'inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
-		day === selected ? 'border-forest bg-forest text-white' : 'border-line bg-surface text-ink'
+		day === selected ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink'
 	];
 </script>
 

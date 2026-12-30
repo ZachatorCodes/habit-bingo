@@ -1,7 +1,7 @@
 # M14: New look ("Color fill")
 
-Look approved from mockups on 2026-12-29. Part of the
-[M13 to M18 roadmap](2026-12-29-roadmap-design.md). Replaces the visual parts of the
+Approved 2026-12-29. Part of the
+[M13 to M19 roadmap](2026-12-29-roadmap-design.md). Replaces the visual parts of the
 [Garden redesign](2026-10-16-garden-redesign-design.md).
 
 ## Why
@@ -22,7 +22,7 @@ screen has less on it than today.
 4. Every other screen takes the same colors, header, buttons and squares, so nothing looks left over.
 
 **Not in M14:** new features, game-rule changes, dark mode, new marketing copy, a new app icon, new
-layouts for the card builder (M15), profile pictures (M16), and Svelte's `use:enhance` deprecation
+layouts for the card builder (M16), profile pictures (M17), changes to which habits Today shows (M15), and Svelte's `use:enhance` deprecation
 warnings.
 
 ## Approaches

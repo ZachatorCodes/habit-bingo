@@ -50,9 +50,28 @@ export function squaresToLine(
 	return best;
 }
 
-/** The first reward tier not yet reached. */
-export function nextTier(reached: Tier[]): Tier | null {
-	return (['bingo', 'sixtyPercent', 'blackout'] as const).find((t) => !reached.includes(t)) ?? null;
+export type RewardStatus =
+	{ kind: 'reached' } | { kind: 'onTrack' } | { kind: 'missed' } | { kind: 'toGo'; count: number };
+
+/** How far away a reward is. `onTrack` marks the squares that count now, or will if kept up. */
+export function rewardStatus(
+	tier: Tier,
+	size: CardSize,
+	states: SquareState[],
+	onTrack: boolean[],
+	reached: Tier[]
+): RewardStatus {
+	if (reached.includes(tier)) return { kind: 'reached' };
+	let toGo: number | null;
+	if (tier === 'bingo') {
+		toGo = squaresToLine(size, states, onTrack);
+	} else {
+		const needed = tier === 'blackout' ? states.length : CARD_SIZES[size].sixtyThreshold;
+		const possible = states.filter((state) => state !== 'lost').length;
+		toGo = possible < needed ? null : needed - onTrack.filter(Boolean).length;
+	}
+	if (toGo === null) return { kind: 'missed' };
+	return toGo <= 0 ? { kind: 'onTrack' } : { kind: 'toGo', count: toGo };
 }
 
 /**

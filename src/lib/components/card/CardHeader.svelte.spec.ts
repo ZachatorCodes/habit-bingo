@@ -36,20 +36,14 @@ describe('CardHeader', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'October Bingo' }))
 			.toBeVisible();
-		await expect.element(page.getByText('14 days left')).toBeVisible();
+		await expect.element(page.getByText('14 days left, 2 squares from a line')).toBeVisible();
 		expect(page.getByText(/pts|points/).elements()).toHaveLength(0);
 		await expect.element(page.getByText('44% complete')).toBeVisible();
 	});
 
 	it('uses the singular day', async () => {
 		render(CardHeader, props({ daysLeft: 1 }));
-		await expect.element(page.getByText('1 day left')).toBeVisible();
-	});
-
-	it('says how far the closest line is, and the next reward', async () => {
-		render(CardHeader, props());
-		await expect.element(page.getByText('2 squares from a line')).toBeVisible();
-		await expect.element(page.getByText('Next reward: Ice cream')).toBeVisible();
+		await expect.element(page.getByText(/^1 day left/)).toBeVisible();
 	});
 
 	it('celebrates a line, and says when none are left', async () => {
@@ -57,10 +51,10 @@ describe('CardHeader', () => {
 			CardHeader,
 			props({ states: ['complete', 'complete', 'complete', ...base.states.slice(3)] })
 		);
-		await expect.element(page.getByText('Bingo!')).toBeVisible();
+		await expect.element(page.getByText(/Bingo!/)).toBeVisible();
 		await done.unmount();
 		render(CardHeader, props({ states: base.states.map((s) => (s === 'free' ? s : 'lost')) }));
-		await expect.element(page.getByText('No lines left this month')).toBeVisible();
+		await expect.element(page.getByText(/no lines left this month/)).toBeVisible();
 	});
 
 	it('counts on-track squares toward a line, without calling it a bingo', async () => {
@@ -72,15 +66,15 @@ describe('CardHeader', () => {
 			CardHeader,
 			props({ states, counting: states.map((s) => s === 'free') })
 		);
-		await expect.element(page.getByText('On track for a bingo')).toBeVisible();
-		expect(page.getByText('Bingo!').elements()).toHaveLength(0);
+		await expect.element(page.getByText(/on track for a bingo/)).toBeVisible();
+		expect(page.getByText(/Bingo!/).elements()).toHaveLength(0);
 		await onTrack.unmount();
 		states[5] = 'empty';
 		render(CardHeader, props({ states, counting: states.map((s) => s === 'free') }));
-		await expect.element(page.getByText('1 square from a line')).toBeVisible();
+		await expect.element(page.getByText(/ 1 square from a line/)).toBeVisible();
 	});
 
-	it('uses a singular square and hides the next reward once all are reached', async () => {
+	it('uses a singular square', async () => {
 		render(
 			CardHeader,
 			props({
@@ -88,17 +82,44 @@ describe('CardHeader', () => {
 				states: ['complete', 'complete', 'empty', ...base.states.slice(3)]
 			})
 		);
-		await expect.element(page.getByText('1 square from a line')).toBeVisible();
-		expect(page.getByText(/Next reward/).elements()).toHaveLength(0);
+		await expect.element(page.getByText(/ 1 square from a line/)).toBeVisible();
 	});
 
-	it('lists the three tiers with their rewards and marks reached ones in text', async () => {
-		render(CardHeader, props({ size: 5, score: score({ tiers: ['bingo'] }) }));
-		const tiers = page.getByRole('list', { name: 'Rewards' }).getByRole('listitem');
-		expect(tiers.elements().map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-			'Bingo Ice cream Reached',
-			'12 squares Movie night',
-			'Blackout A weekend away'
+	const rows = () =>
+		page
+			.getByRole('list', { name: 'Rewards' })
+			.getByRole('listitem')
+			.elements()
+			.map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+
+	it('says how far away each reward is', () => {
+		const states: SquareState[] = [...base.states];
+		states[0] = 'lost';
+		states[3] = 'complete';
+		states[1] = 'held';
+		render(CardHeader, props({ states }));
+		expect(rows()).toEqual([
+			'Ice cream Bingo 1 square away',
+			'Movie night 5 squares 2 to go',
+			'A weekend away Blackout Not this month'
+		]);
+	});
+
+	it('says when a reward is on track or reached', () => {
+		const states: SquareState[] = [...base.states];
+		states[3] = 'held';
+		states[5] = 'held';
+		render(CardHeader, props({ states, counting: states.map((s) => s === 'free') }));
+		expect(rows()[0]).toBe('Ice cream Bingo On track');
+	});
+
+	it('names the bigger middle tier on a 5×5 card and marks what is reached', () => {
+		const states = Array.from({ length: 25 }, (_, i): SquareState => (i === 12 ? 'free' : 'empty'));
+		render(CardHeader, props({ size: 5, states, score: score({ tiers: ['bingo'] }) }));
+		expect(rows()).toEqual([
+			'Ice cream Bingo Reached',
+			'Movie night 12 squares 11 to go',
+			'A weekend away Blackout 24 to go'
 		]);
 	});
 });

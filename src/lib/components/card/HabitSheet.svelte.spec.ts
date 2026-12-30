@@ -67,6 +67,13 @@ describe('HabitSheet', () => {
 		expect(page.getByText(note).elements()).toHaveLength(0);
 	});
 
+	it("fills its tile like the square, in the habit's color", () => {
+		const { container } = render(HabitSheet, { data: { ...data, progress: 0.375 } });
+		const fill = container.querySelector<HTMLElement>('[data-fill]')!;
+		expect(fill.dataset.fill).toBe('38');
+		expect(fill.closest('.type-health')).not.toBeNull();
+	});
+
 	it('shows a stepper for times habits', async () => {
 		render(HabitSheet, { data });
 		await expect.element(page.getByText('Health · 8 times a day')).toBeVisible();

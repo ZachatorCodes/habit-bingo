@@ -59,8 +59,17 @@ describe('BingoCelebration', () => {
 		await expect.element(page.getByRole('heading', { name: 'Reward earned' })).toBeVisible();
 		expect(page.getByRole('heading', { name: 'BINGO!' }).elements()).toHaveLength(0);
 	});
-	it('uses the Garden confetti palette', () => {
-		expect(CONFETTI_COLORS).toEqual(['#2F5D46', '#4E7E62', '#E3ECDD', '#D9693F', '#5B8AA6']);
+	it('throws confetti in the habit colors', () => {
+		expect(CONFETTI_COLORS).toEqual([
+			'#F5977A',
+			'#7FBFEA',
+			'#B9A2EE',
+			'#77C99A',
+			'#F09DBE',
+			'#F5C04E',
+			'#5FC7C4',
+			'#B5CC5A'
+		]);
 	});
 
 	it('finishes on its own when there is no reward to reveal', async () => {

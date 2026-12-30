@@ -149,6 +149,17 @@
 			onopen={openSheet}
 			highlight={celebration?.lines}
 		/>
+
+		{#snippet footer()}
+			{#if data.editable && data.deadline}
+				<div class="mt-4 flex flex-col items-start gap-3">
+					<p class="text-[13px] text-muted">{data.deadline}.</p>
+					<form method="POST" action="?/edit" use:enhance>
+						<Button type="submit" variant="secondary">Edit card</Button>
+					</form>
+				</div>
+			{/if}
+		{/snippet}
 	</CardHeader>
 
 	{#if celebration}
@@ -168,15 +179,6 @@
 		<Sheet title={page.state.sheet.name} onclose={closeSheet}>
 			<HabitSheet data={page.state.sheet} onnavigate={refreshSheet} />
 		</Sheet>
-	{/if}
-
-	{#if data.editable && data.deadline}
-		<div class="flex max-w-2xl flex-col gap-3">
-			<p class="text-muted">{data.deadline}.</p>
-			<form method="POST" action="?/edit" use:enhance>
-				<Button type="submit" variant="secondary">Edit card</Button>
-			</form>
-		</div>
 	{/if}
 {:else}
 	<PageHeader title="Your card" summary="No card for {data.monthName} yet." />

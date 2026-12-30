@@ -1,7 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
-	import { nextTier, squaresToLine, type CardScore, type Tier } from '#lib/game/score.ts';
+	import {
+		rewardStatus,
+		squaresToLine,
+		type CardScore,
+		type RewardStatus,
+		type Tier
+	} from '#lib/game/score.ts';
 	import type { SquareState } from '#lib/game/square-state.ts';
 	import type { Rewards } from '#lib/game/types.ts';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -17,20 +23,24 @@
 		states: SquareState[];
 		/** Whether each square counts now, in board order. */
 		counting: boolean[];
-		/** The board and anything that belongs on the sheet above the reward rows. */
+		/** The board and anything that belongs above it. */
 		children?: Snippet;
+		/** After the rewards. */
+		footer?: Snippet;
 	};
 
-	let { monthName, daysLeft, score, size, rewards, states, counting, children }: Props = $props();
+	let { monthName, daysLeft, score, size, rewards, states, counting, children, footer }: Props =
+		$props();
 
-	const tiers = $derived<{ tier: Tier; label: string; reward: string }[]>([
-		{ tier: 'bingo', label: 'Bingo', reward: rewards.bingo },
+	const tiers = $derived<{ tier: Tier; icon: string; label: string; reward: string }[]>([
+		{ tier: 'bingo', icon: 'gift', label: 'Bingo', reward: rewards.bingo },
 		{
 			tier: 'sixtyPercent',
+			icon: 'trophy',
 			label: `${CARD_SIZES[size].sixtyThreshold} squares`,
 			reward: rewards.sixty
 		},
-		{ tier: 'blackout', label: 'Blackout', reward: rewards.blackout }
+		{ tier: 'blackout', icon: 'crown', label: 'Blackout', reward: rewards.blackout }
 	]);
 	// On track: counts now, or a protected / at-risk habit that counts at month end if kept up.
 	const onTrack = $derived(
@@ -41,49 +51,64 @@
 		squaresToLine(size, states, counting) === 0
 			? 'Bingo!'
 			: toLine === null
-				? 'No lines left this month'
+				? 'no lines left this month'
 				: toLine === 0
-					? 'On track for a bingo'
+					? 'on track for a bingo'
 					: `${toLine} ${toLine === 1 ? 'square' : 'squares'} from a line`
 	);
-	const next = $derived(nextTier(score.tiers));
-	const nextReward = $derived(
-		next === 'bingo' ? rewards.bingo : next === 'sixtyPercent' ? rewards.sixty : rewards.blackout
-	);
+	const statusText = (status: RewardStatus, tier: Tier) =>
+		status.kind === 'reached'
+			? 'Reached'
+			: status.kind === 'onTrack'
+				? 'On track'
+				: status.kind === 'missed'
+					? 'Not this month'
+					: tier === 'bingo'
+						? `${status.count} ${status.count === 1 ? 'square' : 'squares'} away`
+						: `${status.count} to go`;
 </script>
 
-<PageHeader title="{monthName} Bingo" summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left" />
-
-<section>
-	<div
-		class="flex max-w-2xl flex-col gap-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,640px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-8"
-	>
-		<div class="flex items-end justify-end gap-4 lg:col-start-2 lg:row-start-1">
-			<div class="text-right text-[13px] font-semibold">
-				<p>{lineText}</p>
-				{#if next}<p class="text-muted">Next reward: {nextReward}</p>{/if}
-			</div>
-		</div>
-
-		<div class="flex flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-			{@render children?.()}
-		</div>
-
-		<div class="flex flex-col lg:col-start-2 lg:row-start-2">
-			<p class="mb-1 text-xs font-extrabold tracking-[0.02em]">{score.percent}% complete</p>
-			<ul aria-label="Rewards" class="flex flex-col divide-y divide-line">
-				{#each tiers as { tier, label, reward } (tier)}
-					<li class="flex items-baseline justify-between gap-3 py-2 text-sm">
-						<span class="font-bold">{label}</span>
-						<span class="text-muted">{reward}</span>
-						{#if score.tiers.includes(tier)}
-							<span class="inline-flex items-center gap-1 font-extrabold text-ink">
-								<Icon name="check-circle" /> Reached
-							</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</div>
+<!-- One centered column as wide as the board; from 1024px the title and rewards sit beside it. -->
+<div
+	class={[
+		'mx-auto lg:mx-0 lg:grid lg:max-w-none lg:grid-rows-[auto_1fr] lg:gap-x-10',
+		size === 5
+			? 'max-w-[640px] lg:grid-cols-[minmax(0,640px)_minmax(240px,1fr)]'
+			: 'max-w-[528px] lg:grid-cols-[minmax(0,528px)_minmax(240px,1fr)]'
+	]}
+>
+	<div class="lg:col-start-2 lg:row-start-1">
+		<PageHeader
+			title="{monthName} Bingo"
+			summary="{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left, {lineText}"
+		/>
 	</div>
-</section>
+
+	<div class="flex flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:pt-8">
+		{@render children?.()}
+	</div>
+
+	<div class="mt-5 lg:col-start-2 lg:row-start-2 lg:mt-3">
+		<div class="flex items-baseline justify-between gap-3">
+			<h2 class="text-[15px] font-extrabold">Rewards</h2>
+			<p class="text-[13px] text-muted">{score.percent}% complete</p>
+		</div>
+		<ul aria-label="Rewards" class="flex flex-col divide-y divide-line">
+			{#each tiers as { tier, icon, label, reward } (tier)}
+				{@const status = rewardStatus(tier, size, states, onTrack, score.tiers)}
+				<li class="flex items-center gap-3 py-2.5">
+					<Icon name={icon} size={24} class="shrink-0" />
+					<div class="min-w-0 flex-1">
+						<p class="text-[15px] leading-tight font-bold wrap-anywhere">{reward}</p>
+						<p class="mt-0.5 text-[13px] leading-tight text-muted">{label}</p>
+					</div>
+					<p class="flex shrink-0 items-center gap-1 text-[13px] font-bold">
+						{#if status.kind === 'reached'}<Icon name="check-circle" size={18} />{/if}
+						{statusText(status, tier)}
+					</p>
+				</li>
+			{/each}
+		</ul>
+		{@render footer?.()}
+	</div>
+</div>

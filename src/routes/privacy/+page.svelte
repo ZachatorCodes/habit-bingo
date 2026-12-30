@@ -14,11 +14,15 @@
 <article
 	class="mx-auto mb-8 w-[calc(100%-2rem)] max-w-2xl panel p-5 leading-relaxed text-ink md:max-w-[720px]"
 >
-	<p class="text-sm text-muted">Last updated December 29, 2026</p>
+	<p class="text-sm text-muted">Last updated December 30, 2026</p>
 
 	<h2 class="mt-8 text-[22px] font-extrabold">What we store</h2>
 	<ul class="mt-2 list-disc space-y-1 pl-5">
 		<li>Your account: username, display name, avatar, timezone, and how you sign in.</li>
+		<li>
+			Your profile photo, if you add one. It is cropped on your device, so the original is never
+			uploaded.
+		</li>
 		<li>If you sign in with Google: your Google account ID and email address.</li>
 		<li>
 			When you sign in: your IP address and browser type, to keep your account secure. We also use
@@ -41,8 +45,8 @@
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Who can see your data</h2>
 	<p class="mt-2">
-		People who share a group with you can see your card and highlights, except habits you mark
-		private. We never sell your data.
+		People who share a group with you can see your profile photo, card and highlights, except habits
+		you mark private. We never sell your data.
 	</p>
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Deleting your data</h2>

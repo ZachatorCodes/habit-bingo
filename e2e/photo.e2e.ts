@@ -1,12 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 import {
 	buildAndStartCard,
 	createClimbers,
+	expectNoHorizontalScroll,
 	joinFrom,
 	newMember,
 	newMemberWithHabits,
+	newMemberWithoutJs,
 	testPhoto,
-	uploadPhoto
+	uploadPhoto,
+	waitForHydration
 } from './fixtures.ts';
 
 /** The address of the signed-in person's photo, from the Me page. */
@@ -99,4 +103,192 @@ test('a photo shows wherever a groupmate sees the person, and the icon if it can
 	const avatar = mate.locator('main span', { has: mate.locator('img[src^="/photos/"]') }).last();
 	await expect(avatar.locator('svg')).toBeVisible();
 	await mate.context().close();
+});
+
+/** A picture of two halves: red on the left or top, blue on the other side. */
+async function halves(width: number, height: number, split: 'across' | 'down') {
+	const across = split === 'across';
+	const blue = await testPhoto({
+		width: across ? width / 2 : width,
+		height: across ? height : height / 2,
+		color: 'blue'
+	});
+	return sharp({ create: { width, height, channels: 3, background: 'red' } })
+		.composite([{ input: blue, left: across ? width / 2 : 0, top: across ? 0 : height / 2 }])
+		.jpeg()
+		.toBuffer();
+}
+
+const file = (buffer: Buffer, name = 'me.jpg') => ({ name, mimeType: 'image/jpeg', buffer });
+const chooser = (page: Page) => page.getByRole('button', { name: 'Choose a photo' });
+const stage = (page: Page) => page.getByRole('application', { name: /Your photo inside a circle/ });
+const save = (page: Page) => page.getByRole('button', { name: 'Save photo' });
+
+const openAvatar = async (page: Page) => {
+	await page.goto('/me?section=avatar');
+	await waitForHydration(page);
+};
+
+/** Picks a file the way a person does, and waits for the framing screen. */
+async function choose(page: Page, buffer: Buffer) {
+	const picking = page.waitForEvent('filechooser');
+	await chooser(page).click();
+	await (await picking).setFiles(file(buffer));
+	await expect(page.getByRole('heading', { name: 'Frame your photo' })).toBeVisible();
+	await expect(stage(page)).toBeFocused();
+}
+
+/** The color at a spot of the saved photo, as "red" or "blue". */
+async function savedColor(page: Page, x: number, y: number) {
+	const url = (await photoOnMe(page))!;
+	const { data, info } = await sharp(await (await page.request.get(url)).body())
+		.raw()
+		.toBuffer({ resolveWithObject: true });
+	const at = (y * info.width + x) * info.channels;
+	return data[at] > data[at + 2] ? 'red' : 'blue';
+}
+
+test('frame a photo by dragging, and save it', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await halves(1200, 600, 'across'));
+	await expectNoHorizontalScroll(page);
+	// Pull the photo right, to bring its red half under the circle.
+	const box = (await stage(page).boundingBox())!;
+	const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	await page.mouse.move(middle.x, middle.y);
+	await page.mouse.down();
+	await page.mouse.move(middle.x + box.width, middle.y, { steps: 5 });
+	await page.mouse.up();
+	await save(page).click();
+	await expect(page.getByText('Photo saved.')).toBeFocused();
+	expect(await savedColor(page, 240, 128)).toBe('red');
+});
+
+test('a sideways phone photo is upright', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	const upright = await halves(400, 600, 'down');
+	const sideways = await sharp(upright)
+		.rotate(-90)
+		.withMetadata({ orientation: 6 })
+		.jpeg()
+		.toBuffer();
+	await choose(page, sideways);
+	await save(page).click();
+	await expect(page.getByText('Photo saved.')).toBeVisible();
+	for (const x of [20, 236]) {
+		expect(await savedColor(page, x, 20)).toBe('red');
+		expect(await savedColor(page, x, 236)).toBe('blue');
+	}
+});
+
+test('cancel changes nothing, and the same photo can be chosen again', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	const photo = await testPhoto();
+	for (let i = 0; i < 2; i++) {
+		await choose(page, photo);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect(chooser(page)).toBeFocused();
+	}
+	expect(await photoOnMeCount(page)).toBe(0);
+});
+
+test("a file that isn't a photo says so", async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await page.locator('input[type="file"]').setInputFiles(file(Buffer.from('hello')));
+	await expect(page.getByRole('alert')).toHaveText(
+		"This photo can't be opened here. Try a JPEG or PNG."
+	);
+	await choose(page, await testPhoto());
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a lost connection keeps the framing', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await testPhoto());
+	await page.getByRole('slider', { name: 'Zoom' }).fill('2.5');
+	await page.context().setOffline(true);
+	await save(page).click();
+	await expect(page.getByRole('alert')).toHaveText(
+		'Not saved. Check your connection and try again.'
+	);
+	await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('2.5');
+	await page.context().setOffline(false);
+	await save(page).click();
+	await expect(page.getByText('Photo saved.')).toBeVisible();
+});
+
+test('a double press saves once', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	await choose(page, await testPhoto());
+	let saves = 0;
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().includes('?/photo')) saves++;
+	});
+	await save(page).dblclick();
+	await expect(page.getByText('Photo saved.')).toBeVisible();
+	expect(saves).toBe(1);
+});
+
+test('removing the photo brings the icon back, and an icon replaces the photo', async ({
+	page
+}) => {
+	await newMember(page);
+	await uploadPhoto(page);
+	await openAvatar(page);
+	// The icon isn't what people see now, so none is marked as chosen.
+	await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Remove photo' }).click();
+	await expect(page.getByText('Photo removed.')).toBeFocused();
+	await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(0);
+
+	await uploadPhoto(page);
+	await openAvatar(page);
+	await page
+		.locator('label')
+		.filter({ has: page.getByRole('radio', { name: 'Cactus', exact: true }) })
+		.click();
+	await page.getByRole('button', { name: 'Save avatar' }).click();
+	await expect(page.getByText('Avatar saved.')).toBeFocused();
+	expect(await photoOnMeCount(page)).toBe(0);
+});
+
+test('a photo can be framed with the keyboard alone', async ({ page }) => {
+	await newMember(page);
+	await openAvatar(page);
+	const picking = page.waitForEvent('filechooser');
+	await chooser(page).focus();
+	await page.keyboard.press('Enter');
+	await (await picking).setFiles(file(await halves(1200, 600, 'across')));
+	await expect(stage(page)).toBeFocused();
+	for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('slider', { name: 'Zoom' })).not.toHaveValue('1');
+	await page.keyboard.press('Tab');
+	await expect(save(page)).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('Photo saved.')).toBeFocused();
+	expect(await savedColor(page, 16, 128)).toBe('blue');
+});
+
+test('without JavaScript there are icons and Remove photo, but no Choose a photo', async ({
+	browser
+}) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await newMemberWithoutJs(page);
+	await uploadPhoto(page);
+	await page.goto('/me?section=avatar');
+	await expect(chooser(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Remove photo' }).click();
+	await expect(page.getByText('Photo removed.')).toBeVisible();
+	await expect(page.getByRole('radio')).toHaveCount(24);
+	await context.close();
 });

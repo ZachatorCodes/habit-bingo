@@ -8,6 +8,7 @@
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import TextField from '#lib/components/ui/TextField.svelte';
 	import { page } from '$app/state';
+	import PhotoForm from '#lib/components/profile/PhotoForm.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Books from 'phosphor-svelte/lib/Books';
 	import ClockCounterClockwise from 'phosphor-svelte/lib/ClockCounterClockwise';
@@ -35,8 +36,8 @@
 	const methodErrors = $derived(errorsFor('methods'));
 	const deleteErrors = $derived(errorsFor('delete'));
 
-	// svelte-ignore state_referenced_locally
-	let avatar = $state(data.profile.avatarIcon);
+	/** The chosen icon; none while a photo is used instead. */
+	let avatar = $derived(data.profile.photo ? '' : data.profile.avatarIcon);
 	// svelte-ignore state_referenced_locally
 	let timezone = $state(data.settings.timezone);
 	// svelte-ignore state_referenced_locally
@@ -50,9 +51,10 @@
 		(reset: boolean): SubmitFunction =>
 		({ formElement }) =>
 		async ({ update }) => {
+			const section = formElement.closest('section');
 			await update({ reset });
-			formElement
-				.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"], [role="status"]')
+			section
+				?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"], [role="status"]')
 				?.focus();
 		};
 
@@ -202,23 +204,27 @@
 		</a>
 		<section aria-labelledby="section-heading" class="panel">
 			{#if shown === 'avatar'}
-				<form
-					method="POST"
-					action="?/avatar&section=avatar"
-					class={inner}
-					use:enhance={focusResult(false)}
-				>
-					<h2 id="section-heading" class={heading}>Change avatar</h2>
-					{#if savedIn('avatar')}{@render saved(String(form?.saved))}{/if}
-					<IconPicker
-						name="avatarIcon"
-						bind:value={avatar}
-						options={data.avatars}
-						label="Avatar"
-						error={avatarErrors.avatarIcon}
-					/>
-					<Button type="submit" class="self-start">Save avatar</Button>
-				</form>
+				<PhotoForm icon={data.profile.avatarIcon} photo={data.profile.photo}>
+					{#snippet notice()}
+						{#if savedIn('avatar')}{@render saved(String(form?.saved))}{/if}
+						{@render problem(avatarErrors.photo)}
+					{/snippet}
+					<form
+						method="POST"
+						action="?/avatar&section=avatar"
+						class="flex flex-col gap-4"
+						use:enhance={focusResult(false)}
+					>
+						<IconPicker
+							name="avatarIcon"
+							bind:value={avatar}
+							options={data.avatars}
+							label="Or use an icon"
+							error={avatarErrors.avatarIcon}
+						/>
+						<Button type="submit" class="self-start">Save avatar</Button>
+					</form>
+				</PhotoForm>
 			{:else if shown === 'profile'}
 				<form
 					method="POST"

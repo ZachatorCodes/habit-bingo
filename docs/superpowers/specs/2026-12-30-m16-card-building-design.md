@@ -1,6 +1,6 @@
 # M16: Edit on the board
 
-Draft for approval, 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
+Approved 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md).
 Replaces the builder steps in §4.3 of the [v2 design](2026-10-09-habit-bingo-v2-design.md).
 
 ## Why
@@ -105,7 +105,7 @@ the squares of the removed ones and the rest stay where they are. Today this res
 - `src/lib/server/cards.ts` is broken up first, with no change in behavior
   ([#106](https://github.com/ZachatorCodes/habit-bingo/issues/106)).
 
-## My calls, for the owner to check
+## My calls, approved with the design
 
 1. The copy comes from the most recent earlier card, even if a month was skipped.
 2. A target you adjusted on October's card goes back to the library's in November. To keep a new target,

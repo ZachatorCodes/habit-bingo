@@ -12,3 +12,8 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
+  # Actions are pinned to commit SHAs, which only change through these updates.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -20,14 +20,16 @@
 		keep: string;
 		/** Called with a message when the server refuses a check-in or can't be reached. */
 		onerror?: (message: string) => void;
-		/** Called when the name is clicked; the page may open the habit sheet in place. */
+		/** Called when the name is clicked; the page opens the habit pop-up in place. */
 		onopen?: (event: MouseEvent, href: string) => void;
 	};
 
 	let { row, day, keep, onerror, onopen }: Props = $props();
 
+	const href = $derived(
+		resolve('/(app)/card/squares/[id]', { id: row.squareId }) + keep.replace('&', '?')
+	);
 	/** What the row shows while a check-in is on its way; null shows the server's row. */
-	const href = $derived(resolve('/(app)/card/squares/[id]', { id: row.squareId }));
 	let pending = $state<TodayRowView | null>(null);
 	/** True from submit until the server answers; stops a double tap logging twice. */
 	let busy = $state(false);
@@ -112,6 +114,7 @@
 <!-- The row is the habit's tint, filling left to right with its color. -->
 <li
 	bind:this={li}
+	data-square={row.squareId}
 	class="type-{row.category} relative flex min-h-16 items-center gap-3 overflow-hidden rounded-[18px] bg-tint py-2.5 pr-2.5 pl-3.5"
 >
 	<span

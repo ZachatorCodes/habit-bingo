@@ -310,12 +310,68 @@ test('a refused log rolls back with a message', async ({ page }) => {
 	await expect(water).toContainText('0/8 today');
 });
 
-test('a Today row opens the habit sheet', async ({ page }) => {
+test('a Today row opens the habit pop-up and stays on Today', async ({ page }) => {
 	await onToday(page);
+	const link = page.getByRole('link', { name: 'Drink water', exact: true });
+	const popUp = page.getByRole('dialog', { name: 'Drink water' });
+	await link.click();
+	await expect(popUp).toBeVisible();
+	await expect(page).toHaveURL(/\/today$/);
+	await expect(page.locator('nav a[aria-current="page"]')).toContainText('Today');
+	await page.keyboard.press('Escape');
+	await expect(popUp).toBeHidden();
+	await expect(link).toBeFocused();
+
+	await link.click();
+	await expect(popUp).toBeVisible();
+	await page.goBack();
+	await expect(popUp).toBeHidden();
+	await expect(page).toHaveURL(/\/today$/);
+
+	await link.click();
+	await expect(popUp).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Do today' })).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the pop-up logs the day being viewed', async ({ page }) => {
+	await onToday(page);
+	await page.goto('/today?day=2026-10-19');
+	await waitForHydration(page);
 	await page.getByRole('link', { name: 'Drink water', exact: true }).click();
-	// A panel on wide screens, the sheet's own page below that; both show the calendar.
-	await expect(page.getByRole('grid')).toBeVisible();
-	await expect(page).toHaveURL(/\/card\/squares\//);
+	const popUp = page.getByRole('dialog', { name: 'Drink water' });
+	await popUp.getByRole('button', { name: 'Add one' }).click();
+	await expect(popUp.getByLabel('Monday October 19, 1 logged')).toBeVisible();
+	await popUp.getByRole('button', { name: 'Close' }).click();
+	await expect(section(page, 'Not finished').filter({ hasText: 'Drink water' })).toContainText(
+		'1/8 on Monday'
+	);
+	await expect(page).toHaveURL(/\/today\?day=2026-10-19$/);
+});
+
+test('a habit finished in the pop-up moves to Done when it closes', async ({ page }) => {
+	await onToday(page);
+	await page.getByRole('link', { name: 'Scoop the litter box', exact: true }).click();
+	const popUp = page.getByRole('dialog', { name: 'Scoop the litter box' });
+	await popUp.getByRole('button', { name: 'Add one' }).click();
+	await expect(popUp.getByLabel('Tuesday October 20, 1 logged')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('Done (1)')).toBeVisible();
+	// Done is folded, so focus goes to the top of the list.
+	await expect(page.locator('[data-today-top]')).toBeFocused();
+});
+
+test('a heads up line about a habit opens its pop-up', async ({ page }) => {
+	// The week ending Saturday needs 2 days and has none, so only a missed day saves it.
+	await onToday(page, OCT_18, '2026-10-24T12:00:00Z');
+	const region = page.getByRole('region', { name: 'Heads up' });
+	await region
+		.getByRole('link', { name: /^(Meditate|Power clean): log a missed day/ })
+		.first()
+		.click();
+	await expect(page.getByRole('dialog', { name: /Meditate|Power clean/ })).toBeVisible();
+	await expect(page).toHaveURL(/\/today$/);
 });
 
 test('reduced motion: no confetti canvas', async ({ page }) => {

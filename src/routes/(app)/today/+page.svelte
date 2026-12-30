@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import {
@@ -54,41 +54,51 @@
 		lastCardId = data.card?.id ?? null;
 	});
 
-	// The board's squares open their habit sheet over Today, as on the card (shallow routing); without
-	// JavaScript the link opens the sheet's own page.
+	// Rows, the board and Heads up open the habit pop-up over Today, on the day being viewed. The address
+	// stays Today's, so a reload stays here; without JavaScript the link opens the pop-up's own page.
 	let opening = false;
+	let byKeyboard = false;
 	async function openSheet(event: MouseEvent, href: string) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
 		event.preventDefault();
 		if (page.state.sheet || opening) return;
 		opening = true;
+		byKeyboard = event.detail === 0;
+		if (data.card && data.card.day !== data.card.today && !href.includes('?'))
+			href += `?day=${data.card.day}`;
 		const result = await preloadData(href).finally(() => (opening = false));
 		if (result.type === 'loaded' && result.status === 200) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
-			pushState(href, { sheet: result.data.sheet as App.PageState['sheet'] });
+			pushState('', { sheet: result.data.sheet as App.PageState['sheet'] });
 		} else {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
 			await goto(href);
 		}
 	}
-	// A row's name opens the sheet in place only beside the card (wide screens); below that it is a link.
-	const openFromRow = (event: MouseEvent, href: string) => {
-		if (matchMedia('(min-width: 1024px)').matches) void openSheet(event, href);
-	};
 	let closing = false;
 	function closeSheet() {
 		if (!page.state.sheet || closing) return;
 		closing = true;
 		history.back();
 	}
-	// Once the sheet is gone, show what it changed.
-	let wasOpen = false;
+	// Once the sheet is gone, show what it changed. If that moved the habit's row, the focus follows it,
+	// or goes to the top of the list when the row is folded away.
+	async function refreshAfter(id: string) {
+		await invalidateAll();
+		await tick();
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const options = { preventScroll: !byKeyboard };
+		const link = document.querySelector<HTMLElement>(`[data-square="${id}"] a`);
+		link?.focus(options);
+		if (!link || document.activeElement !== link)
+			document.querySelector<HTMLElement>('[data-today-top]')?.focus(options);
+	}
+	let openId: string | null = null;
 	$effect(() => {
-		const open = !!page.state.sheet;
+		const id = page.state.sheet?.id ?? null;
 		closing = false;
-		if (wasOpen && !open) void invalidateAll();
-		wasOpen = open;
+		if (openId && !id) void refreshAfter(openId);
+		openId = id;
 	});
 	afterNavigate(() => (closing = false));
 	// After a change inside the sheet: reload the sheet itself; Today refreshes when it closes.
@@ -100,8 +110,7 @@
 		);
 		// Only the newest refresh counts, and not once the sheet has closed.
 		if (mine === refreshes && page.state.sheet && sheet.type === 'loaded' && sheet.status === 200) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- href was built with resolve()
-			replaceState(href, { sheet: sheet.data.sheet as App.PageState['sheet'] });
+			replaceState('', { sheet: sheet.data.sheet as App.PageState['sheet'] });
 		}
 	}
 
@@ -151,7 +160,7 @@
 		day: data.card?.day ?? '',
 		keep: data.keep ?? '',
 		onerror: showError,
-		onopen: openFromRow
+		onopen: openSheet
 	});
 	/** One outlined line: the recap notice and Heads up. */
 	const line = 'rounded-row border-2 border-ink bg-surface text-sm font-bold';
@@ -176,6 +185,10 @@
 				: nudge.to.kind === 'next'
 					? resolve('/(app)/card/next')
 					: resolve('/(app)/card')}
+		onclick={(event) => {
+			if (nudge.to.kind === 'sheet')
+				void openSheet(event, event.currentTarget.getAttribute('href')!);
+		}}
 		data-sveltekit-preload-data={nudge.to.kind === 'next' ? 'off' : undefined}
 		class={[lineLink, more && 'pr-24']}
 	>

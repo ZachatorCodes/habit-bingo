@@ -137,17 +137,17 @@
 	};
 	// Screen readers hear where a habit went; another day or card is a new list, not a move.
 	let moves = $state('');
-	let last: { list: string; at: Map<string, string> } | null = null;
+	let last: { list: string; at: Record<string, string> } | null = null;
 	$effect(() => {
 		if (!data.card) return;
 		const list = `${data.card.id} ${data.card.day}`;
-		const at = new Map<string, string>();
+		const at: Record<string, string> = {};
 		const moved: string[] = [];
 		for (const [key, rows] of Object.entries(data.card.sections)) {
 			const heading = HEADINGS[key as keyof typeof HEADINGS];
 			for (const { squareId, name } of rows) {
-				at.set(squareId, heading);
-				if (last?.list === list && last.at.get(squareId) !== heading)
+				at[squareId] = heading;
+				if (last?.list === list && last.at[squareId] !== heading)
 					moved.push(`${name} moved to ${heading}`);
 			}
 		}

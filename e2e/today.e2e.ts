@@ -535,3 +535,12 @@ test('heads up leaves out what the list already says', async ({ page }) => {
 		page.getByRole('region', { name: 'Heads up' }).filter({ hasText: 'Meditate' })
 	).toHaveCount(0);
 });
+
+test('focus goes to + when an undo reaches zero', async ({ page }) => {
+	await onToday(page);
+	await page.getByRole('button', { name: 'Log Drink water' }).click();
+	await expect(page.getByText('1/8 today')).toBeVisible();
+	await page.getByRole('button', { name: 'Undo one Drink water' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Log Drink water' })).toBeFocused();
+});

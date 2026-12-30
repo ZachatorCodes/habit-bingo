@@ -145,6 +145,7 @@
 	</div>
 	<div class="relative min-w-0 flex-1">
 		<p class="truncate text-base leading-tight font-bold">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() can't carry the ?day= query -->
 			<a
 				{href}
 				onclick={(event) => onopen?.(event, href)}
@@ -152,6 +153,7 @@
 			>
 				{row.name}
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</p>
 		<p class="mt-0.5 text-[13px] leading-tight">{view.text}</p>
 		{#if row.bingo && !pending}

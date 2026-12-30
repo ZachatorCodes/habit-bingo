@@ -42,8 +42,7 @@ The owner chose drag and zoom over an automatic crop, then A, and agreed the moc
 
 ## Where photos show
 
-Everywhere a person's icon shows: the feed, the group page header, the leaderboard and members lists
-where they show avatars, a member's card, and Me. Groups keep their icons. A photo that fails to load
+Everywhere a person's icon shows: the feed, the group page header, the leaderboard (a round photo in place of the bare icon, on the same colored bar), the members list, a member's card, and Me. Groups keep their icons. A photo that fails to load
 shows the person's icon instead. Avatars stay decorative, because the name is always beside them.
 
 ## Who can load a photo

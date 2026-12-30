@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARD_SIZES } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { cardSquare, habit, user } from '#lib/server/db/schema.ts';
+import { cardSquare, habit, user, userPhoto } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import { eq } from 'drizzle-orm';
 import type { CardPlan } from './card-plan.ts';
 import { startCard } from './cards.ts';
 import { logCheckIn } from './check-ins.ts';
-import { createGroup, getMembership, joinGroup } from './groups.ts';
+import { groupFeed } from './feed.ts';
+import { createGroup, getMembership, joinGroup, listMembers } from './groups.ts';
 import { archiveHabit, createHabit, deleteHabit, updateHabit } from './habits.ts';
 import type { Habit } from '#lib/game/types.ts';
 import { groupBoard, memberCard } from './leaderboard.ts';
@@ -252,4 +253,27 @@ describe('memberCard', () => {
 		expect(await memberCard(db, owner.id, groupId, lone.id, now)).toBeNull();
 		expect(await memberCard(db, lone.id, groupId, mate.id, now)).toBeNull();
 	});
+});
+
+it('every list of people has the photo address, or null without a photo', async () => {
+	const now = new Date('2026-10-20T12:00:00Z');
+	const [ana, ben] = [await makeUser(), await makeUser()];
+	const made = await createGroup(db, ana.id, { name: 'Crew', icon: 'rocket' }, now);
+	if (!made.ok) throw new Error(made.message);
+	const { groupId } = made;
+	await joinGroup(db, ben.id, (await getMembership(db, ana.id, groupId, now))!.inviteCode, now);
+	for (const person of [ana, ben]) await cardFor(person, '2026-10-20T12:00:00Z');
+	await db.insert(userPhoto).values({ userId: ana.id, data: new Uint8Array([1]), version: 'v1' });
+
+	const photos = (people: { userId: string; photo: string | null }[]) =>
+		Object.fromEntries(people.map((p) => [p.userId, p.photo]));
+	const expected = { [ana.id]: `/photos/${ana.id}/v1`, [ben.id]: null };
+	expect(photos(await listMembers(db, groupId))).toEqual(expected);
+	expect(photos((await groupBoard(db, ben.id, groupId, now))!.rows)).toEqual(expected);
+	const feed = (await groupFeed(db, ben.id, groupId))!;
+	expect(photos(feed.items.map((item) => item.author))).toEqual(expected);
+	for (const person of [ana, ben])
+		expect((await memberCard(db, ben.id, groupId, person.id, now))!.member.photo).toBe(
+			expected[person.id]
+		);
 });

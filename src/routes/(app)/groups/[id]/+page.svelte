@@ -39,7 +39,12 @@
 	{#snippet aside()}
 		<div class="flex shrink-0 pr-1">
 			{#each data.members.slice(0, 4) as member (member.userId)}
-				<Avatar icon={member.avatarIcon} size={36} class="-mr-1 ring-2 ring-page" />
+				<Avatar
+					icon={member.avatarIcon}
+					photo={member.photo}
+					size={36}
+					class="-mr-1 ring-2 ring-page"
+				/>
 			{/each}
 		</div>
 	{/snippet}
@@ -129,7 +134,11 @@
 								<span class="relative w-4 text-center font-extrabold tabular-nums">
 									{row.rank ?? ''}
 								</span>
-								<Icon name={row.avatarIcon} size={28} class="relative shrink-0" />
+								{#if row.photo}
+									<Avatar icon={row.avatarIcon} photo={row.photo} size={28} />
+								{:else}
+									<Icon name={row.avatarIcon} size={28} class="relative shrink-0" />
+								{/if}
 								<span class="relative flex min-w-0 flex-1 gap-1 font-bold">
 									<span class="truncate">@{row.displayUsername}</span>
 									{#if row.isViewer}<span class="shrink-0">(you)</span>{/if}
@@ -156,7 +165,7 @@
 				<ul class="flex flex-col gap-2">
 					{#each data.members as member (member.userId)}
 						<li class="flex min-h-15 items-center gap-3 panel px-3.5 py-2">
-							<Avatar icon={member.avatarIcon} />
+							<Avatar icon={member.avatarIcon} photo={member.photo} />
 							<span class="min-w-0 flex-1 truncate font-bold">@{member.displayUsername}</span>
 							{#if member.role === 'owner'}
 								<span class="rounded-full bg-page px-2.5 py-1 text-xs font-bold"> Owner </span>

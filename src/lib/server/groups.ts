@@ -2,7 +2,8 @@ import { and, asc, count, desc, eq, gt, sql } from 'drizzle-orm';
 import { isPickableIcon } from '#lib/game/icons.ts';
 import { createInvite, getInviteStatus } from '#lib/server/auth/invites.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { group, groupMember, invite, user } from '#lib/server/db/schema.ts';
+import { group, groupMember, invite, user, userPhoto } from '#lib/server/db/schema.ts';
+import { photoUrl } from '#lib/server/photos.ts';
 
 export const MAX_MEMBERS = 50;
 export const DEAD_LINK_MESSAGE = 'This invite link no longer works.';
@@ -113,19 +114,22 @@ export async function getMembership(
 }
 
 export async function listMembers(db: Db, groupId: string) {
-	return db
+	const rows = await db
 		.select({
 			userId: groupMember.userId,
 			displayUsername: user.displayUsername,
 			avatarIcon: user.avatarIcon,
+			photo: userPhoto.version,
 			timezone: user.timezone,
 			role: groupMember.role,
 			joinedAt: groupMember.joinedAt
 		})
 		.from(groupMember)
 		.innerJoin(user, eq(user.id, groupMember.userId))
+		.leftJoin(userPhoto, eq(userPhoto.userId, groupMember.userId))
 		.where(eq(groupMember.groupId, groupId))
 		.orderBy(asc(groupMember.joinedAt), asc(groupMember.userId));
+	return rows.map((row) => ({ ...row, photo: photoUrl(row.userId, row.photo) }));
 }
 
 async function inviteGroupId(db: Db, code: string) {

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createClimbers, joinFrom, newMember, testPhoto, uploadPhoto } from './fixtures.ts';
+import {
+	buildAndStartCard,
+	createClimbers,
+	joinFrom,
+	newMember,
+	newMemberWithHabits,
+	testPhoto,
+	uploadPhoto
+} from './fixtures.ts';
 
 /** The address of the signed-in person's photo, from the Me page. */
 const photoOnMe = async (page: Page) => {
@@ -51,4 +59,44 @@ test("an upload that isn't the small square is refused", async ({ page }) => {
 	});
 	expect(missing.status()).toBe(400);
 	expect(await photoOnMeCount(page)).toBe(0);
+});
+
+test('a photo shows wherever a groupmate sees the person, and the icon if it cannot load', async ({
+	page,
+	browser
+}) => {
+	const { username } = await newMemberWithHabits(page, 8);
+	const { groupPath, link } = await createClimbers(page);
+	await buildAndStartCard(page);
+	expect(await uploadPhoto(page)).toBe(200);
+	const { page: mate } = await joinFrom(browser, link);
+	const photos = mate.locator('main img[src^="/photos/"]:visible');
+	const loaded = () =>
+		photos.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).naturalWidth));
+
+	for (const [tab, name] of [
+		['feed', 'Feed'],
+		['leaderboard', 'Leaderboard'],
+		['members', 'Members']
+	]) {
+		await mate.goto(`${groupPath}?tab=${tab}`);
+		const inTab = mate.getByRole('region', { name }).locator('img[src^="/photos/"]');
+		await expect(inTab.first()).toBeVisible();
+		// The page header has one too.
+		expect(await photos.count()).toBeGreaterThan(await inTab.count());
+		await expect.poll(async () => new Set(await loaded())).toEqual(new Set([256]));
+	}
+	await mate.goto(`${groupPath}?tab=leaderboard`);
+	await mate
+		.getByRole('region', { name: 'Leaderboard' })
+		.getByRole('link', { name: new RegExp(username) })
+		.click();
+	await expect(mate).toHaveURL(/\/members\//);
+	await expect.poll(loaded).toEqual([256]);
+
+	await mate.route('**/photos/**', (route) => route.abort());
+	await mate.reload();
+	const avatar = mate.locator('main span', { has: mate.locator('img[src^="/photos/"]') }).last();
+	await expect(avatar.locator('svg')).toBeVisible();
+	await mate.context().close();
 });

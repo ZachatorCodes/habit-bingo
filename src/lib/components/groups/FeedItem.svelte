@@ -89,6 +89,7 @@
 				<HabitTile icon={post.icon} category={post.category} />
 				<Avatar
 					icon={item.author.avatarIcon}
+					photo={item.author.photo}
 					size={26}
 					class="absolute -right-2 -bottom-1 ring-2 ring-surface"
 				/>

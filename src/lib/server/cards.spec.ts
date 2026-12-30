@@ -4,16 +4,8 @@ import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { card, cardSquare, feedEvent, user } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
-import {
-	currentMonth,
-	getCard,
-	isEditable,
-	startCard,
-	editBlocked,
-	updateCard,
-	validateRewards,
-	type CardPlan
-} from './cards';
+import { currentMonth, getCard, isEditable, startCard, editBlocked, updateCard } from './cards';
+import { validateRewards, type CardPlan } from './card-plan';
 import type { Rewards } from '#lib/game/types.ts';
 import { archiveHabit, createHabit, updateHabit } from './habits';
 import type { Habit } from '#lib/game/types.ts';

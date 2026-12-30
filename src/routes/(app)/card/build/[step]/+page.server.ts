@@ -28,14 +28,8 @@ import {
 } from '#lib/game/card-draft.ts';
 import { discardDraft, getDraft, pickedHabits, saveDraft } from '#lib/server/card-drafts.ts';
 import { localDate } from '#lib/server/clock.ts';
-import {
-	currentMonth,
-	editBlocked,
-	getCard,
-	startCard,
-	updateCard,
-	validateRewards
-} from '#lib/server/cards.ts';
+import { currentMonth, editBlocked, getCard, startCard, updateCard } from '#lib/server/cards.ts';
+import { validateRewards } from '#lib/server/card-plan.ts';
 import { formText, personOf, readForm, requestClock, requireDb } from '#lib/server/request.ts';
 import { DEFAULT_HABIT_INPUT, readHabitForm } from '#lib/server/habit-form.ts';
 import { createHabit, listHabits } from '#lib/server/habits.ts';

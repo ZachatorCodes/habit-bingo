@@ -164,7 +164,15 @@ describe('the order of rows', () => {
 	};
 
 	it('puts the fewest spare days first, then card order', () => {
-		const sections = rows([gym, water, steps], { Gym: { '2026-10-19': 1 } }, SAT, SAT);
+		// Water is kept up, so it is due today rather than lost.
+		const kept = {
+			'2026-10-19': 8,
+			'2026-10-20': 8,
+			'2026-10-21': 8,
+			'2026-10-22': 8,
+			'2026-10-23': 8
+		};
+		const sections = rows([gym, water, steps], { Gym: { '2026-10-19': 1 }, Water: kept }, SAT, SAT);
 		expect(names(sections.doToday)).toEqual(['Steps', 'Gym', 'Water']);
 	});
 

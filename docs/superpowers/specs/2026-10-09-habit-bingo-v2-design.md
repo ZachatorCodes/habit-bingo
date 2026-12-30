@@ -299,6 +299,8 @@ same sections; Today and Card side-by-side where width allows.
 
 ### 4.5 Today
 
+**Update 2026-12-29 (M15):** replaced by [Today by urgency](2026-12-29-m15-today-design.md).
+
 Sections: **Do today** (day habits not yet met today), **This week** (week habits still short
 this week), **Anytime this month** (earn squares), **Log a slip** (`atMost` habits); met day and
 week habits collapse into **Done (n)**. Each row: emoji, name, progress text ("5/8 today"; earn
@@ -338,6 +340,8 @@ habits still short say how many more and the days left, counting today: "2 more 
 - `prefers-reduced-motion`: replace motion with fades; no confetti.
 
 ### 4.8 Heads up (Today)
+
+**Update 2026-12-29 (M15):** item 1 is replaced by [Today by urgency](2026-12-29-m15-today-design.md).
 
 No Updates tab: Today opens with a **Heads up** list of at most 3 nudges, computed from game state
 (no stored notifications), shown only on today's view of this month's card. Most urgent first, each

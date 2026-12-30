@@ -1,6 +1,6 @@
 import { addDays, lastDayOf, monthOf } from './calendar.ts';
 import { CARD_SIZES, type CardSize } from './card-layout.ts';
-import { progressBetween, type CardSpan, type Counts } from './evaluate.ts';
+import { evaluateSquare, progressBetween, type CardSpan, type Counts } from './evaluate.ts';
 import type { HabitRule } from './habit-rules.ts';
 import type { SquareState } from './square-state.ts';
 import { clippedWeeks, weekOf } from './weeks.ts';
@@ -150,4 +150,19 @@ export function scoreCard(
 		lines: completeLines(counting, size),
 		tiers: reachedTiers(counting, size)
 	};
+}
+
+/** Whether one more check-in on `day` completes a line right now. */
+export function logCompletesLine(
+	size: CardSize,
+	counting: boolean[],
+	index: number,
+	square: { rule: HabitRule; counts: Counts },
+	span: CardSpan,
+	day: string,
+	today: string
+): boolean {
+	if (!completesLine(counting, size, index)) return false;
+	const logged = new Map(square.counts).set(day, (square.counts.get(day) ?? 0) + 1);
+	return evaluateSquare(square.rule, span, logged, today).counting;
 }

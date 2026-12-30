@@ -39,20 +39,65 @@ const board = (squares: NudgeSquare[], middle = center()) => [
 const empty = (n: number, from = 0) =>
 	Array.from({ length: n }, (_, i) => square(`e${from + i}`, 'empty'));
 
-const run = (squares: NudgeSquare[], today = '2026-10-24') =>
-	nudges({ size: 3, span, today, squares, rewards, nextMonthName: 'November' });
+const run = (squares: NudgeSquare[], today = '2026-10-24', from = span.startDate) =>
+	nudges({
+		size: 3,
+		span: { ...span, startDate: from },
+		today,
+		squares,
+		rewards,
+		nextMonthName: 'November'
+	});
 
 describe('nudges', () => {
 	it('none on a quiet card', () => {
 		expect(run(board(empty(8)), '2026-10-20')).toEqual([]);
 	});
 
-	it('an at-risk square says what keeps it, in the habit sheet’s words', () => {
-		// Saturday Oct 24 with 1 of 3 this week: 2 more by Sunday.
-		const gym = square('Meditate', 'atRisk', rule('week', 'days', 3), days({ '2026-10-19': 1 }));
-		// A center that doesn't count keeps the line nudges out of the way.
-		expect(run(board([gym, ...empty(7)], center('buildNext')))).toEqual([
-			{ text: 'Meditate: 2 more by Sunday', to: { kind: 'sheet', squareId: 'Meditate' } }
+	// A center that doesn't count keeps the line nudges out of the way. The card starts Monday Oct 12.
+	const only = (habit: NudgeSquare, today?: string) =>
+		run(board([habit, ...empty(7)], center('buildNext')), today, '2026-10-12');
+	const gym = (state: SquareState, ...dates: number[]) =>
+		square(
+			'Meditate',
+			state,
+			rule('week', 'days', 3),
+			days(Object.fromEntries(dates.map((date) => [`2026-10-${date}`, 1])))
+		);
+
+	it('leaves out a weekly habit that Today already lists', () => {
+		// Saturday Oct 24, 2 more by Sunday, and last week was met: it is in Do today.
+		expect(only(gym('atRisk', 12, 13, 14, 19))).toEqual([]);
+	});
+
+	it.each(['empty', 'atRisk'] as const)(
+		'says how to save a week that ran out of days (%s)',
+		(state) => {
+			// Two days are left for the 3 it needs.
+			expect(only(gym(state, 12, 13, 14))).toEqual([
+				{
+					text: 'Meditate: log a missed day to save this week',
+					to: { kind: 'sheet', squareId: 'Meditate' }
+				}
+			]);
+		}
+	);
+
+	it.each(['empty', 'atRisk'] as const)('says last week is still short (%s)', (state) => {
+		expect(only(gym(state, 12, 13), '2026-10-20')).toEqual([
+			{ text: 'Meditate: last week is still short', to: { kind: 'sheet', squareId: 'Meditate' } }
+		]);
+	});
+
+	it('says nothing about a lost weekly habit', () => {
+		expect(only(gym('lost'))).toEqual([]);
+		expect(only(gym('lost', 12, 13), '2026-10-20')).toEqual([]);
+	});
+
+	it('says when a limit is reached', () => {
+		const eatOut = square('Eat out', 'atRisk', rule('month', 'days', 1, 'atMost'));
+		expect(only(eatOut)).toEqual([
+			{ text: 'Eat out: at the limit', to: { kind: 'sheet', squareId: 'Eat out' } }
 		]);
 	});
 
@@ -86,7 +131,12 @@ describe('nudges', () => {
 	});
 
 	it('one square from a bingo, only before the first one', () => {
-		const near = board([square('a', 'complete'), square('b', 'held'), ...empty(6)]);
+		const twice = square('c', 'empty', rule('month', 'days', 2));
+		// Without the center, only the top row is close.
+		const near = board(
+			[square('a', 'complete'), square('b', 'held'), twice, ...empty(5)],
+			center('buildNext')
+		);
 		expect(run(near, '2026-10-20')[0]).toEqual({
 			text: '1 square from a bingo',
 			to: { kind: 'card' }
@@ -98,6 +148,15 @@ describe('nudges', () => {
 			...empty(5)
 		]);
 		expect(run(won, '2026-10-20').map((n) => n.text)).not.toContain('1 square from a bingo');
+	});
+
+	it('names the habit when one check-in completes the bingo', () => {
+		const biking = square('Go biking', 'empty', rule('month', 'times', 1));
+		const near = board([square('a', 'complete'), square('b', 'complete'), biking, ...empty(5)]);
+		expect(run(near, '2026-10-20')[0]).toEqual({
+			text: 'Go biking completes a bingo',
+			to: { kind: 'sheet', squareId: 'Go biking' }
+		});
 	});
 
 	it('within 2 squares of a reward tier names the reward, in the last 7 days', () => {
@@ -158,9 +217,9 @@ describe('nudges', () => {
 	});
 
 	it('the reward nudge counts on-track squares in the last week', () => {
-		const gym = rule('week', 'days', 1);
-		const onTrack = (id: string) => square(id, 'held', gym, days({}), false);
-		// The center, one goal and two held weekly habits: 4 of the 5 needed.
+		const limit = rule('month', 'days', 3, 'atMost');
+		const onTrack = (id: string) => square(id, 'held', limit, days({}), false);
+		// The center, one goal and two limits kept so far: 4 of the 5 needed.
 		const four = board([square('a', 'complete'), onTrack('b'), onTrack('c'), ...empty(5)]);
 		expect(run(four, '2026-10-25')).toContainEqual({
 			text: '1 square from Movie night',

@@ -471,3 +471,11 @@ test('a tap far down the page does not jump it', async ({ page }) => {
 	await expect(page.getByText('Done (1)')).toBeVisible();
 	expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(100);
 });
+
+test('heads up leaves out what the list already says', async ({ page }) => {
+	await onToday(page, OCT_18, '2026-10-23T12:00:00Z');
+	await expect(section(page, 'Do today').filter({ hasText: 'Meditate' })).toBeVisible();
+	await expect(
+		page.getByRole('region', { name: 'Heads up' }).filter({ hasText: 'Meditate' })
+	).toHaveCount(0);
+});

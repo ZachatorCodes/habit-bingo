@@ -5,7 +5,7 @@ import type { SquareState } from './square-state.ts';
 import type { TodayRowData } from './types.ts';
 import type { HabitRule } from './habit-rules.ts';
 import { needOn, rowText, sectionOn, type Section } from './urgency.ts';
-import { completesLine } from './score.ts';
+import { logCompletesLine } from './score.ts';
 import type { CardSize } from './card-layout.ts';
 
 /**
@@ -66,11 +66,10 @@ export function todayRows(
 			const next = new Map(counts);
 			if (dayCount > 0) next.set(day, dayCount);
 			else next.delete(day);
-			const { state, progress, counting } = evaluateSquare(square, card, next, today);
+			const { state, progress } = evaluateSquare(square, card, next, today);
 			const section = sectionOn(square, card, next, day, today, state);
 			return {
 				section,
-				counting,
 				row: {
 					state,
 					progress: rowProgress(square, card, next, day, today, progress),
@@ -81,7 +80,15 @@ export function todayRows(
 		};
 		const now = view(count);
 		const logged = view(Math.min(count + 1, maxCount));
-		const bingo = !now.counting && logged.counting && completesLine(counting, card.size, index);
+		const bingo = logCompletesLine(
+			card.size,
+			counting,
+			index,
+			{ rule: square, counts },
+			card,
+			day,
+			today
+		);
 		const spare = () => (square.period === 'day' ? 0 : needOn(square, card, counts, today).spare);
 		sections[now.section].push({
 			row: {

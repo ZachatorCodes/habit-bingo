@@ -1,8 +1,9 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import {
+	createClimbers,
+	joinFrom,
 	newMember,
 	newMemberWithHabits,
-	newMemberWithoutJs,
 	openSection,
 	setClock,
 	buildAndStartCard,
@@ -11,29 +12,6 @@ import {
 
 // "Finish a book" is monthly, so a single log completes it (and only monthly squares post).
 const GOAL = 'Finish a book';
-
-/** A creates "Climbers" and returns its path and invite link. */
-async function createClimbers(page: Page): Promise<{ groupPath: string; link: string }> {
-	await page.goto('/groups/new');
-	await waitForHydration(page);
-	await page.getByRole('textbox', { name: 'Name' }).fill('Climbers');
-	await page.getByRole('button', { name: 'Create group' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: /Climbers/ })).toBeVisible();
-	const groupPath = new URL(page.url()).pathname;
-	await page.goto(`${groupPath}?tab=members`);
-	return { groupPath, link: await page.getByRole('textbox', { name: 'Invite link' }).inputValue() };
-}
-
-async function joinFrom(browser: Browser, link: string, js = true) {
-	const context = await browser.newContext({ javaScriptEnabled: js });
-	const page = await context.newPage();
-	const member = js ? await newMember(page) : await newMemberWithoutJs(page);
-	await page.goto(link);
-	if (js) await waitForHydration(page);
-	await page.getByRole('button', { name: 'Join', exact: true }).click();
-	await expect(page).toHaveURL(/\/groups\/[^/]+$/);
-	return { page, member };
-}
 
 /** The post with this title, by this person. */
 const post = (page: Page, title: string, line: string) =>

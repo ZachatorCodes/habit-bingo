@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 /** Waits for the page to hydrate, so enhanced forms do not fall back to a native POST. */
 export async function waitForHydration(page: Page): Promise<void> {
@@ -145,4 +146,45 @@ export async function openSection(page: Page, name: string): Promise<void> {
 	if (await details.evaluate((el: HTMLDetailsElement) => !el.open)) {
 		await details.locator('summary').click();
 	}
+}
+
+/** A creates "Climbers" and returns its path and invite link. */
+export async function createClimbers(page: Page): Promise<{ groupPath: string; link: string }> {
+	await page.goto('/groups/new');
+	await waitForHydration(page);
+	await page.getByRole('textbox', { name: 'Name' }).fill('Climbers');
+	await page.getByRole('button', { name: 'Create group' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: /Climbers/ })).toBeVisible();
+	const groupPath = new URL(page.url()).pathname;
+	await page.goto(`${groupPath}?tab=members`);
+	return { groupPath, link: await page.getByRole('textbox', { name: 'Invite link' }).inputValue() };
+}
+
+/** A new member in their own browser, who joins through the link. */
+export async function joinFrom(browser: Browser, link: string, js = true) {
+	const context = await browser.newContext({ javaScriptEnabled: js });
+	const page = await context.newPage();
+	const member = js ? await newMember(page) : await newMemberWithoutJs(page);
+	await page.goto(link);
+	if (js) await waitForHydration(page);
+	await page.getByRole('button', { name: 'Join', exact: true }).click();
+	await expect(page).toHaveURL(/\/groups\/[^/]+$/);
+	return { page, member };
+}
+
+/** A plain JPEG, 256 × 256 unless told otherwise. */
+export const testPhoto = ({ width = 256, height = 256, color = 'tomato' } = {}): Promise<Buffer> =>
+	sharp({ create: { width, height, channels: 3, background: color } })
+		.jpeg()
+		.toBuffer();
+
+/** Posts a file to the photo form as it is, without the framing screen. Returns the status. */
+export async function uploadPhoto(page: Page, photo?: Buffer): Promise<number> {
+	const response = await page.request.post('/me?/photo&section=avatar', {
+		headers: { origin: new URL(page.url()).origin, accept: 'text/html' },
+		multipart: {
+			photo: { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo ?? (await testPhoto()) }
+		}
+	});
+	return response.status();
 }

@@ -34,10 +34,11 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 		isOwner: membership.role === 'owner',
 		updated: url.searchParams.get('updated') === '1',
 		tab,
-		members: members.map(({ userId, displayUsername, avatarIcon, role }) => ({
+		members: members.map(({ userId, displayUsername, avatarIcon, photo, role }) => ({
 			userId,
 			displayUsername: displayUsername ?? 'Someone',
 			avatarIcon,
+			photo,
 			role
 		})),
 		inviteLink: membership.inviteCode ? `${url.origin}/join/${membership.inviteCode}` : null,

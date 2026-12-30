@@ -3,7 +3,7 @@ import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { AVATAR_ICONS } from '#lib/game/icons.ts';
 import { isValidTimezone, type WeekStart } from '#lib/game/profile.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { account, user } from '#lib/server/db/schema.ts';
+import { account, user, userPhoto } from '#lib/server/db/schema.ts';
 import { leaveGroup, listGroups } from '#lib/server/groups.ts';
 import type { Auth } from './create-auth.ts';
 import { PASSWORD_MESSAGES } from './password-policy.ts';
@@ -120,11 +120,14 @@ export async function updateProfile(
 	return { ok: true };
 }
 
-/** Changes the avatar, with the onboarding rules. */
+/** Changes the avatar to an icon, with the onboarding rules. A photo makes way for it. */
 export async function updateAvatar(db: Db, userId: string, avatarIcon: string): Promise<Result> {
 	const valid = validateAvatar(avatarIcon);
 	if (!valid.ok) return valid;
-	await db.update(user).set({ avatarIcon }).where(eq(user.id, userId));
+	await db.transaction(async (tx) => {
+		await tx.update(user).set({ avatarIcon }).where(eq(user.id, userId));
+		await tx.delete(userPhoto).where(eq(userPhoto.userId, userId));
+	});
 	return { ok: true };
 }
 

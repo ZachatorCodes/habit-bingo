@@ -493,6 +493,8 @@ Dependencies point downward only.
 
 ### 5.3 Data model
 
+**Update 2026-12-30 (M17):** `user_photo` holds one [profile photo](2026-12-30-m17-profiles-design.md) per person.
+
 | Table                                                                                                       | Key columns                                                                                                                                                                                 |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user` (+ Better Auth `session`, `account`, `verification`; `account` holds Google OAuth tokens, encrypted) | `id`, `username` (unique, case-insensitive), `email` (from Google, or placeholder per §5.1), `displayName`, `avatarEmoji`, `timezone`, `weekStartsOn`, `isAdmin`, `onboardedAt`             |

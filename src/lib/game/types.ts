@@ -63,7 +63,13 @@ export type FeedItem = {
 	/** The habit's type, which colors the post; null for private habits and posts about the card. */
 	category: CategoryId | null;
 	createdAt: Date;
-	author: { userId: string; displayUsername: string | null; avatarIcon: string };
+	author: {
+		userId: string;
+		displayUsername: string | null;
+		avatarIcon: string;
+		/** The address of their photo, shown instead of the icon. */
+		photo: string | null;
+	};
 	reactions: Record<ReactionIcon, number>;
 	mine: ReactionIcon | null;
 };

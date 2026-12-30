@@ -11,6 +11,8 @@ export type BoardRow = {
 	userId: string;
 	displayUsername: string;
 	avatarIcon: string;
+	/** The address of their photo, shown instead of the icon. */
+	photo: string | null;
 	/** % complete on this month's card; null without a card. */
 	percent: number | null;
 	lines: number | null;
@@ -44,6 +46,7 @@ export async function groupBoard(
 				userId: m.userId,
 				displayUsername: m.displayUsername ?? 'Someone',
 				avatarIcon: m.avatarIcon,
+				photo: m.photo,
 				percent: score?.percent ?? null,
 				lines: score ? score.lines.length : null,
 				isViewer: m.userId === viewerId
@@ -62,7 +65,7 @@ export async function memberCard(
 	memberId: string,
 	now: Date
 ): Promise<{
-	member: { displayUsername: string; avatarIcon: string };
+	member: { displayUsername: string; avatarIcon: string; photo: string | null };
 	monthName: string;
 	card: { size: number; squares: ViewSquare[]; score: CardScore } | null;
 } | null> {
@@ -89,7 +92,8 @@ export async function memberCard(
 	return {
 		member: {
 			displayUsername: member.displayUsername ?? 'Someone',
-			avatarIcon: member.avatarIcon
+			avatarIcon: member.avatarIcon,
+			photo: member.photo
 		},
 		monthName: monthName(month),
 		card: shown

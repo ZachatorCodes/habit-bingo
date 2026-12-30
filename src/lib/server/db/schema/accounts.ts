@@ -1,6 +1,6 @@
 // Our account tables: invites, admin-issued password resets, failed sign-ins for lockout, and
 // per-IP auth attempts.
-import { index, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { customType, index, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import { user } from './auth.ts';
 
 export const invite = pgTable('invite', {
@@ -46,3 +46,20 @@ export const authAttempt = pgTable(
 	},
 	(table) => [index('auth_attempt_key_created_at_idx').on(table.key, table.createdAt)]
 );
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+	dataType: () => 'bytea',
+	toDriver: (value) => Buffer.from(value)
+});
+
+/** A person's own photo, apart from `user` so lists of people never read picture data. */
+export const userPhoto = pgTable('user_photo', {
+	userId: text('user_id')
+		.primaryKey()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	/** A 256 × 256 JPEG. */
+	data: bytea('data').notNull(),
+	/** New on every save, and part of the photo's address. */
+	version: text('version').notNull(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});

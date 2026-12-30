@@ -27,7 +27,7 @@
 		: data.monthName}
 >
 	{#snippet leading()}
-		<Avatar icon={data.member.avatarIcon} size={48} />
+		<Avatar icon={data.member.avatarIcon} photo={data.member.photo} size={48} />
 	{/snippet}
 </PageHeader>
 

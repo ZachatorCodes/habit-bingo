@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from '$app/env/private';
 import { AVATAR_ICONS } from '#lib/game/icons.ts';
+import { PHOTO_MAX_BYTES } from '#lib/game/photo.ts';
 import { deleteConfirmed, timezoneOptions, type WeekStart } from '#lib/game/profile.ts';
 import {
 	changeUserPassword,
@@ -21,6 +22,13 @@ import { requireUser } from '#lib/server/auth/guards.ts';
 import { retireResetLinks } from '#lib/server/auth/password-reset.ts';
 import { getAuth } from '#lib/server/auth/index.ts';
 import { activeCount } from '#lib/server/habits.ts';
+import {
+	PHOTO_REFUSED,
+	photoUrl,
+	photoVersion,
+	removePhoto,
+	savePhoto
+} from '#lib/server/photos.ts';
 import { personOf, readForm, requireDb } from '#lib/server/request.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -45,9 +53,10 @@ function failed(
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals);
 	const db = requireDb(UNAVAILABLE);
-	const [methods, habitCount] = await Promise.all([
+	const [methods, habitCount, version] = await Promise.all([
 		getSignInMethods(db, user.id),
-		activeCount(db, user.id)
+		activeCount(db, user.id),
+		photoVersion(db, user.id)
 	]);
 	// Better Auth sends failed Google links back here with an error code.
 	const googleError = url.searchParams.get('error');
@@ -60,6 +69,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		profile: {
 			name: user.name,
 			avatarIcon: user.avatarIcon ?? AVATAR_ICONS[0],
+			photo: photoUrl(user.id, version),
 			displayUsername: user.displayUsername ?? user.username ?? ''
 		},
 		settings: { timezone, weekStartsOn: personOf(user).weekStartsOn },
@@ -88,7 +98,25 @@ export const actions: Actions = {
 		const text = await readForm(request);
 		const result = await updateAvatar(db, user.id, text('avatarIcon'));
 		if (!result.ok) return failed('avatar', result.field, result.message);
-		return { section: 'avatar', saved: true };
+		return { section: 'avatar', saved: 'Avatar saved.' };
+	},
+
+	photo: async ({ request, locals }) => {
+		const user = requireUser(locals);
+		const db = requireDb(UNAVAILABLE);
+		const file = (await request.formData()).get('photo');
+		const result =
+			file instanceof Blob && file.size <= PHOTO_MAX_BYTES
+				? await savePhoto(db, user.id, new Uint8Array(await file.arrayBuffer()))
+				: PHOTO_REFUSED;
+		if (!result.ok) return failed('avatar', result.field, result.message);
+		return { section: 'avatar', saved: 'Photo saved.' };
+	},
+
+	removePhoto: async ({ locals }) => {
+		const user = requireUser(locals);
+		await removePhoto(requireDb(UNAVAILABLE), user.id);
+		return { section: 'avatar', saved: 'Photo removed.' };
 	},
 
 	settings: async ({ request, locals }) => {

@@ -10,7 +10,7 @@ const base = {
 	payload: { name: 'Go biking', icon: 'bicycle' } as Record<string, unknown>,
 	category: 'fitness' as const,
 	createdAt: new Date('2026-10-23T11:55:00Z'),
-	author: { userId: 'u1', displayUsername: 'ana', avatarIcon: 'star' },
+	author: { userId: 'u1', displayUsername: 'ana', avatarIcon: 'star', photo: null },
 	reactions: { heart: 2, fire: 0, 'hands-clapping': 0, trophy: 0, star: 0, smiley: 0 },
 	mine: 'heart' as const
 };

@@ -8,7 +8,15 @@ import {
 } from '#lib/game/feed.ts';
 import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { cardSquare, feedEvent, groupMember, reaction, user } from '#lib/server/db/schema.ts';
+import {
+	cardSquare,
+	feedEvent,
+	groupMember,
+	reaction,
+	user,
+	userPhoto
+} from '#lib/server/db/schema.ts';
+import { photoUrl } from '#lib/server/photos.ts';
 import type { FeedEventType, FeedItem } from '#lib/game/types.ts';
 
 export const FEED_PAGE = 30;
@@ -171,11 +179,13 @@ export async function groupFeed(
 			createdAt: feedEvent.createdAt,
 			userId: user.id,
 			displayUsername: user.displayUsername,
-			avatarIcon: user.avatarIcon
+			avatarIcon: user.avatarIcon,
+			photo: userPhoto.version
 		})
 		.from(feedEvent)
 		.innerJoin(groupMember, eq(groupMember.userId, feedEvent.userId))
 		.innerJoin(user, eq(user.id, feedEvent.userId))
+		.leftJoin(userPhoto, eq(userPhoto.userId, feedEvent.userId))
 		.where(
 			and(
 				eq(groupMember.groupId, groupId),
@@ -231,7 +241,12 @@ export async function groupFeed(
 			payload: r.payload,
 			category: typeOfSquare.get(squareOf(r) ?? '') ?? null,
 			createdAt: r.createdAt,
-			author: { userId: r.userId, displayUsername: r.displayUsername, avatarIcon: r.avatarIcon },
+			author: {
+				userId: r.userId,
+				displayUsername: r.displayUsername,
+				avatarIcon: r.avatarIcon,
+				photo: photoUrl(r.userId, r.photo)
+			},
 			reactions: counts,
 			mine
 		};

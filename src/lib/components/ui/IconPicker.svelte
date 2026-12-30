@@ -69,6 +69,7 @@
 	<span id={labelId} class="font-extrabold">{label}</span>
 	<div
 		role="radiogroup"
+		tabindex={error ? -1 : undefined}
 		aria-labelledby={labelId}
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={error ? errorId : undefined}

@@ -99,7 +99,8 @@ forever. Instead:
 
 - A daily habit fills with today's count, a weekly habit with this week's, in every state but Lost.
   Protected and At risk show the outline and badge on top of the fill.
-- On Today, a row fills for the day being viewed, or that day's week.
+- On Today, a row fills for the day being viewed, or that day's week. This includes Lost habits, which
+  can still be logged there, so tapping + always shows a result.
 - "No more than" habits never fill while the month runs: their count is slips, not progress.
 - Once a month is over, every square that counted is full.
 
@@ -120,8 +121,12 @@ This changes only what is drawn. States, lines, rewards, percentages and ranking
 ### Today
 
 - Order: title and count, day pills, Heads up, then the existing sections. Done stays folded.
-- A row is the habit's tint, filling left to right, with icon, name and progress. Buttons: ink +,
-  white −, and an ink check once met, which still undoes.
+- A row is the habit's tint, filling left to right, with icon, name and progress. The icon carries the
+  same shield, clock or x badge as the square when the habit is Protected, At risk or Lost, and the
+  same screen-reader wording as today.
+- Buttons work as they do now: ink + and white −. The ink check, which undoes, appears only on a
+  finished monthly goal. The mockups show it on a finished weekly habit too, but there it would take
+  away logging extra, and could have nothing to undo on the day being viewed.
 - Heads up is one outlined line with the most urgent item. If there are more, "2 more" opens them
   underneath. The recap notice uses the same outlined line and keeps Dismiss.
 - From 1024px the card sits beside the list, with Heads up above it.
@@ -143,7 +148,8 @@ This changes only what is drawn. States, lines, rewards, percentages and ranking
 
 - The group page has its avatars by the title, and Feed, Leaderboard and Members as one segmented
   control. From 1024px the feed sits beside the leaderboard, with members and group actions below it.
-- Posts are white panels with the author, the text and a small habit tile in its type's color. Bingo,
+- Posts are white panels with the author, the text and a small habit tile, always in the full color of
+  its type (posts do not record progress, so the part-filled tile in the mockups is not built). Bingo,
   middle-reward and Blackout posts have the yellow tint. Private posts have no tile.
 - A post shows the reactions it has, each still a button, and one "Add a reaction" button that opens
   all six. It works without JavaScript.

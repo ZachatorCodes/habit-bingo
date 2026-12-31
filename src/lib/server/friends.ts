@@ -73,7 +73,9 @@ export async function friendsToday(db: Db, viewerId: string, now: Date): Promise
 				notASlip(db)
 			)
 		);
-	const logged = new Set(posts.filter((p) => p.date === todays.get(p.userId)).map((p) => p.userId));
+	const logged = new Set(
+		posts.filter((p) => p.date === todays.get(p.userId!)).map((p) => p.userId)
+	);
 	return people.map((p) => ({
 		userId: p.userId,
 		name: p.displayUsername ?? 'Someone',

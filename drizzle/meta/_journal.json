@@ -134,6 +134,13 @@
       "when": 1798677261270,
       "tag": "0018_last_active",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798679680601,
+      "tag": "0019_team_goal",
+      "breakpoints": true
     }
   ]
 }

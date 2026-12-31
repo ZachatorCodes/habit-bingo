@@ -1,9 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { and, eq, sql } from 'drizzle-orm';
 import { CARD_SIZES, type CardSize } from '#lib/game/card-layout.ts';
 import { evaluateSquare } from '#lib/game/evaluate.ts';
 import type { Db } from '#lib/server/db/client.ts';
-import { cardSquare, checkIn, feedEvent, reaction, user } from '#lib/server/db/schema.ts';
+import {
+	cardSquare,
+	checkIn,
+	feedEvent,
+	group,
+	groupGoal,
+	groupMember,
+	reaction,
+	user
+} from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import type { Rewards } from '#lib/game/types.ts';
 import type { CardPlan } from './card-plan';
@@ -564,5 +573,44 @@ describe('check-in feed items', () => {
 		const all = await items(card.id);
 		expect(all).toHaveLength(1);
 		expect(all[0].payload).toMatchObject({ count: 2 });
+	});
+});
+
+describe("the group's team goal", () => {
+	const at = new Date('2026-10-20T12:00:00Z');
+
+	/** Someone in a group of two whose goal is one check-in, and their first square. */
+	async function inGroup() {
+		const [me, friend] = [await makeUser(), await makeUser()];
+		await db.insert(group).values({ id: 'g', name: 'Crew', createdAt: new Date('2026-06-01') });
+		await db.insert(groupMember).values(
+			[me, friend].map((u) => ({
+				groupId: 'g',
+				userId: u.id,
+				role: 'member' as const,
+				joinedAt: new Date('2026-06-01')
+			}))
+		);
+		await db.insert(groupGoal).values({ groupId: 'g', month: '2026-10', goal: 1 });
+		const made = await cardFor(me, await makeHabits(me.id, 8), new Date('2026-10-05T12:00:00Z'));
+		return { me, squareId: made.squares.find((s) => !s.isCenter)!.id };
+	}
+	const posts = () => db.select().from(feedEvent).where(eq(feedEvent.type, 'teamGoal'));
+
+	it.each(['log', 'set'])('is posted by the check-in that reaches it (%s)', async (how) => {
+		const { me, squareId } = await inGroup();
+		if (how === 'log') await logCheckIn(db, me, squareId, '2026-10-20', 1, at);
+		else await setCheckIn(db, me, squareId, '2026-10-20', 1, at);
+		expect(await posts()).toHaveLength(1);
+	});
+
+	it('never keeps a check-in from being saved', async () => {
+		const { me, squareId } = await inGroup();
+		await db.execute(sql`drop table group_goal`);
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect(await logCheckIn(db, me, squareId, '2026-10-20', 1, at)).toEqual({ ok: true, count: 1 });
+		expect(logged).toHaveBeenCalledOnce();
+		logged.mockRestore();
+		expect(await db.select().from(checkIn)).toHaveLength(1);
 	});
 });

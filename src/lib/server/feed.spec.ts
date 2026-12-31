@@ -163,7 +163,7 @@ describe('groupFeed', () => {
 		await react(db, b, ea.id, 'star');
 		await db.delete(groupMember).where(eq(groupMember.userId, a));
 		const feed = await groupFeed(db, b, g);
-		expect(feed?.items.map((i) => i.author.userId)).toEqual([b]);
+		expect(feed?.items.map((i) => i.author?.userId)).toEqual([b]);
 		expect(await db.select().from(reaction)).toHaveLength(1);
 	});
 
@@ -188,6 +188,61 @@ describe('groupFeed', () => {
 		expect(second?.items).toHaveLength(5);
 		expect(second?.olderCursor).toBeNull();
 		expect(second?.items[0].id).toBe('e04');
+	});
+});
+
+describe("a group's own post", () => {
+	const post = (groupId: string, createdAt = new Date('2026-10-20T00:00:00Z')) =>
+		db.insert(feedEvent).values({
+			id: 'goal',
+			groupId,
+			type: 'teamGoal',
+			key: 'goal:2026-10',
+			payload: { month: '2026-10' },
+			createdAt
+		});
+
+	it('shows only in that group, with the group in place of a person', async () => {
+		const [a, b] = [await makeUser(), await makeUser()];
+		const [g, other] = [await makeGroup(a, b), await makeGroup(a, b)];
+		await post(g);
+		expect((await groupFeed(db, a, g))!.items).toMatchObject([
+			{ id: 'goal', type: 'teamGoal', author: null, group: { name: 'Crew', icon: 'sparkle' } }
+		]);
+		expect((await groupFeed(db, a, other))!.items).toEqual([]);
+	});
+
+	it('takes reactions from members, and no one else', async () => {
+		const [a, b, stranger] = [await makeUser(), await makeUser(), await makeUser()];
+		const g = await makeGroup(a, b);
+		await makeGroup(stranger, a);
+		await post(g);
+		expect(await react(db, b, 'goal', 'fire')).toBe('added');
+		expect(await react(db, stranger, 'goal', 'fire')).toBe('notFound');
+		expect((await groupFeed(db, a, g))!.items[0].reactions.fire).toBe(1);
+	});
+
+	it('pages with the rest, each post once', async () => {
+		const a = await makeUser();
+		const g = await makeGroup(a, await makeUser());
+		const c = await makeCard(a);
+		await db.insert(feedEvent).values(
+			Array.from({ length: 34 }, (_, i) => ({
+				id: `p${i}`,
+				userId: a,
+				cardId: c.id,
+				type: 'checkIn' as const,
+				key: `checkin:s:${i}`,
+				payload: {},
+				createdAt: new Date(Date.UTC(2026, 9, 1, 0, i))
+			}))
+		);
+		await post(g, new Date(Date.UTC(2026, 9, 1, 0, 4)));
+		const first = (await groupFeed(db, a, g))!;
+		const second = (await groupFeed(db, a, g, first.olderCursor!))!;
+		const ids = [...first.items, ...second.items].map((i) => i.id);
+		expect([first.items.length, ids.length, new Set(ids).size]).toEqual([30, 35, 35]);
+		expect(second.olderCursor).toBeNull();
 	});
 });
 

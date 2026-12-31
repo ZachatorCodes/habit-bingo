@@ -162,11 +162,12 @@ export async function createClimbers(page: Page): Promise<{ groupPath: string; l
 	return { groupPath, link: await page.getByRole('textbox', { name: 'Invite link' }).inputValue() };
 }
 
-/** A new member in their own browser, who joins through the link. */
-export async function joinFrom(browser: Browser, link: string, js = true) {
+/** A new member in their own browser, who joins through the link, at `now` if given. */
+export async function joinFrom(browser: Browser, link: string, js = true, now?: string) {
 	const context = await browser.newContext({ javaScriptEnabled: js });
 	const page = await context.newPage();
 	const member = js ? await newMember(page) : await newMemberWithoutJs(page);
+	if (now) await setClock(page, now);
 	await page.goto(link);
 	if (js) await waitForHydration(page);
 	await page.getByRole('button', { name: 'Join', exact: true }).click();

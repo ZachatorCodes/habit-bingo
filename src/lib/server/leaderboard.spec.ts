@@ -271,7 +271,7 @@ it('every list of people has the photo address, or null without a photo', async 
 	expect(photos(await listMembers(db, groupId))).toEqual(expected);
 	expect(photos((await groupBoard(db, ben.id, groupId, now))!.rows)).toEqual(expected);
 	const feed = (await groupFeed(db, ben.id, groupId))!;
-	expect(photos(feed.items.map((item) => item.author))).toEqual(expected);
+	expect(photos(feed.items.map((item) => item.author!))).toEqual(expected);
 	for (const person of [ana, ben])
 		expect((await memberCard(db, ben.id, groupId, person.id, now))!.member.photo).toBe(
 			expected[person.id]

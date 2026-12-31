@@ -1,7 +1,7 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/auth/guards.ts';
 
-import { requestClock, requireDb } from '#lib/server/request.ts';
+import { requestClock, requireDb, personOf } from '#lib/server/request.ts';
 import { groupFeed, react } from '#lib/server/feed.ts';
 import {
 	getMembership,
@@ -11,6 +11,7 @@ import {
 	removeMember,
 	resetInvite
 } from '#lib/server/groups.ts';
+import { goalOrNone } from '#lib/server/team-goal.ts';
 import { groupBoard } from '#lib/server/leaderboard.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,6 +26,13 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 	const t = url.searchParams.get('tab');
 	const tab = t === 'members' || t === 'leaderboard' ? t : 'feed';
 	const members = await listMembers(db, params.id);
+	// Before the feed, which has the post when this visit is what notices the goal was reached.
+	const goal = await goalOrNone(
+		db,
+		{ id: user.id, timezone: personOf(user).timezone },
+		params.id,
+		now
+	);
 	const feed = await groupFeed(db, user.id, params.id, url.searchParams.get('before') ?? undefined);
 	const leaderboard = await groupBoard(db, user.id, params.id, now);
 	if (!leaderboard || !feed) error(404, 'Not found');
@@ -46,6 +54,7 @@ export const load: PageServerLoad = async ({ locals, cookies, params, url }) => 
 		nextOwner: heir ? (heir.displayUsername ?? 'Someone') : null,
 		// Always loaded: the group page shows both panes side by side at lg.
 		leaderboard,
+		goal,
 		feed,
 		now
 	};
@@ -80,7 +89,11 @@ export const actions: Actions = {
 	remove: async ({ locals, cookies, params, request }) => {
 		const { user, db } = await requireMember(locals, cookies, params.id);
 		const memberId = (await request.formData()).get('userId');
-		if (typeof memberId !== 'string' || !(await removeMember(db, user.id, params.id, memberId)))
+		const now = requestClock(cookies);
+		if (
+			typeof memberId !== 'string' ||
+			!(await removeMember(db, user.id, params.id, memberId, now))
+		)
 			error(404, 'Not found');
 		redirect(303, `/groups/${params.id}?tab=members`);
 	},

@@ -4,6 +4,7 @@ import { createInvite, getInviteStatus } from '#lib/server/auth/invites.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { group, groupMember, invite, user, userPhoto } from '#lib/server/db/schema.ts';
 import { photoUrl } from '#lib/server/photos.ts';
+import { keepPart } from '#lib/server/team-goal.ts';
 
 export const MAX_MEMBERS = 50;
 export const DEAD_LINK_MESSAGE = 'This invite link no longer works.';
@@ -44,7 +45,9 @@ export async function createGroup(
 	const name = checked.name;
 	const groupId = crypto.randomUUID();
 	await db.transaction(async (tx) => {
-		await tx.insert(group).values({ id: groupId, name, icon: input.icon, createdBy: userId });
+		await tx
+			.insert(group)
+			.values({ id: groupId, name, icon: input.icon, createdBy: userId, createdAt: now });
 		await tx.insert(groupMember).values({ groupId, userId, role: 'owner', joinedAt: now });
 		await standingInvite(tx, userId, groupId, now);
 	});
@@ -211,6 +214,7 @@ export async function leaveGroup(
 			await tx.delete(group).where(eq(group.id, groupId)); // members cascade
 			return 'deleted';
 		}
+		await keepPart(tx, groupId, userId, now);
 		await tx
 			.delete(groupMember)
 			.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, userId)));
@@ -229,7 +233,8 @@ export async function removeMember(
 	db: Db,
 	ownerId: string,
 	groupId: string,
-	memberId: string
+	memberId: string,
+	now: Date
 ): Promise<boolean> {
 	if (ownerId === memberId) return false;
 	return db.transaction(async (tx) => {
@@ -245,6 +250,7 @@ export async function removeMember(
 				)
 			);
 		if (!owner) return false;
+		await keepPart(tx, groupId, memberId, now);
 		const removed = await tx
 			.delete(groupMember)
 			.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, memberId)))

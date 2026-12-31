@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD_SIZES } from '#lib/game/card-layout.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { cardSquare, habit, user, userPhoto } from '#lib/server/db/schema.ts';
@@ -126,6 +126,24 @@ describe('groupBoard', () => {
 		expect(board.rows.find((r) => r.userId === kiri.id)!.percent).toBeNull();
 		expect(board.rows.find((r) => r.userId === utc.id)!.percent).toBeGreaterThan(0);
 	});
+});
+
+it('asks the database no more often for a bigger group', async () => {
+	const people = [await makeUser(), await makeUser(), await makeUser(), await makeUser()];
+	const { groupId: small } = await setup(people[0]);
+	const { groupId: big } = await setup(...people);
+	for (const p of people) await logSome(p, await cardFor(p, OCT_1), 1, '2026-10-20');
+	const now = new Date('2026-10-20T15:00:00Z');
+	const asked = vi.spyOn(db, 'select');
+	const queries = async (groupId: string) => {
+		asked.mockClear();
+		const board = (await groupBoard(db, people[0].id, groupId, now))!;
+		return { rows: board.rows.length, queries: asked.mock.calls.length };
+	};
+	const [few, many] = [await queries(small), await queries(big)];
+	expect([few.rows, many.rows]).toEqual([2, 5]);
+	expect(many.queries).toBe(few.queries);
+	asked.mockRestore();
 });
 
 describe('memberCard', () => {

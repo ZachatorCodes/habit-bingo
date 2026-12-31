@@ -31,19 +31,20 @@ export type ViewSquare = {
 
 /**
  * A card as of `today`: every square's live state and completion (the center by spec §3.5) and the
- * card's score (§3.6–§3.7). Shared by the card and Today, which passes the check-ins it already has.
+ * card's score (§3.6–§3.7). Shared by the card, Today and the
+ * leaderboard, which pass what they already have.
  */
 export async function cardView(
 	db: Db,
 	userId: string,
 	card: Card,
 	today: string,
-	known?: Awaited<ReturnType<typeof getCheckIns>>
+	known: { checkIns?: Awaited<ReturnType<typeof getCheckIns>>; nextCard?: Card | null } = {}
 ): Promise<{ squares: ViewSquare[]; score: CardScore; nextMonthName: string }> {
 	const next = monthName(nextMonth(card.month));
 	const [nextCard, checkIns] = await Promise.all([
-		getCard(db, userId, nextMonth(card.month)),
-		known ?? getCheckIns(db, card.id)
+		known.nextCard === undefined ? getCard(db, userId, nextMonth(card.month)) : known.nextCard,
+		known.checkIns ?? getCheckIns(db, card.id)
 	]);
 	// The center square: free until the last 7 days, then it leads to next month's card.
 	// Only a next card built by the 3rd completes the center (spec §3.5): one built later starts later.
@@ -94,7 +95,7 @@ export async function highlightState(
 		.from(cardTable)
 		.where(eq(cardTable.id, cardId));
 	const card = (await getCardById(db, userId, cardId))!;
-	const view = await cardView(db, userId, card, today, counts);
+	const view = await cardView(db, userId, card, today, { checkIns: counts });
 	const habits = card.squares.flatMap((s) => (s.isCenter ? [] : [s]));
 	return {
 		state: {

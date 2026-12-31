@@ -16,16 +16,17 @@ const NOW = '2026-10-29T12:00:00Z';
 const underWay = (page: Page) => page.getByRole('region', { name: 'October together' });
 const reached = (page: Page) => page.getByRole('region', { name: 'You did it together' });
 
-/** Logs a habit on Today that this person has not logged yet. */
-async function logOne(page: Page, nth: number) {
+/** Logs a habit on Today that has nothing logged yet. */
+async function logOne(page: Page) {
 	await page.goto('/today');
 	await waitForHydration(page);
-	await page
-		.getByRole('region', { name: 'Do today' })
-		.getByRole('button', { name: /^Log / })
-		.nth(nth)
-		.click();
-	await expect(page.getByRole('button', { name: /^Undo one / }).first()).toBeVisible();
+	const fresh = page
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('button', { name: /^Log / }) })
+		.filter({ hasNot: page.getByRole('button', { name: /^Undo one / }) });
+	const before = await fresh.count();
+	await fresh.first().getByRole('button', { name: /^Log / }).click();
+	await expect(fresh).toHaveCount(before - 1);
 }
 
 test('a group of one has no goal, and it appears when someone joins', async ({ page, browser }) => {
@@ -52,7 +53,7 @@ for (const js of [true, false])
 		const { groupPath, link } = await createClimbers(page);
 		const { page: b } = await joinFrom(browser, link, js, NOW);
 
-		await logOne(page, 0);
+		await logOne(page);
 		await page.goto(groupPath);
 		await expect(underWay(page)).toContainText('1 of 2 check-ins');
 		await expect(underWay(page)).toContainText('You added 1');
@@ -60,8 +61,7 @@ for (const js of [true, false])
 		await expect(underWay(b)).toContainText('1 of 2 check-ins');
 		await expect(underWay(b)).toContainText('You added 0');
 
-		// The first habit may still be in the list, waiting for more.
-		await logOne(page, 1);
+		await logOne(page);
 		await b.goto(groupPath);
 		await expect(reached(b)).toContainText('2 check-ins, goal 2');
 		await expect(reached(b)).toContainText('You added 0.');
@@ -94,8 +94,8 @@ test('a long group name fits a small phone', async ({ page, browser }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	await expect(underWay(page)).toBeVisible();
 	await expectNoHorizontalScroll(page);
-	await logOne(page, 0);
-	await logOne(page, 1);
+	await logOne(page);
+	await logOne(page);
 	await page.goto(groupPath);
 	await expect(reached(page)).toBeVisible();
 	await expect(page.getByText("Reached October's goal together")).toBeVisible();

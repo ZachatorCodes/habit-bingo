@@ -13,16 +13,16 @@ import { card, cardSquare, checkIn } from '#lib/server/db/schema.ts';
 /** A square's count on one date stops here (spec §3.2). */
 export const MAX_COUNT = 20;
 
-/** Every check-in on a card: square id → date → count. */
+/** Every check-in on a card, or on several: square id → date → count. */
 export async function getCheckIns(
 	db: Db,
-	cardId: string
+	cardId: string | string[]
 ): Promise<Map<string, Map<string, number>>> {
 	const rows = await db
 		.select({ squareId: checkIn.squareId, date: checkIn.date, count: checkIn.count })
 		.from(checkIn)
 		.innerJoin(cardSquare, eq(cardSquare.id, checkIn.squareId))
-		.where(eq(cardSquare.cardId, cardId));
+		.where(inArray(cardSquare.cardId, [cardId].flat()));
 	const bySquare = new Map<string, Map<string, number>>();
 	for (const row of rows) {
 		const dates = bySquare.get(row.squareId) ?? new Map<string, number>();

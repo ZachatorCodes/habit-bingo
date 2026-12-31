@@ -10,7 +10,6 @@ const face = (name: string, logged = false) => ({
 	photo: null,
 	logged
 });
-const many = (n: number) => Array.from({ length: n }, (_, i) => face(`f${i}`));
 
 describe('FriendsRow', () => {
 	it('marks only friends who logged, and says nothing about the others', async () => {
@@ -23,19 +22,6 @@ describe('FriendsRow', () => {
 		await expect.element(page.getByRole('link', { name: 'cleo', exact: true })).toBeVisible();
 		expect(container.querySelectorAll('[data-logged]')).toHaveLength(1);
 		expect(ana.element().querySelector('[data-logged]')).not.toBeNull();
-	});
-
-	it('shows ten friends without a button', async () => {
-		render(FriendsRow, { friends: many(10), onopen: vi.fn() });
-		await expect.element(page.getByRole('link', { name: 'f9' })).toBeVisible();
-		await expect.element(page.getByText(/Show all/)).not.toBeInTheDocument();
-	});
-
-	it('folds the rest away past ten', async () => {
-		render(FriendsRow, { friends: many(23), onopen: vi.fn() });
-		expect(page.getByRole('link').elements()).toHaveLength(10);
-		await page.getByText('Show all 23').click();
-		expect(page.getByRole('link').elements()).toHaveLength(23);
 	});
 
 	it('is absent without friends', () => {

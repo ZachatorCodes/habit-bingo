@@ -8,7 +8,6 @@ import {
 	newMemberWithHabits,
 	openSection,
 	setClock,
-	uniqueUsername,
 	waitForHydration
 } from './fixtures.ts';
 
@@ -280,28 +279,29 @@ test("without JavaScript a face opens the friend's page", async ({ page, browser
 	await b.page.context().close();
 });
 
-test('many friends and long names fit a small phone', async ({ page, browser }) => {
+test('four long names fit one line on a small phone', async ({ page, browser }) => {
 	const { a, b } = await setup(page, browser);
 	await b.page.setViewportSize({ width: 360, height: 740 });
 	await onToday(b.page);
-	// Signing up 23 people takes minutes, so the row's own item is repeated in the page.
 	await friends(b.page)
 		.locator('li')
 		.evaluate((li, name) => {
-			for (let i = 0; i < 22; i++) {
+			for (let i = 0; i < 3; i++) {
 				const copy = li.cloneNode(true) as HTMLElement;
 				copy.innerHTML = copy.innerHTML.replaceAll(name, 'w'.repeat(30));
 				li.after(copy);
 			}
 		}, a.username);
 	const faces = friends(b.page).getByRole('link');
-	await expect(faces).toHaveCount(23);
+	await expect(faces).toHaveCount(4);
 	for (const box of await faces.evaluateAll((els) =>
 		els.map((e) => e.getBoundingClientRect().toJSON())
 	)) {
 		expect(box.width).toBeGreaterThanOrEqual(44);
 		expect(box.height).toBeGreaterThanOrEqual(44);
 	}
+	const tops = await faces.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+	expect(new Set(tops).size).toBe(1);
 	await expectNoHorizontalScroll(b.page);
 	await b.page.context().close();
 });
@@ -336,26 +336,20 @@ test('focus stays on a face that moves while its day is open', async ({ page, br
 	const { a, groupPath, b } = await setup(page, browser);
 	await page.goto(`${groupPath}?tab=members`);
 	const link = await page.getByRole('textbox', { name: 'Invite link' }).inputValue();
-	const c = await (await browser.newContext()).newPage();
-	// Sorts before every other test name, so A's face moves behind it.
-	const first = `a${uniqueUsername().slice(1)}`;
-	await newMember(c, first);
-	await c.goto(link);
-	await waitForHydration(c);
-	await c.getByRole('button', { name: 'Join', exact: true }).click();
-	await expect(c).toHaveURL(/\/groups\/[^/]+$/);
+	const { page: c, member } = await joinFrom(browser, link);
 
 	await onToday(b.page);
+	// The latest to join was active last; then A's own undo moves A to the front.
 	const faces = friends(b.page).getByRole('link');
-	await expect(faces.first()).toHaveAccessibleName(`${a.username}, logged today`);
-	await faces.first().focus();
+	await expect(faces.first()).toHaveAccessibleName(member.username);
+	await faces.nth(1).focus();
 	await b.page.keyboard.press('Enter');
-	await expect(b.page.getByRole('dialog')).toBeVisible();
+	await expect(b.page.getByRole('dialog', { name: a.username })).toBeVisible();
 	await undoGoal(page);
 	await b.page.keyboard.press('Escape');
-	await expect(faces.first()).toHaveAccessibleName(first);
-	await expect(faces.nth(1)).toHaveAccessibleName(a.username);
-	await expect(faces.nth(1)).toBeFocused();
+	await expect(faces.first()).toHaveAccessibleName(a.username);
+	await expect(faces.nth(1)).toHaveAccessibleName(member.username);
+	await expect(faces.first()).toBeFocused();
 	await c.context().close();
 	await b.page.context().close();
 });

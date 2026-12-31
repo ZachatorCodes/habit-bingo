@@ -127,6 +127,13 @@
       "when": 1798663592410,
       "tag": "0017_user_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798677261270,
+      "tag": "0018_last_active",
+      "breakpoints": true
     }
   ]
 }

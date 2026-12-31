@@ -1,7 +1,6 @@
 // Friends on Today (M18): everyone who shares a group with you, and what they did on their own today.
 import { and, asc, desc, eq, gte, inArray, ne, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { orderFriends } from '#lib/game/friends.ts';
 import type { FriendDay, FriendFace } from '#lib/game/types.ts';
 import { localDate, startOfLocalDay } from '#lib/server/clock.ts';
 import type { Db } from '#lib/server/db/client.ts';
@@ -25,7 +24,19 @@ const notASlip = (db: Db) =>
 			)
 	);
 
-/** Everyone who shares a group with the viewer, once each, and whether they logged today. */
+/** How many friends Today shows. */
+const SHOWN = 4;
+
+/** Notes that someone just used the app. */
+export async function markActive(db: Db, userId: string, at: Date): Promise<void> {
+	await db
+		.update(user)
+		// Not a change to their account, so its own timestamp stays.
+		.set({ lastActiveAt: at, updatedAt: sql`${user.updatedAt}` })
+		.where(eq(user.id, userId));
+}
+
+/** The people sharing a group with the viewer who were active last, and whether they logged today. */
 export async function friendsToday(db: Db, viewerId: string, now: Date): Promise<FriendFace[]> {
 	const mine = alias(groupMember, 'mine');
 	const people = await db
@@ -34,13 +45,16 @@ export async function friendsToday(db: Db, viewerId: string, now: Date): Promise
 			displayUsername: user.displayUsername,
 			avatarIcon: user.avatarIcon,
 			photo: userPhoto.version,
-			timezone: user.timezone
+			timezone: user.timezone,
+			lastActiveAt: user.lastActiveAt
 		})
 		.from(mine)
 		.innerJoin(groupMember, eq(groupMember.groupId, mine.groupId))
 		.innerJoin(user, eq(user.id, groupMember.userId))
 		.leftJoin(userPhoto, eq(userPhoto.userId, user.id))
-		.where(and(eq(mine.userId, viewerId), ne(user.id, viewerId)));
+		.where(and(eq(mine.userId, viewerId), ne(user.id, viewerId)))
+		.orderBy(sql`${user.lastActiveAt} desc nulls last`, asc(user.displayUsername), asc(user.id))
+		.limit(SHOWN);
 	if (people.length === 0) return [];
 
 	const todays = new Map(people.map((p) => [p.userId, localDate(now, p.timezone)]));
@@ -48,8 +62,7 @@ export async function friendsToday(db: Db, viewerId: string, now: Date): Promise
 	const posts = await db
 		.select({
 			userId: feedEvent.userId,
-			date: sql<string>`${feedEvent.payload}->>'date'`,
-			createdAt: feedEvent.createdAt
+			date: sql<string>`${feedEvent.payload}->>'date'`
 		})
 		.from(feedEvent)
 		.where(
@@ -59,21 +72,15 @@ export async function friendsToday(db: Db, viewerId: string, now: Date): Promise
 				eq(feedEvent.type, 'checkIn'),
 				notASlip(db)
 			)
-		)
-		.orderBy(asc(feedEvent.createdAt));
-	// Oldest first, so the newest post for each friend's own date is the one kept.
-	const logged = new Map(
-		posts.filter((p) => p.date === todays.get(p.userId)).map((p) => [p.userId, p.createdAt])
-	);
-	return orderFriends(
-		people.map((p) => ({
-			userId: p.userId,
-			name: p.displayUsername ?? 'Someone',
-			avatarIcon: p.avatarIcon,
-			photo: photoUrl(p.userId, p.photo),
-			loggedAt: logged.get(p.userId) ?? null
-		}))
-	).map(({ loggedAt, ...face }) => ({ ...face, logged: loggedAt !== null }));
+		);
+	const logged = new Set(posts.filter((p) => p.date === todays.get(p.userId)).map((p) => p.userId));
+	return people.map((p) => ({
+		userId: p.userId,
+		name: p.displayUsername ?? 'Someone',
+		avatarIcon: p.avatarIcon,
+		photo: photoUrl(p.userId, p.photo),
+		logged: logged.has(p.userId)
+	}));
 }
 
 /** `friendsToday`, or no one when it fails: friends never keep a person from their own habits. */

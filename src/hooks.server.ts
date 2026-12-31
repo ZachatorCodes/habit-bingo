@@ -3,6 +3,8 @@ import { sequence } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/env';
 import { tryGetAuth } from '#lib/server/auth/index.ts';
+import { getDb } from '#lib/server/db/client.ts';
+import { markActive } from '#lib/server/friends.ts';
 import { isSharedCacheable, PUBLIC_CACHED_ROUTES } from '#lib/server/cache.ts';
 import { toAppError } from '#lib/server/errors.ts';
 import { log } from '#lib/server/log.ts';
@@ -34,6 +36,22 @@ export const authHandle: Handle = async ({ event, resolve }) => {
 		});
 	}
 	return svelteKitHandler({ auth, event, resolve, building });
+};
+
+/** Notes when a signed-in person uses the app. It runs beside the page and never fails it. */
+export const activityHandle: Handle = async ({ event, resolve }) => {
+	const db = event.route.id?.startsWith('/(app)/') && event.locals.user ? getDb() : null;
+	if (!db) return resolve(event);
+	const noted = markActive(db, event.locals.user!.id, new Date()).catch((error: unknown) =>
+		log({
+			level: 'error',
+			source: 'activity',
+			message: error instanceof Error ? error.message : String(error)
+		})
+	);
+	const response = await resolve(event);
+	await noted;
+	return response;
 };
 
 /** Applies `set` to the response's headers, copying the response first if they are immutable. */
@@ -92,7 +110,8 @@ export const handle = sequence(
 	publicCacheCookieHandle,
 	securityHeadersHandle,
 	routeHeadersHandle,
-	authHandle
+	authHandle,
+	activityHandle
 );
 
 /**

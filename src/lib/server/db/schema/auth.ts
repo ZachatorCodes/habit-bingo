@@ -42,7 +42,9 @@ export const user = pgTable(
 		timezone: text('timezone').notNull().default('UTC'),
 		weekStartsOn: text('week_starts_on', { enum: WEEK_STARTS_ON }).notNull().default('monday'),
 		isAdmin: boolean('is_admin').notNull().default(false),
-		onboardedAt: timestamp('onboarded_at', { withTimezone: true })
+		onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
+		/** When they last used a signed-in page; puts recently active friends first on Today. */
+		lastActiveAt: timestamp('last_active_at', { withTimezone: true })
 	},
 	(table) => [
 		check('user_week_starts_on_check', sql`${table.weekStartsOn} in ('monday', 'sunday')`)

@@ -29,6 +29,7 @@
 			IP addresses to limit repeated sign-in, sign-up and password-reset attempts.
 		</li>
 		<li>Your habits, bingo cards, check-ins, rewards, groups, and reactions.</li>
+		<li>When you last used the app, so friends who were active recently show first.</li>
 	</ul>
 
 	<h2 class="mt-8 text-[22px] font-extrabold">Cookies</h2>

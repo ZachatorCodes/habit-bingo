@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
+	activityHandle,
 	authHandle,
 	handle,
 	handleError,
@@ -10,12 +11,16 @@ import {
 } from './hooks.server';
 import { tryGetAuth } from '#lib/server/auth/index.ts';
 import { createTestAuth } from '#lib/server/auth/test-auth.ts';
-import { session } from '#lib/server/db/schema.ts';
+import { eq } from 'drizzle-orm';
+import { getDb } from '#lib/server/db/client.ts';
+import { session, user } from '#lib/server/db/schema.ts';
 import { createTestDb } from '#lib/server/db/test-db.ts';
 import { SECURITY_HEADERS } from '#lib/server/security-headers.ts';
 
 // Default: no database or secret, so auth cannot be built.
 vi.mock('#lib/server/auth/index.ts', () => ({ tryGetAuth: vi.fn(() => null) }));
+
+vi.mock('#lib/server/db/client.ts', () => ({ getDb: vi.fn(() => null) }));
 
 const event = {} as RequestEvent;
 
@@ -80,6 +85,48 @@ describe('authHandle', () => {
 		const response = await authHandle({ event, resolve: async () => new Response('page') });
 		expect(await response.text()).toBe('page');
 		expect(event.locals).toEqual({ user: null, session: null });
+	});
+});
+
+describe('activityHandle', () => {
+	const visit = (routeId: string | null, id: string | null) =>
+		activityHandle({
+			event: {
+				locals: { user: id && { id } },
+				route: { id: routeId }
+			} as unknown as RequestEvent,
+			resolve: async () => new Response('page')
+		});
+
+	it('notes when a signed-in person uses the app, and only them', async () => {
+		const db = await createTestDb();
+		vi.mocked(getDb).mockReturnValue(db);
+		for (const id of ['ana', 'ben'])
+			await db.insert(user).values({ id, name: id, email: `${id}@users.invalid` });
+		const active = async (id: string) =>
+			(await db.select().from(user).where(eq(user.id, id)))[0].lastActiveAt;
+
+		await visit('/(app)/today', null);
+		await visit('/photos/[userId]/[version]', 'ana');
+		await visit(null, 'ana');
+		expect(await active('ana')).toBeNull();
+		const before = Date.now();
+		expect(await (await visit('/(app)/today', 'ana')).text()).toBe('page');
+		expect((await active('ana'))!.getTime()).toBeGreaterThanOrEqual(before);
+		expect(await active('ben')).toBeNull();
+		vi.mocked(getDb).mockReturnValue(null);
+	});
+
+	it('still serves the page when that fails', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		vi.mocked(getDb).mockReturnValueOnce({
+			update: () => {
+				throw new Error('database gone');
+			}
+		} as never);
+		expect(await (await visit('/(app)/today', 'ana')).text()).toBe('page');
+		expect(logged).toHaveBeenCalledWith(expect.stringContaining('database gone'));
+		logged.mockRestore();
 	});
 });
 

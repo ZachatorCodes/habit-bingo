@@ -7,7 +7,7 @@ import { createTestDb } from '#lib/server/db/test-db.ts';
 import { startCard } from './cards.ts';
 import { logCheckIn } from './check-ins.ts';
 import { react } from './feed.ts';
-import { friendDay, friendsOrNone, friendsToday } from './friends.ts';
+import { friendDay, friendsOrNone, friendsToday, markActive } from './friends.ts';
 import { createHabit } from './habits.ts';
 
 let db: Db;
@@ -115,6 +115,20 @@ describe('friendsToday', () => {
 		expect(await friendsToday(db, me, NOW)).toEqual([]);
 	});
 
+	it('gives the four most recently active friends, latest first', async () => {
+		const ids: string[] = [];
+		for (const name of ['a', 'b', 'c', 'd', 'e', 'f']) ids.push(await makeUser(name));
+		await makeGroup([me, ...ids]);
+		const names = async () => (await friendsToday(db, me, NOW)).map((f) => f.name);
+		// No one has been active yet: by name.
+		expect(await names()).toEqual(['a', 'b', 'c', 'd']);
+		await markActive(db, ids[5], new Date('2026-10-01T00:00:00Z'));
+		await markActive(db, ids[2], new Date('2026-10-20T00:00:00Z'));
+		expect(await names()).toEqual(['c', 'f', 'a', 'b']);
+		await markActive(db, ids[5], new Date('2026-10-20T00:00:01Z'));
+		expect(await names()).toEqual(['f', 'c', 'a', 'b']);
+	});
+
 	it("goes by the friend's own date", async () => {
 		// Already the 21st in Auckland.
 		const zone = 'Pacific/Auckland';
@@ -133,7 +147,7 @@ describe('friendsToday', () => {
 		]);
 	});
 
-	it('handles friends on different dates together, whoever logged last first', async () => {
+	it('handles friends on different dates together', async () => {
 		// Noon UTC on the 20th: the 21st in Auckland, 5 in the morning on the 20th in Los Angeles.
 		const [east, west] = [
 			await makeUser('east', 'Pacific/Auckland'),
@@ -147,7 +161,7 @@ describe('friendsToday', () => {
 		const faces = async () => (await friendsToday(db, me, NOW)).map((f) => `${f.name} ${f.logged}`);
 		expect(await faces()).toEqual(['east true', 'west true']);
 		await logWest('B', '2026-10-20', 1, new Date('2026-10-20T11:45:00Z'));
-		expect(await faces()).toEqual(['west true', 'east true']);
+		expect(await faces()).toEqual(['east true', 'west true']);
 		// Each one's day follows their own date too.
 		for (const [id, count] of [
 			[east, 1],

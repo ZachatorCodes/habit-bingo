@@ -3,6 +3,11 @@
 Approved 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md). M18 is split in
 two releases: this one, then **part 2, Notifications** (nudges and reminders), which gets its own design.
 
+**Update 2026-12-30, after release:** the row shows only the 4 friends who used the app most recently,
+latest first, and has no "Show all". This replaces the order and "Many friends" rules below. It needs one
+new column, `user.last_active_at`, set whenever someone uses a signed-in page. The time itself is never
+shown or sent to anyone.
+
 ## Why
 
 Friends' check-ins live inside each group, so you only see them if you go looking. Today is the page

@@ -20,7 +20,7 @@ cleaner and more playful, makes building a card quicker, and brings friends forw
 | M15 | Today         | Shows what needs you now, and warns before a weekly or monthly habit runs out of time |
 | M16 | Card building | Swap squares, random habits, automatic targets, start from last month's card          |
 | M17 | Profiles      | Custom profile pictures                                                               |
-| M18 | Cheering      | Friends on Today, nudges, reminders                                                   |
+| M18 | Cheering      | Friends on Today                                                                      |
 | M19 | Teaming up    | Monthly team goal, shared challenge, month wrap-up                                    |
 
 The new look comes first among the features so later screens are not designed twice. The card builder
@@ -73,14 +73,12 @@ remaining day is needed, and not at all until its first full week has been met.
 
 ### M18 Cheering
 
-Split in two releases: [friends on Today](2026-12-30-m18-friends-on-today-design.md) first, then
-notifications (nudges and reminders), which gets its own design.
+**Done 2026-12-30** with [friends on Today](2026-12-30-m18-friends-on-today-design.md): the friends active
+most recently, who has logged today, and reactions. Someone who has not logged looks neutral, never behind.
 
-- **Friends on Today:** who has logged today, with reactions. Someone who has not logged looks
-  neutral, never behind.
-- **Nudges:** one per friend per day, from a few preset messages. No free text.
-- **Reminders:** web notifications, which can use the spare-day rule from M15. On iPhone they need the app on the Home Screen.
-- Simplify group scoring (#107) first: it recalculates every member's card on each visit.
+**Nudges and reminders are saved for the iPhone app** (decided 2026-12-30). On the web, every iPhone user
+would first have to add the app to the Home Screen, and reminders would need an hourly job and secret keys.
+What was decided is under "Later: the iPhone app". Simplifying group scoring (#107) moves to M19.
 
 ### M19 Teaming up
 
@@ -104,14 +102,20 @@ What that project should know:
   made when the iPhone project starts.
 - **Game rules:** `src/lib/game` has no web or database code, and its tests describe every rule. They
   can serve as the specification for the iPhone version.
+- **Reminders:** off until turned on. One time a day, in the person's own time zone. It speaks up only when
+  something is still under Do today, and stays quiet otherwise. Private habits are counted, not named. The
+  phone can schedule these itself.
+- **Nudges:** anytime, to any friend, so getting one never means you are behind. One per friend per day,
+  from a few encouraging preset messages, with no free text. A nudge says who it is from. Nudges and
+  reminders can be turned off separately. Reactions do not send notifications.
 - **App Store needs:** ways to report content and block people, a demo account for the reviewer, and
   privacy answers for the store listing. Account deletion already exists.
 
 ## Changes to the existing roadmap
 
 - **M9 Feed:** closed; it is built.
-- **M10 Calendar:** cut. Reminders (M18) meet the same need.
-- **M11 Code quality:** #106 moves to M16, #107 to M18, and #94, #102 and #103 to M13. Close the rest
+- **M10 Calendar:** cut. Reminders, now planned for the iPhone app, meet the same need.
+- **M11 Code quality:** #106 moves to M16, #107 to M19, and #94, #102 and #103 to M13. Close the rest
   (#104, #105, #108).
 - **M12 Toolchain upgrade:** narrow to Vitest 5, and do it between feature milestones. TypeScript 7
   waits for typescript-eslint support. `@types/node` stays on the Node version the app runs.

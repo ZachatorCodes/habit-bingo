@@ -1,6 +1,6 @@
 # M19 part 1: Team goal
 
-Waiting for approval, 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md). M19 ships
+Approved 2026-12-30. Part of the [M13 to M19 roadmap](2026-12-29-roadmap-design.md). M19 ships
 as **the team goal** (this design), then **the month wrap-up**, which gets its own. The shared challenge
 waits until we see whether anyone misses it.
 

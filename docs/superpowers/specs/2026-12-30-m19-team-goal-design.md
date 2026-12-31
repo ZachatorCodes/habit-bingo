@@ -60,7 +60,8 @@ December together               9 days left
   leaving, going quiet or late logging never changes it.
 - **The month a group is created:** each member brings 10, shrunk to the days left when they join and
   rounded up. So the goal grows as people join, until it is reached, and stays when someone leaves.
-  Otherwise it would be set for the one person who made the group.
+  Otherwise it would be set for the one person who made the group. Someone who joins after another
+  person left takes their place in the goal first. The creator's date decides which month this is.
 
 ## Leaving
 
@@ -88,7 +89,7 @@ December together               9 days left
     has either a group, or a person and a card.
 - **Reaching it** is checked after a check-in is saved, for each of the person's groups, and again when the
   group page opens. Two people reaching it at once still make one post. If this check fails, the check-in is
-  still saved, and the next visit catches up.
+  still saved, and the next visit catches up, for as long as that month can be logged.
 - **Page load:** if the goal cannot be loaded, the group page opens without the panel.
 - **Scoring cleanup (from #107):** the group page looks up each member's card and check-ins one member at a
   time. Load them together instead, and keep loading apart from ranking. Results stay the same. The

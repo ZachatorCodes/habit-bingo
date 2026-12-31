@@ -241,19 +241,18 @@ export async function groupFeed(
 	groupId: string,
 	before?: string
 ): Promise<{ items: FeedItem[]; olderCursor: string | null } | null> {
-	const [member] = await db
-		.select({ userId: groupMember.userId })
-		.from(groupMember)
-		.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, viewerId)));
-	if (!member) return null;
+	// Read first: as a subquery inside the `or` below, it would keep Postgres from using an index.
+	const members = (
+		await db
+			.select({ userId: groupMember.userId })
+			.from(groupMember)
+			.where(eq(groupMember.groupId, groupId))
+	).map((m) => m.userId);
+	if (!members.includes(viewerId)) return null;
 
 	// Cursor is `<ISO createdAt>|<id>`; a malformed one is ignored (first page).
 	const [at, id] = before?.split('|') ?? [];
 	const cursor = at && id && !Number.isNaN(Date.parse(at)) ? { at: new Date(at), id } : null;
-	const members = db
-		.select({ userId: groupMember.userId })
-		.from(groupMember)
-		.where(eq(groupMember.groupId, groupId));
 	const rows = await feedRows(db)
 		.where(
 			and(

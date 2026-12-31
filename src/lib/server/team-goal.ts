@@ -93,8 +93,7 @@ async function settleGoal(
 	db: Db,
 	groupId: string,
 	members: Member[],
-	month: string,
-	timezone: string
+	month: string
 ): Promise<{ goal: number; reachedAt: Date | null }> {
 	const read = async () =>
 		(
@@ -105,9 +104,14 @@ async function settleGoal(
 		)[0];
 	const [saved, [made]] = await Promise.all([
 		read(),
-		db.select({ at: group.createdAt }).from(group).where(eq(group.id, groupId))
+		// The creator's date decides, so every viewer agrees on which month was the first.
+		db
+			.select({ at: group.createdAt, timezone: user.timezone })
+			.from(group)
+			.leftJoin(user, eq(user.id, group.createdBy))
+			.where(eq(group.id, groupId))
 	]);
-	if (monthOf(localDate(made.at, timezone)) >= month) {
+	if (monthOf(localDate(made.at, made.timezone ?? 'UTC')) >= month) {
 		const goal = members.reduce((sum, m) => sum + starterShare(month, m.joined), 0);
 		if (saved && (saved.reachedAt || saved.goal >= goal)) return saved;
 		await db
@@ -168,7 +172,7 @@ export async function teamGoal(
 	const today = localDate(now, viewer.timezone);
 	const month = monthOf(today);
 	const [{ goal, reachedAt }, parts] = await Promise.all([
-		settleGoal(db, groupId, members, month, viewer.timezone),
+		settleGoal(db, groupId, members, month),
 		partsOf(db, groupId, members, month)
 	]);
 	const total = sum(parts);
@@ -188,12 +192,37 @@ export async function teamGoal(
 const failed = (e: unknown) =>
 	log({ level: 'error', source: 'team-goal', message: e instanceof Error ? e.message : String(e) });
 
-/** `teamGoal`, or nothing when it fails: the rest of the group page still opens. */
-export const goalOrNone = (...args: Parameters<typeof teamGoal>): Promise<TeamGoal | null> =>
-	teamGoal(...args).catch((e: unknown) => {
+/** Marks and posts an earlier month's goal if it is reached; never sets one. */
+async function checkPast(db: Db, groupId: string, month: string, now: Date): Promise<void> {
+	const [past] = await db
+		.select({ goal: groupGoal.goal })
+		.from(groupGoal)
+		.where(and(goalOf(groupId, month), isNull(groupGoal.reachedAt)));
+	if (!past) return;
+	const parts = await partsOf(db, groupId, await listJoined(db, groupId), month);
+	if (sum(parts) >= past.goal) await reach(db, groupId, month, now);
+}
+
+/**
+ * `teamGoal`, or nothing when it fails: the rest of the group page still opens. On the 1st to 3rd it
+ * also catches up on last month's, for a check-in whose own check failed.
+ */
+export async function goalOrNone(
+	db: Db,
+	viewer: Person,
+	groupId: string,
+	now: Date
+): Promise<TeamGoal | null> {
+	try {
+		const goal = await teamGoal(db, viewer, groupId, now);
+		for (const month of backfillMonths(localDate(now, viewer.timezone)))
+			if (goal && month !== goal.month) await checkPast(db, groupId, month, now).catch(failed);
+		return goal;
+	} catch (e) {
 		failed(e);
 		return null;
-	});
+	}
+}
 
 /**
  * After a check-in on a card for `month`: marks and posts each of the person's groups' goals that
@@ -223,17 +252,11 @@ export async function checkGoals(db: Db, person: Person, month: string, now: Dat
 			);
 		const isCurrent = month === monthOf(localDate(now, person.timezone));
 		for (const { groupId } of open) {
-			// Opening the current month's goal sets it and marks it; a past one is only marked.
-			if (isCurrent) await teamGoal(db, person, groupId, now);
-			else {
-				const [past] = await db
-					.select({ goal: groupGoal.goal })
-					.from(groupGoal)
-					.where(goalOf(groupId, month));
-				if (!past) continue;
-				const parts = await partsOf(db, groupId, await listJoined(db, groupId), month);
-				if (sum(parts) >= past.goal) await reach(db, groupId, month, now);
-			}
+			// Reading the current month's goal sets it and marks it; a past one is only marked.
+			const check = isCurrent
+				? teamGoal(db, person, groupId, now)
+				: checkPast(db, groupId, month, now);
+			await check.catch(failed);
 		}
 	} catch (e) {
 		failed(e);

@@ -210,6 +210,26 @@ describe('the goal', () => {
 		expect((await teamGoal(db, a, g, NOW))!.goal).toBe(23);
 	});
 
+	it("goes by the creator's date for the first month, whoever looks", async () => {
+		const la = await makeUser('America/Los_Angeles');
+		for (const creator of [a, la]) {
+			const g = await makeGroup([a, la]);
+			// November in UTC, still October in Los Angeles.
+			await db
+				.update(group)
+				.set({ createdAt: new Date('2026-11-01T02:00:00Z'), createdBy: creator.id })
+				.where(eq(group.id, g));
+			if (creator === a) for (const p of [a, la]) await run(p, '2026-10', 28);
+			const seen = [];
+			for (const viewer of [a, la]) {
+				await db.delete(groupGoal);
+				seen.push((await teamGoal(db, viewer, g, day('2026-11-05')))!.goal);
+			}
+			// Created in November: 10 each. Created in October: 56 check-ins and 10% more.
+			expect(seen).toEqual(creator === a ? [20, 20] : [70, 70]);
+		}
+	});
+
 	it('is not there for one person, or for a stranger', async () => {
 		const [alone, others] = [await makeGroup([a]), await makeGroup([b, c])];
 		expect(await teamGoal(db, a, alone, NOW)).toBeNull();
@@ -311,8 +331,11 @@ describe('reaching it', () => {
 	it('posts once when two people reach it together', async () => {
 		await almost();
 		await log(b, '2026-12-23');
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 		await Promise.all([a, b].map((p) => checkGoals(db, p, '2026-12', NOW)));
 		expect(await posts()).toHaveLength(1);
+		expect(logged).not.toHaveBeenCalled();
+		logged.mockRestore();
 	});
 
 	it('posts in each group that reached it', async () => {
@@ -348,6 +371,28 @@ describe('reaching it', () => {
 		await log(b, '2026-12-23');
 		expect(await teamGoal(db, a, g, NOW)).toMatchObject({ reached: true, total: 20 });
 		expect(await posts()).toHaveLength(1);
+	});
+
+	it("catches up on last month's goal too, while that month is still open", async () => {
+		const g = await makeGroup([a, b]);
+		await db.insert(groupGoal).values({ groupId: g, month: '2026-11', goal: 2 });
+		await run(a, '2026-11', 2);
+		expect(await goalOrNone(db, a, g, day('2026-12-02'))).toMatchObject({ month: '2026-12' });
+		expect((await posts()).map((p) => p.key)).toEqual(['goal:2026-11']);
+	});
+
+	it("checks the person's other groups when one fails", async () => {
+		const [bad, good] = [await makeGroup([a, b]), await makeGroup([a, c])];
+		await run(a, '2026-12', 20);
+		// Setting this group's goal fails; the other group's is fine.
+		await db.execute(
+			sql.raw(`alter table group_goal add constraint broken check (group_id <> '${bad}')`)
+		);
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		await checkGoals(db, a, '2026-12', NOW);
+		expect(logged).toHaveBeenCalledOnce();
+		logged.mockRestore();
+		expect((await posts()).map((p) => p.groupId)).toEqual([good]);
 	});
 
 	it('logs a failure and carries on', async () => {

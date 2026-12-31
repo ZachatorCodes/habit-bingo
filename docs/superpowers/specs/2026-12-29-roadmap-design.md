@@ -82,6 +82,9 @@ What was decided is under "Later: the iPhone app". Simplifying group scoring (#1
 
 ### M19 Teaming up
 
+Order agreed 2026-12-30: [team goal](2026-12-30-m19-team-goal-design.md), then the month wrap-up. The shared
+challenge waits until we see whether anyone misses it.
+
 - **Team goal:** a shared monthly total that everyone adds to, so a quiet friend never breaks it.
   Each habit counts once a day. Private habits count without being named.
 - **Shared challenge:** the group picks one habit in the last week of the month, while next month's

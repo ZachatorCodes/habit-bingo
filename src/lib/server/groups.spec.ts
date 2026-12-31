@@ -202,7 +202,7 @@ describe('removeMember', () => {
 		const friend = await makeUser();
 		const { groupId, code } = await makeGroup(owner);
 		await joinGroup(db, friend, code, now);
-		expect(await removeMember(db, owner, groupId, friend)).toBe(true);
+		expect(await removeMember(db, owner, groupId, friend, now)).toBe(true);
 		expect(await getMembership(db, friend, groupId, now)).toBeNull();
 	});
 
@@ -213,9 +213,9 @@ describe('removeMember', () => {
 		const { groupId, code } = await makeGroup(owner);
 		await joinGroup(db, friend, code, now);
 		await joinGroup(db, other, code, now);
-		expect(await removeMember(db, friend, groupId, other)).toBe(false);
-		expect(await removeMember(db, owner, groupId, owner)).toBe(false);
-		expect(await removeMember(db, owner, groupId, await makeUser())).toBe(false);
+		expect(await removeMember(db, friend, groupId, other, now)).toBe(false);
+		expect(await removeMember(db, owner, groupId, owner, now)).toBe(false);
+		expect(await removeMember(db, owner, groupId, await makeUser(), now)).toBe(false);
 		expect(await memberIds(groupId)).toHaveLength(3);
 	});
 });

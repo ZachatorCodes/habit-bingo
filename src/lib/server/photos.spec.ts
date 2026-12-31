@@ -112,7 +112,7 @@ describe('loadPhoto', () => {
 		expect(await sees('ana')).toBe(false);
 		await joinGroup(db, 'ben', code, now);
 		expect(await sees('ana')).toBe(true);
-		await removeMember(db, 'ana', made.groupId, 'ben');
+		await removeMember(db, 'ana', made.groupId, 'ben', now);
 		expect(await sees('ana')).toBe(false);
 		expect(await sees('ben')).toBe(true);
 	});

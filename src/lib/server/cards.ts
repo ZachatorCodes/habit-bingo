@@ -1,7 +1,7 @@
 // Monthly cards: a snapshot of nine or twenty-four habits, laid out on a board. Every query is
 // scoped to the signed-in user.
 import type { Rewards } from '#lib/game/types.ts';
-import { and, asc, desc, eq, inArray, like, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, lt, or, sql, type SQL } from 'drizzle-orm';
 import { monthName, monthOf, nextMonth } from '#lib/game/calendar.ts';
 import type { CardSize } from '#lib/game/card-layout.ts';
 import type { CategoryId } from '#lib/game/categories.ts';
@@ -126,15 +126,44 @@ export async function getCardById(db: Db, userId: string, cardId: string): Promi
 	return loadCard(db, and(eq(card.userId, userId), eq(card.id, cardId)));
 }
 
-async function loadCard(db: Db, where: SQL | undefined): Promise<Card | null> {
-	const [row] = await db.select().from(card).where(where);
-	if (!row) return null;
+/** These people's cards for these months, by `<userId>:<month>`. */
+export async function getCards(
+	db: Db,
+	userIds: string[],
+	months: string[]
+): Promise<Map<string, Card>> {
+	const found = await loadCards(
+		db,
+		and(inArray(card.userId, userIds), inArray(card.month, months))
+	);
+	return new Map(found.map((c) => [`${c.userId}:${c.card.month}`, c.card]));
+}
+
+const loadCard = async (db: Db, where: SQL | undefined): Promise<Card | null> =>
+	(await loadCards(db, where))[0]?.card ?? null;
+
+async function loadCards(
+	db: Db,
+	where: SQL | undefined
+): Promise<{ userId: string; card: Card }[]> {
+	const rows = await db.select().from(card).where(where);
+	if (!rows.length) return [];
 	const squares = await db
 		.select()
 		.from(cardSquare)
-		.where(eq(cardSquare.cardId, row.id))
-		.orderBy(asc(cardSquare.position));
-	return toCard(row, squares);
+		.where(
+			inArray(
+				cardSquare.cardId,
+				rows.map((r) => r.id)
+			)
+		);
+	return rows.map((row) => ({
+		userId: row.userId,
+		card: toCard(
+			row,
+			squares.filter((s) => s.cardId === row.id)
+		)
+	}));
 }
 
 export async function startCard(

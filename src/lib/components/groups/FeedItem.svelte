@@ -27,7 +27,10 @@
 	const count = (icon: ReactionIcon) =>
 		item.reactions[icon] - (item.mine === icon ? 1 : 0) + (mine === icon ? 1 : 0);
 
-	const name = $derived(item.author.displayUsername ?? 'Someone');
+	/** Who posted: a person, or the group itself. */
+	const by = $derived(
+		item.author ? `@${item.author.displayUsername ?? 'Someone'}` : (item.group?.name ?? '')
+	);
 	const shortDay = new Intl.DateTimeFormat('en-US', {
 		weekday: 'short',
 		month: 'short',
@@ -50,6 +53,8 @@
 		if (item.type === 'sixtyPercent')
 			return news(p.squares ? `${p.squares} squares` : 'Middle reward', 'trophy');
 		if (item.type === 'blackout') return news('Blackout!', 'crown');
+		if (item.type === 'teamGoal')
+			return news(`Reached ${monthName(String(p.month))}'s goal together`, 'trophy');
 		if (item.type === 'cardStarted')
 			return news(`Started their ${monthName(String(p.month))} card`, 'grid-nine');
 		return p.private
@@ -86,34 +91,42 @@
 	});
 </script>
 
+{#snippet body()}
+	<span class="relative">
+		<HabitTile icon={post.icon} category={post.category} />
+		<span class="absolute -right-2 -bottom-1">
+			<Avatar
+				icon={item.author?.avatarIcon ?? item.group?.icon ?? 'sparkle'}
+				photo={item.author?.photo ?? null}
+				size={26}
+				class="ring-2 ring-surface"
+			/>
+		</span>
+	</span>
+	<span class="min-w-0 flex-1">
+		<span class="block text-base leading-tight font-bold wrap-anywhere">{post.title}</span>
+		<span class="mt-0.5 block text-[13px] leading-snug wrap-anywhere text-muted">
+			{by}{action} ·
+			<time datetime={new Date(item.createdAt).toISOString()}>{ago}</time>
+		</span>
+	</span>
+{/snippet}
+
 <li class="group/post panel p-3">
 	<div class="flex items-center gap-3">
-		<a
-			href={resolve('/(app)/groups/[id]/members/[userId]', {
-				id: groupId,
-				userId: item.author.userId
-			})}
-			class="flex min-w-0 flex-1 items-center gap-4 rounded-row focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-		>
-			<span class="relative">
-				<HabitTile icon={post.icon} category={post.category} />
-				<span class="absolute -right-2 -bottom-1">
-					<Avatar
-						icon={item.author.avatarIcon}
-						photo={item.author.photo}
-						size={26}
-						class="ring-2 ring-surface"
-					/>
-				</span>
-			</span>
-			<span class="min-w-0 flex-1">
-				<span class="block text-base leading-tight font-bold wrap-anywhere">{post.title}</span>
-				<span class="mt-0.5 block text-[13px] leading-snug wrap-anywhere text-muted">
-					@{name}{action} ·
-					<time datetime={new Date(item.createdAt).toISOString()}>{ago}</time>
-				</span>
-			</span>
-		</a>
+		{#if item.author}
+			<a
+				href={resolve('/(app)/groups/[id]/members/[userId]', {
+					id: groupId,
+					userId: item.author.userId
+				})}
+				class="flex min-w-0 flex-1 items-center gap-4 rounded-row focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+			>
+				{@render body()}
+			</a>
+		{:else}
+			<div class="flex min-w-0 flex-1 items-center gap-4">{@render body()}</div>
+		{/if}
 		<!-- The six reactions sit below the row, so the row itself never moves; :has() shows them. -->
 		<details bind:this={details} class="shrink-0">
 			<summary

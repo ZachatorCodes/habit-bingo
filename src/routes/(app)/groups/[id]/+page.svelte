@@ -4,6 +4,7 @@
 	import ConfirmAction from '#lib/components/ui/ConfirmAction.svelte';
 	import CopyField from '#lib/components/ui/CopyField.svelte';
 	import FeedItem from '#lib/components/groups/FeedItem.svelte';
+	import TeamGoal from '#lib/components/groups/TeamGoal.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Notice from '#lib/components/ui/Notice.svelte';
@@ -53,6 +54,10 @@
 <div class="flex flex-col gap-4">
 	{#if data.updated}
 		<Notice tone="success">Group updated.</Notice>
+	{/if}
+
+	{#if data.goal}
+		<TeamGoal goal={data.goal} />
 	{/if}
 
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() cannot carry the query string -->

@@ -55,7 +55,7 @@ async function dayView(db: Db, userId: string, cards: Card[], today: string, ask
 	const card = cards.find((c) => c.month === monthOf(day))!;
 	const checkIns = await getCheckIns(db, card.id);
 
-	const board = await cardView(db, userId, card, today, checkIns);
+	const board = await cardView(db, userId, card, today, { checkIns });
 	const counting = board.squares.map((square) => square.counting);
 	const sections = todayRows(card, checkIns, day, today, MAX_COUNT, counting);
 	// The summary is about today, whichever day is viewed.

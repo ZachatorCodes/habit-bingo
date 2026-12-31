@@ -11,6 +11,7 @@ import type { Db } from '#lib/server/db/client.ts';
 import {
 	cardSquare,
 	feedEvent,
+	group,
 	groupMember,
 	reaction,
 	user,
@@ -154,7 +155,7 @@ export async function hideSquares(tx: Db, cardIds: string[], squareIds: string[]
 		);
 }
 
-/** Feed posts with their authors, before any filter. */
+/** Feed posts with their authors, or the group for its own posts, before any filter. */
 export const feedRows = (db: Db) =>
 	db
 		.select({
@@ -166,10 +167,12 @@ export const feedRows = (db: Db) =>
 			userId: user.id,
 			displayUsername: user.displayUsername,
 			avatarIcon: user.avatarIcon,
-			photo: userPhoto.version
+			photo: userPhoto.version,
+			group: { name: group.name, icon: group.icon }
 		})
 		.from(feedEvent)
-		.innerJoin(user, eq(user.id, feedEvent.userId))
+		.leftJoin(user, eq(user.id, feedEvent.userId))
+		.leftJoin(group, eq(group.id, feedEvent.groupId))
 		.leftJoin(userPhoto, eq(userPhoto.userId, feedEvent.userId));
 
 type FeedRow = Awaited<ReturnType<typeof feedRows>>[number];
@@ -216,39 +219,44 @@ export async function feedItems(db: Db, viewerId: string, rows: FeedRow[]): Prom
 			payload: r.payload,
 			category: typeOfSquare.get(squareOf(r) ?? '') ?? null,
 			createdAt: r.createdAt,
-			author: {
-				userId: r.userId,
-				displayUsername: r.displayUsername,
-				avatarIcon: r.avatarIcon,
-				photo: photoUrl(r.userId, r.photo)
-			},
+			author: r.userId
+				? {
+						userId: r.userId,
+						displayUsername: r.displayUsername,
+						avatarIcon: r.avatarIcon!,
+						photo: photoUrl(r.userId, r.photo)
+					}
+				: null,
+			group: r.group,
 			reactions: counts,
 			mine
 		};
 	});
 }
 
-/** Up to 30 events from the group's current members, newest first; null when not a member. */
+/** Up to 30 of the group's own and its current members' posts, newest first; null when not a member. */
 export async function groupFeed(
 	db: Db,
 	viewerId: string,
 	groupId: string,
 	before?: string
 ): Promise<{ items: FeedItem[]; olderCursor: string | null } | null> {
-	const [member] = await db
-		.select({ userId: groupMember.userId })
-		.from(groupMember)
-		.where(and(eq(groupMember.groupId, groupId), eq(groupMember.userId, viewerId)));
-	if (!member) return null;
+	// Read first: as a subquery inside the `or` below, it would keep Postgres from using an index.
+	const members = (
+		await db
+			.select({ userId: groupMember.userId })
+			.from(groupMember)
+			.where(eq(groupMember.groupId, groupId))
+	).map((m) => m.userId);
+	if (!members.includes(viewerId)) return null;
 
 	// Cursor is `<ISO createdAt>|<id>`; a malformed one is ignored (first page).
 	const [at, id] = before?.split('|') ?? [];
 	const cursor = at && id && !Number.isNaN(Date.parse(at)) ? { at: new Date(at), id } : null;
 	const rows = await feedRows(db)
-		.innerJoin(groupMember, eq(groupMember.userId, feedEvent.userId))
 		.where(
 			and(
-				eq(groupMember.groupId, groupId),
+				or(eq(feedEvent.groupId, groupId), inArray(feedEvent.userId, members)),
 				cursor
 					? or(
 							lt(feedEvent.createdAt, cursor.at),
@@ -269,7 +277,7 @@ export async function groupFeed(
 	};
 }
 
-/** Add, switch or toggle off the viewer's reaction. They must share a group with the author. */
+/** Add, switch or toggle off the viewer's reaction. They must share a group with the author, or be in the group whose post it is. */
 export async function react(
 	db: Db,
 	userId: string,
@@ -280,7 +288,10 @@ export async function react(
 	const shared = await db
 		.select({ one: sql`1` })
 		.from(feedEvent)
-		.innerJoin(groupMember, eq(groupMember.userId, feedEvent.userId))
+		.innerJoin(
+			groupMember,
+			or(eq(groupMember.userId, feedEvent.userId), eq(groupMember.groupId, feedEvent.groupId))
+		)
 		.where(
 			and(
 				eq(feedEvent.id, feedEventId),

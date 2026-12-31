@@ -53,7 +53,7 @@ export type HabitInput = {
 
 /** What a feed event records. */
 export type FeedEventType =
-	'cardStarted' | 'squareComplete' | 'bingo' | 'sixtyPercent' | 'blackout' | 'checkIn';
+	'cardStarted' | 'squareComplete' | 'bingo' | 'sixtyPercent' | 'blackout' | 'checkIn' | 'teamGoal';
 
 /** One feed event as the group page shows it. */
 export type FeedItem = {
@@ -63,13 +63,15 @@ export type FeedItem = {
 	/** The habit's type, which colors the post; null for private habits and posts about the card. */
 	category: CategoryId | null;
 	createdAt: Date;
+	/** Null on a group's own post, which has `group` instead. */
 	author: {
 		userId: string;
 		displayUsername: string | null;
 		avatarIcon: string;
 		/** The address of their photo, shown instead of the icon. */
 		photo: string | null;
-	};
+	} | null;
+	group: { name: string; icon: string } | null;
 	reactions: Record<ReactionIcon, number>;
 	mine: ReactionIcon | null;
 };
@@ -92,6 +94,20 @@ export type FriendDay = {
 	groupId: string;
 	items: FeedItem[];
 	now: Date;
+};
+
+/** A group's shared goal for the viewer's month. */
+export type TeamGoal = {
+	/** YYYY-MM */
+	month: string;
+	goal: number;
+	total: number;
+	/** The viewer's part of the total. */
+	yours: number;
+	/** Counting today. */
+	daysLeft: number;
+	/** Stays true once reached, even if check-ins are undone. */
+	reached: boolean;
 };
 
 /** One habit square as the habit sheet shows it (spec §4.6). */

@@ -11,6 +11,7 @@ const base = {
 	category: 'fitness' as const,
 	createdAt: new Date('2026-10-23T11:55:00Z'),
 	author: { userId: 'u1', displayUsername: 'ana', avatarIcon: 'star', photo: null },
+	group: null,
 	reactions: { heart: 2, fire: 0, 'hands-clapping': 0, trophy: 0, star: 0, smiley: 0 },
 	mine: 'heart' as const
 };
@@ -23,6 +24,24 @@ const props = (over: Record<string, unknown> = {}) => ({
 describe('FeedItem', () => {
 	const post = () => page.getByRole('link').element();
 	const read = (el: Element) => el.textContent?.replace(/\s+/g, ' ').trim();
+
+	it("shows a group's own post without a person or a link", async () => {
+		render(
+			FeedItem,
+			props({
+				type: 'teamGoal',
+				payload: { month: '2026-12' },
+				category: null,
+				author: null,
+				group: { name: 'Climbers', icon: 'mountains' },
+				mine: null
+			})
+		);
+		await expect.element(page.getByText("Reached December's goal together")).toBeVisible();
+		await expect.element(page.getByText('Climbers · 5m')).toBeVisible();
+		expect(page.getByRole('link').elements()).toHaveLength(0);
+		await expect.element(page.getByLabelText('2 reactions, add yours')).toBeVisible();
+	});
 
 	it.each([
 		['squareComplete', { name: 'Go biking' }, 'Go biking @ana completed · 5m'],
